@@ -1,0 +1,136 @@
+[git-hooks - 커밋 자체가 안 되게 한다]
+참조: https://git-scm.com/docs/githooks (pre-commit 과 core.hooksPath)
+참조: https://lefthook.dev/configuration/ (lefthook.yml 의 문법)
+
+1. 이번 단계 요약
+  .githooks/pre-commit 을 만든다. → git config core.hooksPath .githooks 로 켠다. → 누가 커밋하든 품질 게이트를 통과해야 커밋이 만들어진다.
+  # 지금까지의 문지기는 AI 만 지켜봤다. 이번에는 교실 문 자체에 자물쇠를 단다. 사람도 AI 도 같은 문을 지난다.
+
+
+
+1. git 훅 정의
+  git 훅이란, git 이 정해진 시점에 실행하는 스크립트다. Claude Code 의 훅과는 다른 것이다.
+  pre-commit 은 커밋을 만들기 직전에 돈다. 0 이 아닌 값으로 끝나면 커밋이 만들어지지 않는다.
+  # Claude 의 훅은 "AI 가 손을 뻗을 때" 서는 문지기고, git 훅은 "누구든 공책을 낼 때" 서는 문지기다.
+  다섯 층 중 ⑤ 최종의 첫 겹이다. AI 를 거치지 않은 커밋(사람이 터미널에서 직접 한 커밋)도 여기서 걸린다.
+
+
+
+1. ★★ 왜 한 겹이 더 필요한가
+  Claude 의 훅은 Claude Code 안에서만 돈다. 사람이 직접 친 git commit 은 보지 못한다.
+  Claude 의 훅은 명령의 글자를 본다. 변형된 명령을 놓칠 수 있다.
+  git 훅은 "어떻게 커밋하려 했는가"가 아니라 "커밋하려는 내용이 검사를 통과하는가"를 본다. 길이 달라도 문은 하나다.
+  # 복도마다 문지기를 세워도 창문으로 들어오는 아이가 있다. 그래서 교실 문 하나에 자물쇠를 건다.
+  게이트 스크립트는 7단계에서 만든 것을 그대로 부른다. 새로 쓰지 않는다. 기준은 한 곳에만 둔다.
+
+
+
+1. app1/.githooks/pre-commit 생성
+  #!/usr/bin/env bash
+  # pre-commit — git 이 커밋을 만들기 직전에 실행하는 훅.
+  #
+  # AI 가 커밋하든 사람이 커밋하든 똑같이 실행된다. 0 이 아닌 값으로 끝나면 커밋이 만들어지지 않는다.
+  #   1. 기본 브랜치(main, master)에서의 커밋을 막는다
+  #   2. 품질 게이트를 돌린다 (AI 가 PR 전에 돌리는 것과 같은 스크립트)
+  #
+  # 켜는 법 (저장소를 받은 사람마다 한 번):
+  #   git config core.hooksPath .githooks
+
+  set -uo pipefail
+
+  branch="$(git symbolic-ref --short -q HEAD || true)"
+  if [[ "$branch" == "main" || "$branch" == "master" ]]; then
+    echo "[pre-commit] ${branch} 에는 직접 커밋하지 않는다. git switch -c <작업 브랜치> 로 옮긴 뒤 커밋한다." >&2
+    exit 1
+  fi
+
+  bash .claude/skills/pr/sh/quality-gate.sh
+  $ chmod +x .githooks/pre-commit
+  - macOS 와 Linux 에서는 실행 권한이 있어야 git 이 이 파일을 훅으로 쓴다.
+
+
+
+1. app1/.gitattributes 수정
+  # 셸 스크립트는 어느 OS 에서 받아도 줄바꿈을 LF 로 둔다. CRLF 가 되면 bash 가 실행하지 못한다.
+  *.sh text eol=lf
+  .githooks/* text eol=lf
+  - .githooks 아래 파일은 이름에 .sh 가 붙지 않는다. 그래서 줄바꿈을 LF 로 두는 규칙을 한 줄 더했다.
+
+
+
+1. 켜기
+  $ cd app1
+  $ git config core.hooksPath .githooks
+  - git 은 원래 .git/hooks 폴더의 훅을 쓴다. 그 폴더는 커밋되지 않는다.
+  - core.hooksPath 로 커밋되는 폴더(.githooks)를 가리키게 하면 팀 전체가 같은 훅을 쓸 수 있다.
+  - 이 설정은 저장소를 받은 사람마다 한 번씩 해야 한다. 자동으로 켜지지 않는다.
+  # 자물쇠는 학교에 하나 사 뒀지만, 반마다 문에 다는 일은 각자 한 번 해야 한다.
+
+
+
+1. 테스트
+  ① main 에서 커밋해 본다.
+  $ git switch main
+  $ git commit --allow-empty -m "test: main 에서 커밋해 본다"
+  결과
+    [pre-commit] main 에는 직접 커밋하지 않는다. git switch -c <작업 브랜치> 로 옮긴 뒤 커밋한다.
+  ② 작업 브랜치에서, 테스트가 실패하는 채로 커밋해 본다. src/add.js 의 a + b 를 a - b 로 바꾼 뒤
+  $ git switch -
+  $ git add -- src/add.js
+  $ git commit -m "fix: 더하기를 바꾼다"
+  결과 (앞부분)
+    [gate] 1/3 문법 검사 (2개 파일)
+    [gate] 2/3 금지 표시 검사 (.only / .skip)
+    [gate] 3/3 테스트
+    ✖ add 는 두 수의 합을 돌려준다 (0.7122ms)
+    ℹ tests 1
+    ℹ suites 0
+    ℹ pass 0
+    ℹ fail 1
+    ℹ cancelled 0
+    ℹ skipped 0
+    ℹ todo 0
+    ℹ duration_ms 50.1217
+    ...
+  $ git log --oneline -1
+  결과
+    e0d1526 docs: add 함수에 주석을 더한다
+  ③ 원래대로 돌려놓는다.
+  $ git restore --staged src/add.js
+  $ git checkout -- src/add.js
+
+
+
+1. 결과 읽는 법
+  ① [pre-commit] 줄이 나오고 커밋이 만들어지지 않았다. 훅의 첫 검사에서 걸렸다.
+  ② [gate] 3/3 테스트에서 실패했다. 게이트가 0 이 아닌 값으로 끝났으므로 커밋이 만들어지지 않았다.
+     git log 의 맨 위 커밋이 그대로다. "fix: 더하기를 바꾼다"는 기록에 없다.
+  # 자물쇠가 걸려서 공책을 못 냈다. 낸 공책 더미는 그대로다.
+  AI 가 commit-push.sh 로 커밋해도 같은 훅이 돈다. 그때는 스크립트가 종료 코드 2 로 끝나고, SKILL.md 의 표대로 원인을 알린다.
+
+
+
+1. ★ 같은 일을 lefthook 으로
+  팀에서는 git 훅을 관리하는 도구를 쓰는 경우가 많다. lefthook 이 그중 하나다.
+  저장소 맨 위에 lefthook.yml 을 두고 $ npx lefthook install 로 켠다.
+    pre-commit:
+      parallel: false
+      commands:
+        quality-gate:
+          run: bash .claude/skills/pr/sh/quality-gate.sh
+  parallel: false 는 명령을 하나씩 차례로 돌린다는 뜻이다. 명령이 여럿이면 priority 의 숫자가 작은 것부터 돈다.
+  명령에 glob 을 적으면 그 모양의 파일이 커밋에 들어 있을 때만 돈다. stage_fixed: true 는 훅이 고친 파일을 다시 스테이징한다.
+  # 반마다 자물쇠를 따로 달던 것을, 관리 아저씨가 한꺼번에 달아 주는 것이다.
+  직접 만든 .githooks 와 lefthook 을 같이 쓰지 않는다. 둘 중 하나만 고른다.
+
+
+
+1. ★★ 주의 : git 훅은 건너뛸 수 있다
+  $ git commit --no-verify 는 pre-commit 훅을 실행하지 않는다. git 이 원래 제공하는 옵션이다.
+  core.hooksPath 를 설정하지 않은 사람의 컴퓨터에서는 훅이 아예 돌지 않는다.
+  # 자물쇠를 달았지만 비상 열쇠가 모두에게 있고, 자물쇠를 안 단 반도 있다.
+  그래서 두 가지를 더 둔다.
+    AI 쪽  : 중급 1단계의 훅이 --no-verify 가 들어간 명령을 거부한다.
+    모든 쪽: 다음 단계의 CI 가 GitHub 에서 같은 게이트를 다시 돌린다. CI 는 내 컴퓨터의 설정과 관계없이 돈다.
+  pre-commit 은 빨라야 한다. 커밋할 때마다 1분씩 기다리게 하면 사람들이 --no-verify 를 쓰기 시작한다.
+  커밋 훅이 실패했을 때 --amend 로 고치지 않는다. 커밋이 만들어지지 않았으므로 고칠 커밋이 없다. 고친 뒤 새로 커밋한다.

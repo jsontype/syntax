@@ -1,0 +1,48 @@
+[부록 2 : 권한 확인을 끈 채로 시작하게 하는 설정 - permissions.defaultMode]
+
+1. 요약
+  설정 파일에 permissions.defaultMode 를 "bypassPermissions" 로 적으면, 옵션을 붙이지 않아도 새 세션이 처음부터 승인 확인 없이 열린다.
+  # 부록 1 이 "오늘만 혼자 다 해도 돼"라면, 이것은 "앞으로 매일 그래도 돼"라고 적어 두는 것이다.
+  효과와 위험은 부록 1 과 같다. 격리된 환경에서만 쓴다.
+
+
+
+1. 정의
+  permissions.defaultMode 란, 세션이 어떤 권한 모드로 시작할지 정하는 설정이다.
+  bypassPermissions 는 도구 승인 확인을 전부 건너뛰는 모드다. CLI 와 VS Code 확장에서 같이 쓰인다.
+  # 현관에 "이 집은 초인종을 누르지 않고 들어와도 됩니다"라고 붙여 두는 것이다.
+
+
+
+1. 설정
+  나만 쓸 때는 .claude/settings.local.json 에 적는다. 파일이 없으면 아래 내용으로 새로 만든다.
+    {
+      "permissions": {
+        "defaultMode": "bypassPermissions"
+      }
+    }
+  이미 permissions 블록(allow, deny)이 있으면 그 안에 "defaultMode": "bypassPermissions" 한 줄만 더한다.
+  VS Code 에서는 명령 팔레트(Cmd+Shift+P, Windows 는 Ctrl+Shift+P)에서 Developer: Reload Window 를 실행한다.
+  새 세션을 열고 모드 표시가 Bypass permissions 인지 확인한다. 세션 중에는 Shift+Tab 으로 모드를 돌려 가며 볼 수 있다.
+  # 적어 두기만 하면 안 되고, 문을 한 번 닫았다 열어야(Reload) 적용된다.
+
+
+
+1. ★ 바뀌지 않을 때 볼 곳
+  아래 세 곳에 "disableBypassPermissionsMode": "disable" 이 있는지 본다. 있으면 이 모드가 막혀 있다.
+    ~/.claude/settings.json            사용자 설정
+    .claude/settings.local.json        프로젝트의 개인 설정
+    managed-settings.json              회사가 관리하는 설정
+      macOS   /Library/Application Support/ClaudeCode/managed-settings.json
+      Windows C:\ProgramData\ClaudeCode\managed-settings.json
+      Linux   /etc/claude-code/managed-settings.json
+  회사가 관리하는 설정이 가장 우선한다. 거기서 막혀 있으면 내 쪽에서는 풀 수 없다. 관리자에게 요청한다.
+  # 반 규칙으로 "돼"라고 해도 학교 규칙이 "안 돼"면 안 된다.
+
+
+
+1. ★★ 주의
+  .claude/settings.json 에 적으면 커밋되어 팀 전원에게 적용된다. 이 설정은 settings.local.json 에만 둔다.
+  # 내 방 문을 열어 두는 것과 학교 문을 전부 열어 두는 것은 다르다.
+  되돌릴 수 없는 명령도 묻지 않고 실행된다. 격리된 환경, 민감한 정보와 떼어 놓기라는 부록 1 의 수칙이 그대로 적용된다.
+  이 모드로 일하는 저장소일수록 이 트랙 중급의 훅, 커밋 훅, CI 를 먼저 갖춘다. 사람이 승인하던 자리가 비기 때문이다.

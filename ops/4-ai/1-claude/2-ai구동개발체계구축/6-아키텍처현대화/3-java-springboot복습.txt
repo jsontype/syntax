@@ -1,0 +1,220 @@
+[Java / Spring Boot 복습 - 프런트엔드 개발자가 다시 볼 때]
+참조: https://docs.spring.io/spring-boot/ (4.2.0 문서. 요구 버전, 생성자 주입 권장, 설정 우선순위, 프로파일, JPA, 테스트. 주소는 모두 2026-12 에 확인)
+참조: https://api.spring.io/projects/spring-boot/generations (Spring Boot 버전별 지원 종료일)
+참조: https://github.com/spring-projects/spring-boot/wiki/Supported-Versions (지원 정책. 마이너 버전은 최소 12개월)
+참조: https://adoptium.net/support/ (Java 릴리스 주기와 LTS 목록)
+참조: https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.0-Migration-Guide (Java 17, javax → jakarta, 올리는 순서)
+참조: https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-6.0-Release-Notes (jakarta 로 바뀐 패키지 목록)
+참조: https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide (스타터 이름 변경, @MockBean 제거)
+참조: https://docs.spring.io/spring-boot/docs/2.7.18/reference/html/getting-started.html (2.7.18 의 Java 호환 범위)
+참조: https://docs.spring.io/spring-framework/reference/ (7.1 문서. @Transactional 규칙, ProblemDetail, MockMvcTester, JUnit 4 지원 deprecated)
+
+1. 요약
+  Spring Boot 는 Java 로 서버를 만드는 프레임워크다. 객체를 대신 만들어 서로 이어 주는 것이 중심이다.
+  코드는 이 순서로 읽는다. 빌드 파일 → 시작 클래스 → 컨트롤러 → 서비스 → 리포지토리 → 설정 파일 → 테스트.
+  # 식당이다. 주문받는 사람, 요리하는 사람, 창고 담당이 따로 있다. 아침마다 사장이 각자 자리에 세워 준다.
+
+
+
+1. 정의
+  Spring Boot 란, 객체를 만들고 이어 주는 Spring 컨테이너에 기본 설정과 내장 서버를 붙여 java -jar 한 줄로 실행되게 한 프레임워크다.
+  빈(bean)이란, 컨테이너가 만들고 관리하는 객체다. 따로 정하지 않으면 앱 전체에 하나만 만든다.
+  의존성 주입(DI, dependency injection)이란, 필요한 객체를 직접 new 로 만들지 않고 컨테이너가 넣어 주는 방식이다.
+  # 급식이다. 학생이 재료를 사 오지 않는다. 식판을 내밀면 정해진 반찬이 담긴다.
+  애너테이션(@이름)은 클래스와 메서드에 붙이는 표시다. Spring 이 표시를 읽고 동작을 붙인다.
+  React 로 치면 : 컨테이너는 앱 맨 위의 Context Provider, 빈은 거기서 내려 주는 값, 애너테이션은 TypeScript 의 데코레이터다.
+
+
+
+1. 왜 다시 보는가
+  옮길 레거시의 서버가 Spring 이면, 화면 담당도 컨트롤러와 설정을 읽을 수 있어야 AI 가 쓴 지도를 검증한다.
+  AI 는 옛 버전과 새 버전의 Spring 문법을 섞어 쓴다. 버전마다 무엇이 다른지 알아야 잡는다.
+  # 통역이 틀렸는지 알려면 그 나라 말을 조금은 알아야 한다.
+
+
+
+1. ★★ 버전 사실 (2026-12 기준)
+  Java : 6개월마다 새 버전이 나온다. 2년마다 하나가 장기 지원(LTS)이다. LTS 는 17, 21, 25 다. 가장 새 버전은 27(2026-09)이다.
+  Spring Boot : 최신은 4.2 다(2026-11). Java 17 이상이 필요하고 Java 27 까지 호환된다. Spring Framework 7.1 위에서 돈다.
+  무료(OSS) 지원이 끝나는 달 : 4.2 는 2027-12, 4.1 은 2027-07, 4.0 은 2026-12. 3.5 는 2026-06, 2.7 은 2023-06 에 이미 끝났고 유료 지원만 남았다.
+  마이너 버전 하나의 무료 지원은 최소 12개월이다. 무료 지원 안에 머물려면 해마다 한 번은 올린다.
+  javax → jakarta : Spring Boot 3.0(Spring Framework 6.0)부터다. Java 17 이상이 필요해졌고 Jakarta EE 패키지 이름이 바뀌었다.
+    바뀐 것   : javax.servlet, javax.persistence, javax.validation, javax.inject, javax.annotation 의 @PostConstruct → jakarta.*
+    안 바뀐 것 : javax.sql 처럼 JDK 에 들어 있는 패키지. "javax 를 전부 jakarta 로" 한꺼번에 치환하면 깨진다.
+  # 동 이름이 바뀌어 주소를 새로 쓴다. 집도 사람도 그대로다. 이름이 안 바뀐 옆 동까지 고쳐 쓰면 편지가 안 간다.
+  React 로 치면 : 메이저 버전에서 import 경로만 바뀐 것이다. 코드의 뜻은 같다.
+
+
+
+1. 프로젝트 구조, 빌드, 설정
+  build.gradle, gradlew                : 의존성과 빌드 설정, 버전이 고정된 Gradle 실행 파일(래퍼)
+  src/main/java/com/example/shop/      : ShopApplication.java(시작 클래스)와 기능별 패키지
+  src/main/resources/application.yaml  : 설정
+  src/test/java/                       : 테스트
+  $ ./gradlew bootRun
+  $ ./gradlew test
+  $ ./gradlew bootJar
+  차례로 실행, 테스트, 실행 가능한 jar 만들기(build/libs 아래)다. Maven 프로젝트는 pom.xml 과 ./mvnw spring-boot:run, ./mvnw test, ./mvnw package 를 쓴다.
+  스타터(starter)는 한 가지 일에 필요한 라이브러리 묶음이다. build.gradle 에 implementation 'org.springframework.boot:spring-boot-starter-webmvc' 처럼 적는다. 버전은 Spring Boot 가 맞춘다.
+  시작 클래스에는 @SpringBootApplication 이 붙는다. 그 클래스의 패키지 아래를 훑어 빈을 찾는다(컴포넌트 스캔).
+  src/main/resources/application.yaml
+    spring:
+      datasource:
+        url: jdbc:postgresql://localhost:5432/shop
+        username: shop
+        password: ${DB_PASSWORD}
+  프로파일(profile)은 환경마다 갈아 끼우는 설정 묶음이다. application-prod.yaml 을 두면 prod 가 켜졌을 때 기본 파일 위에 덮어쓴다.
+  $ java -jar build/libs/shop-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod
+  우선순위는 설정 파일 < OS 환경 변수 < 명령줄 인자다. 환경 변수 이름은 점을 밑줄로 바꾸고 대시를 빼고 대문자로 쓴다(SPRING_PROFILES_ACTIVE).
+  비밀값은 파일에 적지 않는다. ${DB_PASSWORD} 처럼 환경 변수에서 읽는다.
+  # 스타터는 문구점의 신학기 세트다. 프로파일은 계절 옷장이다. 옷장은 하나고 계절마다 여는 칸이 다르다.
+  React 로 치면 : build.gradle 은 package.json, bootRun 은 npm run dev, bootJar 는 npm run build, 프로파일은 .env.development 와 .env.production 이다.
+
+
+
+1. ★★ 의존성 주입과 세 계층
+  Controller : HTTP 요청을 받고 응답을 돌려준다. 업무 규칙을 넣지 않는다.
+  Service    : 업무 규칙을 담는다. 트랜잭션의 경계다.
+  Repository : DB 를 읽고 쓴다.
+  # 식당의 주문받는 사람, 요리사, 창고 담당이다. 주문받는 사람이 직접 창고에 가지 않는다.
+  React 로 치면 : Controller 는 라우트 핸들러, Service 는 화면에서 떼어 낸 로직 함수, Repository 는 API 호출을 모은 모듈, record 는 type, @RestControllerAdvice 는 Error Boundary 다.
+    public record CreateOrderRequest(@NotBlank String item, @Positive int quantity) {}
+    public record OrderResponse(Long id, String item, int quantity) {}
+    @RestController
+    @RequestMapping("/api/orders")
+    public class OrderController {
+        private final OrderService orderService;
+        public OrderController(OrderService orderService) { this.orderService = orderService; }
+        @GetMapping("/{id}")
+        public OrderResponse get(@PathVariable Long id) { return orderService.get(id); }
+        @PostMapping
+        public Long create(@Valid @RequestBody CreateOrderRequest request) { return orderService.create(request); }
+    }
+
+    @Service
+    public class OrderService {
+        private final OrderRepository orderRepository;
+        public OrderService(OrderRepository orderRepository) { this.orderRepository = orderRepository; }
+        @Transactional(readOnly = true)
+        public OrderResponse get(Long id) {
+            Order order = orderRepository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));
+            return new OrderResponse(order.getId(), order.getItem(), order.getQuantity());
+        }
+        @Transactional
+        public Long create(CreateOrderRequest request) {
+            return orderRepository.save(new Order(request.item(), request.quantity())).getId();
+        }
+    }
+
+    public interface OrderRepository extends JpaRepository<Order, Long> {}
+
+    @RestControllerAdvice
+    public class ApiExceptionHandler {
+        @ExceptionHandler(OrderNotFoundException.class)
+        public ProblemDetail notFound(OrderNotFoundException e) { return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage()); }
+    }
+  읽는 법 (클래스마다 파일 하나다. 위에서는 이어서 적었고 import 는 줄였다)
+    생성자 주입이다. 생성자가 하나면 @Autowired 없이도 컨테이너가 인자를 채운다. 필드는 final 로 둔다.
+    # 필요한 부품이 상자 겉에 전부 적힌 조립 장난감이다. 부품이 하나라도 없으면 조립을 시작하지 못하니 바로 안다.
+    {id} 는 @PathVariable 로, 요청 본문 JSON 은 @RequestBody 의 record 로 들어온다. @Valid 가 @NotBlank 같은 조건을 검사하고 어기면 400 이 나간다.
+    리포지토리는 인터페이스만 적는다. 구현은 Spring Data JPA 가 만든다. findById 와 save 는 물려받은 메서드다.
+    예외 처리 : 서비스는 예외(RuntimeException 을 물려받은 OrderNotFoundException)를 던지기만 한다. @RestControllerAdvice 가 한 곳에서 받아 ProblemDetail(오류 응답의 표준 모양, RFC 9457)로 바꾼다.
+
+
+
+1. ★ JPA 와 트랜잭션
+  JPA 는 Java 객체와 DB 테이블을 짝짓는 표준이다. 구현체는 Hibernate 다. spring-boot-starter-data-jpa 가 함께 들여온다.
+    @Entity
+    @Table(name = "orders")
+    public class Order {
+        @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+        private Long id;
+        private String item;
+        private int quantity;
+        protected Order() {}   // JPA 가 요구하는 기본 생성자다. 값을 받는 생성자와 getter 는 줄였다
+    }
+  @Transactional 이 붙은 메서드는 전부 성공하거나 전부 취소된다.
+    RuntimeException 과 Error 가 나면 되돌린다. 검사 예외(checked exception)는 기본으로는 되돌리지 않는다. rollbackFor 로 바꾼다.
+    프록시(대신 호출을 받는 객체)가 밖에서 들어오는 호출을 가로채 트랜잭션을 건다. 같은 클래스 안에서 부른 메서드에는 걸리지 않는다.
+  기본으로는 내장 DB 일 때만 테이블을 자동으로 만든다. 운영 DB 의 테이블은 Flyway 나 Liquibase 로 관리한다.
+  웹 요청이 끝날 때까지 엔티티 매니저를 열어 두는 설정(spring.jpa.open-in-view)이 기본으로 켜져 있다. 원하지 않으면 false 로 끈다.
+  # 트랜잭션은 은행 송금이다. 내 통장에서 빼기와 친구 통장에 넣기가 둘 다 되거나 둘 다 안 된다.
+  React 로 치면 : 엔티티는 DB 테이블과 짝인 class 다. 트랜잭션은 프런트엔드에 없는 보장이다. 여러 쓰기를 묶어 하나라도 실패하면 전부 없던 일로 한다.
+
+
+
+1. 테스트 세 가지
+  단위 테스트    : Spring 없이 new 로 만들어 메서드 하나를 본다. 가장 빠르다. 생성자 주입이면 가짜 객체를 넣기 쉽다.
+  슬라이스 테스트 : 한 계층만 띄운다. @WebMvcTest 는 컨트롤러 계층, @DataJpaTest 는 JPA 계층이다. 나머지 빈은 @MockitoBean 으로 가짜를 넣는다.
+  통합 테스트    : @SpringBootTest 로 앱 전체를 띄운다. 가장 느리다. 개수를 적게 둔다.
+    @WebMvcTest(OrderController.class)
+    class OrderControllerTest {
+        @Autowired MockMvcTester mvc;
+        @MockitoBean OrderService orderService;
+        @Test
+        void returnsOrder() {
+            given(orderService.get(1L)).willReturn(new OrderResponse(1L, "keyboard", 2));
+            assertThat(mvc.get().uri("/api/orders/1")).hasStatusOk().bodyJson().extractingPath("$.item").asString().isEqualTo("keyboard");
+        }
+    }
+  Spring Boot 4 에서 패키지가 옮겨졌다. @WebMvcTest 는 org.springframework.boot.webmvc.test.autoconfigure, @DataJpaTest 는 org.springframework.boot.data.jpa.test.autoconfigure 에 있다.
+  @DataJpaTest 는 테스트마다 트랜잭션을 걸고 끝나면 되돌린다. @SpringBootTest 에서 MockMvc 를 쓰려면 @AutoConfigureMockMvc 를 붙인다.
+  # 단위는 부품 하나를 책상에서 검사한다. 슬라이스는 엔진만 시동을 건다. 통합은 차를 몰고 도로에 나간다.
+  React 로 치면 : 단위는 함수와 훅 테스트, 슬라이스는 API 를 가짜로 바꾼 컴포넌트 테스트, 통합은 앱 전체를 띄우는 E2E 에 가깝다.
+
+
+
+1. ★ 레거시 Spring 에서 자주 보는 것
+  옛 방식 → 요즘 방식 (deprecated 는 곧 없앨 예정이니 쓰지 말라는 표시다)
+    XML 설정(applicationContext.xml 의 bean 태그)  → @Configuration 클래스와 @Bean, 컴포넌트 스캔, 자동 설정
+    필드 주입(@Autowired private ...)             → 생성자 주입과 final 필드
+    import javax.persistence, javax.servlet      → jakarta (Spring Boot 3.0 부터)
+    @RunWith(SpringRunner.class), JUnit 4        → JUnit Jupiter (Spring Framework 7.0 에서 JUnit 4 지원이 deprecated)
+    @MockBean, @SpyBean                         → @MockitoBean, @MockitoSpyBean (Spring Boot 4.0 에서 제거)
+    spring-boot-starter-web                     → spring-boot-starter-webmvc (4.0 에서 옛 이름이 deprecated)
+  XML 로 빈을 등록한 모양
+    <bean id="orderService" class="com.example.shop.order.OrderService">
+        <constructor-arg ref="orderRepository"/>
+    </bean>
+  필드 주입은 @Autowired private OrderRepository orderRepository; 모양이다. new 로 만들면 필드가 null 이라 Spring 없이 테스트하지 못한다. final 도 붙이지 못한다.
+  XML 은 한 번에 없애지 않아도 된다. @ImportResource 로 불러와 새 설정 클래스와 함께 쓰면서 하나씩 옮긴다.
+  # 필드 주입은 누가 책상 서랍에 몰래 넣어 준 준비물이다. 생성자 주입은 등교할 때 가방에 직접 챙겨 온 준비물이다.
+  React 로 치면 : XML 설정은 손으로 길게 쓴 webpack 설정, 자동 설정은 설정 없이 도는 Vite 다. 필드 주입은 전역 변수 읽기, 생성자 주입은 props 로 받기다.
+
+
+
+1. 예시
+  가상의 팀이다. Spring Boot 2.7 과 Java 11 을 쓴다. XML 설정과 필드 주입이 남아 있다. 이 장 2번 노트의 다섯 단계를 그대로 쓴다.
+  지도와 고정 : AI 가 컨트롤러 목록, XML 빈 목록, javax import 가 있는 파일 수를 문서로 쓴다. 사람이 컨트롤러 3개를 따라가 검증한다. 주요 API 의 HTTP 응답을 테스트로 고정한다.
+  이행 : 한 종류씩 한다. 2.7 최신 패치 → Java 17 → Spring Boot 3.x 와 jakarta → 3.5 최신 → 4.x. 생성자 주입으로 바꾸기는 따로 한다.
+    공식 이행 가이드는 3.0 으로 가기 전에 2.7 최신으로, 4.0 으로 가기 전에 3.5 최신으로 올리라고 한다. 2.7 은 Java 21 까지 호환되므로 Java 를 먼저 올릴 수 있다.
+    javax → jakarta 같은 기계적 치환은 전용 도구에 맡긴다. 공식 가이드는 OpenRewrite 레시피와 IDE 의 이행 기능을 든다. AI 는 도구가 남긴 것을 고친다.
+  # 계단은 한 칸씩 오른다. 세 칸을 한 번에 뛰면 어느 칸에서 헛디뎠는지 모른다.
+
+
+
+1. 자주 하는 실수
+  javax 를 전부 jakarta 로 치환한다. javax.sql 같은 JDK 패키지가 깨진다.
+  AI 가 낸 옛 문법을 그대로 받는다. @MockBean, spring-boot-starter-web, javax import 가 보이면 프로젝트의 Spring Boot 버전부터 확인한다.
+  같은 클래스 안에서 @Transactional 메서드를 부르고 트랜잭션이 걸렸다고 믿는다.
+  컨트롤러에 업무 규칙을 넣거나 엔티티를 응답으로 그대로 내보낸다. 서비스 단위 테스트로 확인하지 못하고, 테이블 구조가 API 약속이 되어 버린다.
+  # 옛날 지도로 새 동네를 찾아간다. 길 이름이 바뀐 줄 모르면 엉뚱한 골목에 선다.
+
+
+
+1. 확인 문제
+  # 책을 덮고 답을 말해 본다. 말이 막히는 문제가 다시 읽을 절이다.
+  문1. 생성자 주입이 필드 주입보다 나은 이유 두 가지는.
+    답 : Spring 없이 new 로 만들어 테스트할 수 있다. 필드를 final 로 두어 빠진 의존성과 바꿔치기를 막는다.
+  문2. @Transactional 메서드에서 검사 예외가 나면 기본 동작은.
+    답 : 되돌리지 않는다. RuntimeException 과 Error 만 되돌린다. 바꾸려면 rollbackFor 를 쓴다.
+  문3. Spring Boot 3 으로 올릴 때 import javax.sql.DataSource 도 jakarta 로 바꾸는가.
+    답 : 바꾸지 않는다. javax.sql 은 JDK 의 패키지다. 바뀐 것은 Jakarta EE 의 패키지다.
+
+
+
+1. 다음에 볼 곳
+  ops → ai → claude → ai구동개발체계구축 : 7장 기반기술. 이 장 다음 장이다.
+  dev → backend : express, postgresql. 같은 세 계층을 Node 로 짠 실습과 SQL.
+  ops → tools → git, ops → infra : 게이트를 CI 에 올리는 법, jar 를 docker 이미지로 만들어 배포하는 법.
+  # 부엌 구조를 익혔다. 다음은 가스와 수도가 어디서 들어오는지다.

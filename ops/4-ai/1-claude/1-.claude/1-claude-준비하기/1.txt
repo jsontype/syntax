@@ -1,0 +1,133 @@
+[.claude 준비하기 - 다섯 층의 지도]
+참조: https://code.claude.com/docs/en/settings (설정 파일이 놓이는 자리와 우선순위)
+
+1. 이 트랙에서 하는 일 요약
+  저장소 하나(app1)에 AI 가 일하는 규칙을 한 단계에 하나씩 붙인다.
+  # 빈 교실에 약속 표, 당번표, 문지기, 시험지를 하루에 하나씩 들여놓는다.
+  초급 9단계 : 알려 주고(안내), 순서를 정해 주고(절차), 일을 나눈다(분업).
+  중급 6단계 : 어기면 실행이 안 되게 막고(차단), 마지막에 한 번 더 거른다(최종).
+  단계마다 app1 폴더가 있다. 앞 단계의 app1 에 이번 단계의 파일 하나를 더한 모습이다.
+
+
+
+1. ★★ 다섯 층
+  ① 안내 : CLAUDE.md, rules             읽힐 뿐이다. 강제력이 없다.
+  ② 절차 : 커맨드, 스킬 + 셸 스크립트    스크립트의 종료 코드가 다음 행동을 정한다.
+  ③ 분업 : 서브에이전트                  쓸 수 있는 도구를 목록으로 제한한다.
+  ④ 차단 : permissions, hooks            도구가 실행되기 전에 거부한다.
+  ⑤ 최종 : git 훅 → CI → 브랜치 보호     커밋과 머지 자체가 되지 않는다.
+  # ①은 "복도에서 뛰지 마세요" 벽보, ④는 잠긴 문, ⑤는 교문 앞 가방 검사다. 벽보는 못 보고 지나갈 수 있지만 잠긴 문은 못 지나간다.
+  아래로 갈수록 강제력이 세다.
+  위층만 있으면 AI 가 규칙을 잊었을 때 막을 것이 없다.
+  아래층만 있으면 AI 가 왜 막혔는지 몰라서 같은 시도를 되풀이한다. 그래서 둘 다 둔다.
+  # 벽보 없이 문만 잠그면 아이들은 문을 계속 흔든다. 문 옆에 "이쪽은 공사 중, 옆문으로" 라고 써 붙여야 한다.
+
+
+
+1. ★★ 원칙 : 판단은 문서에, 정해진 절차는 스크립트에
+  "무엇을 커밋할까"는 상황마다 다르다. 판단이다. 문서(SKILL.md)에 기준을 적는다.
+  "add → commit → push 순서, main 이면 멈춘다"는 매번 같다. 절차다. 스크립트에 고정한다.
+  # 요리사는 간을 보고(판단), 타이머는 3분을 잰다(절차). 타이머가 할 일을 요리사의 기억에 맡기지 않는다.
+  절차를 글로만 적어 두면 AI 는 그때그때 조금씩 다르게 실행한다. 스크립트는 누가 돌려도 똑같이 돈다.
+  같은 스크립트를 AI 도, 사람도, 커밋 훅도, CI 도 돌리게 하면 검사 기준이 한 곳에만 남는다.
+
+
+
+1. 설정이 놓이는 자리
+  CLAUDE.md                      프로젝트 지도. 저장소 맨 위에 둔다.
+  .claude/rules/*.md             경로별 규칙
+  .claude/settings.json          권한(permissions)과 훅(hooks). 팀이 같이 쓴다. 커밋한다.
+  .claude/settings.local.json    나만 쓰는 설정. 커밋하지 않는다.
+  .claude/commands/*.md          슬래시 커맨드
+  .claude/skills/<이름>/         스킬 (SKILL.md + 스크립트)
+  .claude/agents/*.md            서브에이전트
+  .claude/hooks/*.sh             훅 스크립트
+  # 학교로 치면 교칙(CLAUDE.md), 과목별 규칙(rules), 출입증(settings), 업무 설명서(skills), 담당 선생님(agents), 문지기(hooks)다.
+  settings.json 은 Claude Code 를 시작한 폴더의 것을 읽는다. 하위 폴더에 둔 settings.json 은 읽지 않는다.
+  그래서 실습할 때는 반드시 app1 폴더 안에서 claude 를 시작한다.
+
+
+
+1. 준비물
+  Claude Code  : $ claude --version
+  git          : $ git --version
+  node 18 이상 : $ node --version      예제 코드의 문법 검사와 테스트에 쓴다.
+  jq           : $ jq --version        훅 스크립트가 JSON 을 읽는 데 쓴다. 중급부터 필요하다.
+    macOS   $ brew install jq
+    Windows $ winget install jqlang.jq
+  gh           : $ gh --version        PR 을 만들 때 쓴다. 없어도 PR 단계 직전까지는 실습할 수 있다.
+  Windows 는 Git Bash 가 깔려 있어야 한다. 훅과 스크립트를 bash 로 실행한다.
+  # 요리를 시작하기 전에 칼과 도마를 먼저 꺼내 놓는다.
+
+
+
+1. app1 생성
+  $ mkdir app1
+  $ cd app1
+  $ git init -b main
+  app1/src/add.js 생성
+    // 두 수를 더한다. 실습용 예제 코드다.
+    function add(a, b) {
+      return a + b;
+    }
+
+    module.exports = { add };
+  app1/src/add.test.js 생성
+    const test = require('node:test');
+    const assert = require('node:assert');
+    const { add } = require('./add');
+
+    test('add 는 두 수의 합을 돌려준다', () => {
+      assert.strictEqual(add(2, 3), 5);
+    });
+  app1/.gitignore 생성
+    node_modules/
+    .env
+    .env.*
+    .claude/settings.local.json
+  app1/.gitattributes 생성
+    # 셸 스크립트는 어느 OS 에서 받아도 줄바꿈을 LF 로 둔다. CRLF 가 되면 bash 가 실행하지 못한다.
+    *.sh text eol=lf
+  $ git add -- src .gitignore .gitattributes
+  $ git commit -m "chore: 실습 저장소를 만든다"
+
+
+
+1. 테스트
+  $ node --check src/add.js
+  $ node --test
+  결과
+    ✔ add 는 두 수의 합을 돌려준다 (0.3512ms)
+    ℹ tests 1
+    ℹ suites 0
+    ℹ pass 1
+    ℹ fail 0
+    ℹ cancelled 0
+    ℹ skipped 0
+    ℹ todo 0
+    ℹ duration_ms 60.1449
+
+
+
+1. 결과 읽는 법
+  node --check 는 파일을 실행하지 않고 문법만 본다. 문제가 없으면 아무것도 출력하지 않는다.
+  node --test 는 이름이 .test.js 로 끝나는 파일을 찾아 실행한다. pass 1, fail 0 이면 통과다.
+  # 받아쓰기를 채점하기 전에 글씨를 알아볼 수 있는지 먼저 보는 것이 --check, 채점이 --test 다.
+  이 두 명령이 이 트랙의 "검사"다. 실제 프로젝트의 lint, 타입 검사, npm test 자리에 해당한다.
+  duration_ms 같은 시간 숫자는 실행할 때마다 다르다.
+
+
+
+1. 주의
+  .gitattributes 의 *.sh text eol=lf 를 빼지 않는다.
+    Windows 에서 받은 셸 스크립트의 줄바꿈이 CRLF 로 바뀌면 bash 가 실행하지 못한다.
+  .gitignore 에 .env 와 .claude/settings.local.json 을 넣어 둔다. 둘 다 커밋하면 안 되는 파일이다.
+  app1 은 연습용이다. 실제 저장소에 옮길 때는 한 번에 다 옮기지 않고, 이 트랙처럼 한 단계씩 넣고 확인한다.
+  # 새 규칙을 하루에 열 개씩 만들면 어느 규칙 때문에 문제가 생겼는지 알 수 없다.
+
+
+
+1. 따라가는 순서
+  초급 : claude-md → rules → permissions → commands → skills → skill-scripts → quality-gate → lessons-learned → agents
+  중급 : hooks-pretooluse → hooks-context → hooks-stop → git-hooks → ci → supply-chain
+  단계마다 1.txt 를 읽고, 그 단계의 app1 과 내 app1 을 비교하면서 직접 친다.

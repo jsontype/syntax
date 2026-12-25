@@ -1,0 +1,43 @@
+# ci.yml — PR 과 main 에 올라온 코드를 GitHub 의 컴퓨터에서 다시 검사한다.
+name: ci
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+# 이 워크플로가 저장소에서 할 수 있는 일은 읽기뿐이다.
+permissions:
+  contents: read
+
+# 같은 브랜치에 새 커밋이 올라오면 앞서 돌던 검사를 취소한다.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    # 작성 중(Draft)인 PR 은 건너뛴다. main 에 push 된 경우는 항상 돈다.
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # 내 컴퓨터와 커밋 훅에서 돌리는 것과 같은 스크립트다.
+      - name: 품질 게이트
+        run: bash .claude/skills/pr/sh/quality-gate.sh
+
+  secret-scan:
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # 커밋 기록 전체에서 비밀값(키, 토큰)처럼 보이는 글자를 찾는다.
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

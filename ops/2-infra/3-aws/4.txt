@@ -1,0 +1,169 @@
+[AWS 심화 4탄: 컨테이너 서비스 고르기 (3탄 Bedrock에 이어서)]
+참조: https://docs.aws.amazon.com/decision-guides/latest/containers-on-aws-how-to-choose/choosing-aws-container-service.html (컨테이너 서비스 고르기 안내. 2026-11-11 갱신판)
+참조: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html (ECS)
+참조: https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html (EKS)
+참조: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html (Fargate)
+참조: https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html (ECR)
+참조: https://docs.aws.amazon.com/rosa/latest/userguide/rosa-architecture-models.html (ROSA 의 두 가지 구조)
+참조: https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html (App Runner 신규 고객 중단 안내)
+기준: 2026-12. 서비스의 제공 상태는 바뀐다. 고르기 전에 첫 번째 참조의 갱신일과 공지를 다시 본다.
+
+1. 요약
+  AWS 에서 컨테이너를 돌리려면 세 가지를 고른다 : 누가 배치하는가, 어디서 도는가, 이미지를 어디에 두는가.
+  # 이삿짐을 나르려면 세 가지를 정한다. 누가 지휘하나, 어떤 트럭으로 나르나, 짐을 어디에 쌓아 두나.
+  2탄에서 ECS(Fargate)로 배포하는 절차를 했다. 이번에는 절차가 아니라 「무엇을 고르는가」만 본다.
+  상세: 같은 aws 노트 2탄(절차), 같은 infra 의 kubernetes 노트(Kubernetes 와 OpenShift 의 용어)
+
+1. Core Terms
+  ECS (Elastic Container Service)         : AWS 고유의 컨테이너 오케스트레이터. 제어부를 내가 관리하지 않는다.
+  EKS (Elastic Kubernetes Service)        : 관리형 Kubernetes. 제어부를 AWS 가 운영한다.
+  ROSA (Red Hat OpenShift Service on AWS) : AWS 위의 관리형 OpenShift. AWS 와 Red Hat 이 같이 운영하고 지원한다.
+  Fargate                                 : 서버(EC2) 없이 컨테이너만 돌리는 서버리스 컴퓨팅.
+  ECR (Elastic Container Registry)        : 컨테이너 이미지 저장소.
+  오케스트레이터(orchestrator)란, 컨테이너를 어느 서버에 몇 개 띄울지 정하고 유지하는 관리 프로그램이다.
+  # 오케스트라의 지휘자다. 악기를 직접 불지 않고, 누가 언제 들어올지를 정한다.
+
+
+
+[세 층으로 보기]
+
+1. ★★ 세 층과 저장소 (AWS 문서의 분류)
+  오케스트레이션 층 : ECS, EKS, ROSA
+  컴퓨팅 층         : 직접 관리하는 EC2 / 관리형 인스턴스(ECS Managed Instances, EKS Auto Mode) / Fargate
+  묶음 서비스 층    : ECS Express Mode, Lightsail 컨테이너, Batch
+  저장소            : ECR (세 층 어디서나 쓴다)
+  고르는 순서는 위에서 아래다. 오케스트레이터를 먼저 고르고, 그 안에서 컴퓨팅을 고른다.
+  # 지휘자를 먼저 정하고, 그 지휘자가 쓸 수 있는 트럭 중에서 트럭을 고른다.
+  「ECS 냐 Fargate 냐」는 질문은 성립하지 않는다. ECS 는 지휘자이고 Fargate 는 트럭이다. 「ECS 를 Fargate 위에서」처럼 같이 쓴다.
+
+
+
+[오케스트레이터 고르기]
+
+1. ★ 가르는 질문 (위에서부터 묻는다)
+  Q1. 회사 표준이 OpenShift 인가. → 그렇다면 ROSA.
+  Q2. Kubernetes 여야 하는 이유가 있는가(기존 매니페스트, 다른 클라우드·온프레미스와의 이식성, 팀의 경험). → 그렇다면 EKS.
+  Q3. 둘 다 아니다. → ECS. 웹 앱이나 API 하나를 빨리 올리는 것이 전부면 ECS Express Mode.
+  # 식당을 고를 때 「알레르기가 있는가 → 꼭 먹고 싶은 것이 있는가 → 없으면 가까운 곳」 순으로 묻는 것과 같다.
+  「요즘은 다 Kubernetes 니까」는 Q2 의 이유가 아니다. 운영할 사람이 있는지가 이유다.
+  Kubernetes 는 한 해에 마이너 버전이 세 번쯤 나오고 옛 버전은 지원이 끝난다. EKS 를 고르면 클러스터 업그레이드가 계속 내 일이다.
+
+1. ECS
+  AWS 안에서만 돌리고, 단순한 쪽이 좋을 때 고른다.
+  # 동네 안에서만 다니는 마을버스다. 노선이 단순하고 타는 법이 쉽다.
+  작업 정의(Task Definition)를 만들고 서비스(Service)를 만든다. 절차는 2탄에 있다.
+  배포 전략으로 blue/green, linear, canary 를 자체 지원한다.
+  ECS Express Mode : 컨테이너 이미지, 작업 실행 역할, 인프라 역할 세 가지만 주면 Fargate 기반 서비스·HTTPS 로드밸런서·오토스케일링·네트워크를 한 번에 만든다.
+    추가 요금은 없다. 만들어진 리소스(Fargate, 로드밸런서 등)의 요금만 낸다. 만들어진 리소스는 내 계정에 그대로 보인다.
+
+1. EKS
+  Kubernetes API 와 도구(kubectl, 기존 매니페스트)를 그대로 쓰고 싶을 때 고른다. 인증된 Kubernetes 다.
+  # 전국 어디서나 같은 규칙으로 달리는 고속버스다. 대신 노선표와 정비를 알아야 한다.
+  EKS 표준    : 제어부만 AWS 가 관리한다. Node 는 내가 정한다(관리형 노드 그룹, 직접 관리 노드).
+  EKS Auto Mode : Node 까지 AWS 가 관리한다. Node 는 길어도 21일 뒤에 새것으로 교체되고, SSH 로 들어갈 수 없다.
+  요금 : 클러스터당 요금에 컴퓨팅 요금이 더해진다. Auto Mode 는 인스턴스 요금에 관리 요금이 더 붙는다.
+
+1. ROSA
+  회사가 이미 OpenShift 를 표준으로 쓰거나, 온프레미스 OpenShift 의 앱을 AWS 로 옮길 때 고른다.
+  # 원래 타던 차와 같은 차종을 다른 도시에서 빌려 타는 것이다. 운전법을 새로 배우지 않는다.
+  두 가지 구조가 있다.
+    HCP(hosted control planes) : 제어부가 Red Hat 의 AWS 계정에 있다. 작업 Node 만 내 계정에 둔다. 클러스터를 만드는 데 EC2 가 최소 2대 든다.
+    classic                    : 제어부와 작업 Node 가 모두 내 계정에 있다. EC2 가 최소 7대(단일 AZ) 또는 9대(다중 AZ) 든다.
+  문서는 HCP 쪽이 인프라 요금이 적고 클러스터 생성이 빠르다고 적는다. 둘 다 제공 중이다.
+  요금 : ROSA 서비스 요금(작업 Node 의 vCPU 기준. HCP 는 클러스터 요금 추가)에 AWS 인프라 요금이 더해진다.
+  설치·유지·업그레이드는 Red Hat 의 SRE(사이트 신뢰성 엔지니어)가 맡는다.
+  SCC, Route 같은 OpenShift 의 규칙이 그대로 적용된다. Kubernetes 에서 돌던 이미지가 그대로 돌지 않을 수 있다.
+
+
+
+[컴퓨팅 고르기]
+
+1. Fargate / 관리형 인스턴스 / EC2
+  Fargate               : 서버가 없다. 작업마다 격리된다(커널·CPU·메모리·네트워크 인터페이스를 다른 작업과 나눠 쓰지 않는다).
+                          GPU 는 안 된다. ECS 의 Linux 작업 하나는 최대 32 vCPU, 244 GiB 다.
+  ECS Managed Instances : EC2 위에서 돌지만 준비·패치·확장을 AWS 가 한다. GPU 나 특정 인스턴스 종류가 필요할 때. 관리 요금이 붙는다.
+  EKS Auto Mode         : EKS 쪽의 같은 자리다.
+  직접 관리하는 EC2     : 전부 내가 한다. 통제가 가장 크고 일도 가장 많다.
+  # 택시(Fargate), 기사 딸린 렌터카(관리형 인스턴스), 내 차(EC2)다. 뒤로 갈수록 마음대로 되지만 정비도 내 몫이다.
+  고르는 순서 : Fargate 로 시작한다. → GPU 나 큰 사양이 필요하면 관리형 인스턴스. → 그래도 안 되면 EC2.
+  Fargate Spot : 남는 용량을 싸게 쓴다. 2분 전에 알리고 중단될 수 있다. 중단돼도 되는 작업에만 쓴다.
+  EKS 에서도 Pod 를 Fargate 에 올릴 수 있다. 다만 문서는 Node 를 관리하지 않고 EKS 를 쓰는 방법으로 EKS Auto Mode 를 권한다.
+
+1. ECR
+  이미지를 두는 곳이다. ECS, EKS, 다른 컨테이너 서비스에서 가져다 쓴다.
+  # 도서관 서고다. 책(이미지)을 한곳에 두고, 필요한 반이 빌려 간다.
+  수명 주기 정책   : 안 쓰는 이미지를 규칙에 따라 정리한다. 안 걸면 이미지가 쌓여 저장 요금이 계속 는다.
+  이미지 스캔      : push 할 때 취약점을 검사하게 할 수 있다(scan on push).
+  복제             : 리전 간, 계정 간에 이미지를 복제한다.
+  pull through cache : 바깥 저장소의 이미지를 내 ECR 에 캐시해 둔다.
+  요금 : 저장한 양, 주고받은 양, 따로 켠 기능(서명·복제 등)에 따라 낸다.
+
+
+
+[용어 대응]
+
+1. ★★ Kubernetes 용어 ↔ ECS 용어
+  Kubernetes          ECS
+  Cluster           : Cluster                        앱이 도는 인프라 묶음.
+  Pod               : Task                           같이 뜨고 같이 죽는 컨테이너 묶음의 실행 단위.
+  Pod 템플릿        : Task Definition                어떤 이미지를, CPU·메모리 얼마로 돌릴지 적은 설계도.
+  Deployment        : Service                        정해진 개수를 계속 유지한다.
+  Job               : Task 를 한 번 실행             일을 하고 끝나는 작업.
+  Service + Ingress : Service 에 연결한 로드밸런서, Service Connect   고정 주소와 바깥 노출.
+  Node              : Container Instance(EC2)        Fargate 를 쓰면 내가 볼 Node 가 없다.
+  Secret            : Task Definition 의 secrets     Secrets Manager 나 Parameter Store 의 값을 가리킨다.
+  Namespace         : 딱 맞는 것이 없다              클러스터나 AWS 계정으로 나눈다.
+  kubectl apply     : 작업 정의 등록 → 서비스 갱신
+  이 표는 AWS 의 공식 대응표가 아니다. 두 쪽 문서의 정의를 나란히 놓고 비슷한 자리끼리 이은 것이다.
+  # 영어 단어장이다. 뜻이 꼭 같지는 않아도 「대충 이 말」을 알면 문서를 읽을 수 있다.
+  함정 : Service 는 이름만 같다. Kubernetes 의 Service 는 「주소」이고 ECS 의 Service 는 「개수 유지」다.
+  ECS 에서 비밀값이 바뀌면 새 배포를 강제하거나 Task 를 새로 띄워야 새 값을 읽는다.
+
+
+
+[현재 상태]
+
+1. 2026-12 에 확인한 것
+  App Runner : 신규 고객에게 닫혔다. 기존 고객은 계속 쓸 수 있다. 새 기능은 추가하지 않는다고 적혀 있다.
+    AWS 는 대신 ECS Express Mode 를 권한다.
+    예전 자료에 「컨테이너를 제일 쉽게 올리는 방법은 App Runner」라고 나오면 지금은 ECS Express Mode 로 읽는다.
+  ECS, EKS, Fargate, ECR, ROSA(HCP 와 classic) : 제공 중이다.
+  # 지도에 있던 가게가 문을 닫았을 수 있다. 가기 전에 영업하는지 전화해 본다.
+  확인하는 곳 : 서비스 문서 첫 화면 맨 위의 공지, 그리고 첫 번째 참조(고르기 안내)의 갱신일.
+
+
+
+[예시 · 실수 · 확인]
+
+1. 예시 장면 (가상의 팀)
+  가상의 5명 팀이 사내 관리 화면(웹 앱 1개, API 1개)을 AWS 에 올리려 한다. Kubernetes 를 운영해 본 사람이 없다.
+  한 사람이 「요즘은 다 Kubernetes 니까 EKS 로 하자」고 했다.
+  가르는 질문을 따라갔다. OpenShift 표준이 아니다. Kubernetes 여야 할 이유가 없다. → ECS 와 Fargate 로 정했다.
+  # 동네 마트에 가는데 대형 트럭 면허부터 따지 않는다.
+  회의록에는 결론과 함께 「다시 검토할 조건」을 적었다 : 서비스가 10개를 넘거나, 다른 클라우드에도 올려야 하면 EKS 를 다시 본다(숫자는 예시).
+
+1. 자주 하는 실수
+  ECS 와 Fargate 를 같은 줄에 놓고 비교한다. → 층이 다르다. ECS 와 EKS 를 비교하고, Fargate 와 EC2 를 비교한다.
+  운영할 사람 없이 EKS 를 고른다. → 업그레이드와 Node 관리가 밀린다.
+  ROSA 를 「그냥 Kubernetes」로 보고 이미지를 그대로 올린다. → SCC 에 걸린다.
+  ECR 에 수명 주기 정책을 걸지 않는다. → 이미지가 쌓여 요금이 는다.
+  옛 블로그를 보고 App Runner 로 설계한다. → 신규 계정에서는 시작할 수 없다.
+  # 다섯 개 중 넷은 「이름만 보고 골라서」 생긴다. 층과 상태를 먼저 확인한다.
+
+1. 확인 문제
+  Q1. 「ECS 와 Fargate 중 무엇을 쓰는가」라는 질문이 왜 틀렸는가?
+    A. ECS 는 오케스트레이터이고 Fargate 는 컴퓨팅이다. 층이 달라서 같이 쓴다.
+  Q2. EKS 대신 ECS 를 고르는 대표적인 이유는?
+    A. Kubernetes 여야 할 이유가 없고, 운영 부담이 적은 쪽을 원할 때다.
+  Q3. ROSA 를 고르는 조건은?
+    A. 회사가 OpenShift 를 표준으로 쓰거나, 기존 OpenShift 앱을 AWS 로 옮길 때다.
+  Q4. Kubernetes 의 Deployment 에 가까운 ECS 용어는?
+    A. Service 다. 정해진 개수의 Task 를 유지한다.
+  # 답을 가리고 말로 설명해 본다. 막히는 문제가 다시 읽을 곳이다.
+
+1. 다음에 볼 곳
+  ops → infra → aws : 2탄 (ECS 와 Fargate 로 배포하는 절차)
+  ops → infra → kubernetes : Kubernetes 기본, OpenShift (EKS 와 ROSA 를 고른 뒤에 필요한 것)
+  ops → infra → terraform : 고른 구성을 코드로 남기기
+  ops → infra → observing : 올린 뒤에 지켜보기 (로깅, 메트릭, SLO)
+  # 다음에 갈 동네 이름만 적었다. 번지수는 바뀔 수 있다.

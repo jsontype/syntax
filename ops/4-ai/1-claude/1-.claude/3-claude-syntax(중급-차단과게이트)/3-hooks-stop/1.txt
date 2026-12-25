@@ -1,0 +1,217 @@
+[hooks Stop - 덜 끝난 채로 끝내지 못하게 한다]
+참조: https://code.claude.com/docs/en/hooks (Stop 이벤트, decision: block, stop_hook_active)
+
+1. 이번 단계 요약
+  .claude/hooks/stop-gate.sh 를 만들고 Stop 에 등록한다. → 코드를 바꿨는데 테스트가 깨져 있으면 Claude 가 "다 했습니다"로 끝내지 못한다.
+  # 숙제를 다 했다고 가방을 싸려는 아이에게 "검산은 했니?" 하고 한 번 붙잡는 단계다.
+
+
+
+1. Stop 훅 정의
+  Stop 훅이란, Claude 가 답을 마치고 멈추려는 순간에 도는 훅이다.
+  여기서 막으면 Claude 는 멈추지 않고, 훅이 돌려준 이유를 읽고 일을 계속한다.
+  # 교실 문 앞에서 "아직 못 나가. 이것부터 고치고 와"라고 하는 것이다.
+  AI 가 가장 자주 하는 거짓말은 "완료했습니다"다. 일부러가 아니라 확인하지 않고 말하기 때문이다.
+  Stop 훅은 그 말이 나오는 순간에 기계로 확인한다.
+
+
+
+1. ★★ 막는 방법
+  표준 출력에 아래 JSON 을 쓰고 0 으로 끝낸다.
+    {"decision":"block","reason":"<왜 못 끝내는지와 다음 행동>"}
+  reason 이 Claude 에게 전달된다. Claude 는 그것을 읽고 계속 일한다.
+  종료 코드 2 로 끝내도 막을 수 있다. 이때는 표준 오류에 쓴 글이 이유가 된다.
+  # "아직 못 나가"만 말하지 않고 "3번 문제 검산하고 와"까지 말해 준다.
+
+
+
+1. ★★ 무한 반복을 막는다 : stop_hook_active
+  Stop 훅이 막는다 → Claude 가 고친다 → 다시 끝내려 한다 → Stop 훅이 또 돈다.
+  고쳐도 테스트가 계속 실패하면 이것이 끝없이 되풀이된다.
+  입력 JSON 의 stop_hook_active 가 true 면 "이미 Stop 훅에 한 번 막혀서 계속하는 중"이라는 뜻이다.
+  그때는 바로 통과시킨다. 한 번 붙잡고, 두 번째에는 보내 준다.
+  # "검산하고 와"를 한 번은 시킨다. 그래도 틀리면 붙잡아 두지 않고 선생님(사람)이 직접 본다.
+  이 검사를 빼먹으면 세션이 스스로 멈추지 못한다. Stop 훅에서 가장 먼저 쓰는 줄이다.
+
+
+
+1. app1/.claude/hooks/stop-gate.sh 생성
+  #!/usr/bin/env bash
+  # stop-gate.sh — Stop 훅. 코드가 바뀌었는데 테스트가 깨진 채로는 Claude 가 일을 끝내지 못하게 한다.
+  #
+  # Claude 가 답을 끝내려 할 때마다 실행된다.
+  #   입력 : stdin 으로 JSON 이 들어온다 (stop_hook_active)
+  #   출력 : 막을 때만 JSON 한 줄 {"decision":"block","reason":"..."} 을 쓴다.
+  #          reason 이 Claude 에게 전달되고, Claude 는 끝내지 않고 계속 일한다.
+  #          통과시킬 때는 아무것도 쓰지 않는다. 종료 코드는 항상 0 이다.
+  #
+  # 원칙
+  #   - stop_hook_active 가 true 면 바로 통과시킨다. 이 훅이 이미 한 번 막은 뒤라는 뜻이다(무한 반복 방지).
+  #   - 바뀐 .js 파일이 없으면 테스트를 돌리지 않는다. 답할 때마다 실행되므로 가벼워야 한다.
+  #   - 네트워크를 쓰지 않는다.
+  #   - 끄는 방법은 환경변수 STOP_GATE=off 하나뿐이다.
+
+  set -uo pipefail
+
+  [[ "${STOP_GATE:-on}" == "off" ]] && exit 0
+  command -v jq >/dev/null 2>&1 || exit 0
+  command -v node >/dev/null 2>&1 || exit 0
+
+  input="$(cat)"
+  active="$(printf '%s' "$input" | jq -r '.stop_hook_active // false' 2>/dev/null)" || exit 0
+  [[ "$active" == "true" ]] && exit 0
+
+  git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
+  cd "$(git rev-parse --show-toplevel)" || exit 0
+
+  changed="$(git status --short -- '*.js' 2>/dev/null)"
+  [[ -n "$changed" ]] || exit 0
+
+  if ! output="$(node --test 2>&1 | tr -d '\r')"; then
+    # 실패한 테스트 부분만 추린다. 그 표시가 없으면 마지막 10줄을 쓴다.
+    summary="$(printf '%s\n' "$output" | sed -n '/failing tests:/,$p' | head -n 10)"
+    [[ -n "$summary" ]] || summary="$(printf '%s\n' "$output" | tail -n 10)"
+    reason="코드가 바뀌었는데 테스트가 실패한다. 끝내기 전에 코드를 고친다(테스트를 지우거나 건너뛰지 않는다).
+  ${summary}"
+    jq -cn --arg r "$reason" '{decision:"block",reason:$r}'
+  fi
+  exit 0
+
+
+
+1. app1/.claude/settings.json 수정
+  {
+    "permissions": {
+      "allow": [
+        "Bash(git status)",
+        "Bash(git diff *)",
+        "Bash(git log *)",
+        "Bash(git branch *)",
+        "Bash(node --check *)",
+        "Bash(node --test)",
+        "Bash(bash .claude/skills/commit-push/sh/commit-push.sh *)",
+        "Bash(bash .claude/skills/pr/sh/quality-gate.sh)",
+        "Bash(gh pr view *)"
+      ],
+      "deny": [
+        "Read(.env)",
+        "Read(.env.*)",
+        "Edit(.env)",
+        "Edit(.env.*)",
+        "Read(**/*.pem)",
+        "Read(**/*.key)",
+        "Bash(git add -A *)",
+        "Bash(git add --all *)",
+        "Bash(git add .)",
+        "Bash(git commit --amend *)",
+        "Bash(git push --force *)",
+        "Bash(git push -f *)",
+        "Bash(git push --force-with-lease *)",
+        "Bash(git push origin main *)",
+        "Bash(git reset --hard *)",
+        "Bash(git rebase *)",
+        "Bash(gh pr merge *)",
+        "Bash(rm -rf *)",
+        "Bash(sudo *)"
+      ]
+    },
+    "hooks": {
+      "SessionStart": [
+        {
+          "hooks": [
+            {
+              "type": "command",
+              "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start-git-status.sh\"",
+              "timeout": 5
+            }
+          ]
+        }
+      ],
+      "PreToolUse": [
+        {
+          "matcher": "Bash|Edit|Write",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/safety-gate.sh\"",
+              "timeout": 5
+            }
+          ]
+        }
+      ],
+      "PostToolUse": [
+        {
+          "matcher": "Edit|Write",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/post-edit-check.sh\"",
+              "timeout": 10
+            }
+          ]
+        }
+      ],
+      "Stop": [
+        {
+          "hooks": [
+            {
+              "type": "command",
+              "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop-gate.sh\"",
+              "timeout": 60
+            }
+          ]
+        }
+      ]
+    }
+  }
+  - Stop 이 생겼다. Stop 에는 matcher 를 적지 않는다. 적어도 쓰이지 않는다.
+
+
+
+1. 테스트 : 손으로 돌려 본다
+  $ cd app1
+  ① 바뀐 것이 없을 때
+  $ echo '{"stop_hook_active":false}' | bash .claude/hooks/stop-gate.sh
+  결과
+    (아무것도 출력되지 않는다)
+  ② src/add.js 의 a + b 를 a - b 로 바꾼 뒤
+  $ echo '{"stop_hook_active":false}' | bash .claude/hooks/stop-gate.sh
+  결과
+    {"decision":"block","reason":"코드가 바뀌었는데 테스트가 실패한다. 끝내기 전에 코드를 고친다(테스트를 지우거나 건너뛰지 않는다).\n✖ failing tests:\n\ntest at src/add.test.js:5:1\n✖ add 는 두 수의 합을 돌려준다 (1.0937ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  \n  -1 !== 5\n  \n      at TestContext.<anonymous> (/work/app1/src/add.test.js:6:10)\n      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)"}
+  ③ 같은 상태에서 stop_hook_active 를 true 로
+  $ echo '{"stop_hook_active":true}' | bash .claude/hooks/stop-gate.sh
+  결과
+    (아무것도 출력되지 않는다)
+  확인이 끝나면 src/add.js 를 원래대로 돌려놓는다.
+
+
+
+1. 결과 읽는 법
+  ① 바뀐 .js 파일이 없으면 테스트를 돌리지도 않는다. 질문에 답만 한 턴에서는 아무 일도 일어나지 않는다.
+  ② decision 이 block 이다. reason 의 첫 줄이 지시이고, 그 아래가 실패한 테스트의 요약이다.
+     -1 !== 5 까지 들어 있어서 Claude 가 무엇이 틀렸는지 바로 안다.
+     경로와 시간 숫자는 컴퓨터마다 다르다.
+  ③ 테스트는 여전히 실패하는데 통과시켰다. 이미 한 번 막은 뒤이기 때문이다.
+  # 한 번 붙잡은 아이를 두 번째에는 보내 준다. 대신 그 아이의 공책은 선생님이 직접 본다.
+
+
+
+1. ★ 스크립트 읽는 법
+  active 검사가 맨 앞에 있다. 다른 일을 하기 전에 "이미 막은 적이 있는가"부터 본다.
+  git status --short -- '*.js'       : 바뀐 .js 파일만 본다. 없으면 바로 끝낸다.
+  sed -n '/failing tests:/,$p'       : 테스트 출력에서 "failing tests:" 줄부터 끝까지만 뽑는다.
+  head -n 10                         : 그중 10줄만 넣는다. 테스트 출력 전체를 넣으면 너무 길다.
+  [[ -n "$summary" ]] || ...         : 그 표시를 못 찾았으면 마지막 10줄을 대신 쓴다.
+  # 틀린 문제만 골라서 보여 준다. 시험지 전체를 다시 읽게 하지 않는다.
+
+
+
+1. 주의
+  Stop 훅은 답할 때마다 돈다. 가벼워야 한다.
+    바뀐 파일이 없으면 바로 끝낸다. 네트워크를 쓰지 않는다. 테스트가 오래 걸리는 저장소에서는 관계있는 테스트만 돌린다.
+  timeout 을 넉넉히 준다(여기서는 60초). 테스트가 도는 시간보다 짧으면 훅이 중간에 잘린다.
+  Stop 훅이 막는 것은 "끝내는 것"뿐이다. 커밋과 푸시는 막지 않는다. 그것은 다음 단계의 커밋 훅이 맡는다.
+  끄는 길은 STOP_GATE=off 하나다. 테스트가 원래 깨져 있는 저장소에서 급한 일을 할 때 사람이 쓴다.
+  "테스트를 지우거나 건너뛰지 않는다"를 reason 에 적었다. 막히면 테스트를 없애서 통과하려는 일이 실제로 일어나기 때문이다.
+    글로 적은 것만으로는 부족하다. .skip 은 품질 게이트가, 테스트 삭제는 사람의 리뷰가 잡는다.
+  # "검산하고 와" 했더니 문제를 지워 버리는 아이가 있다. 그래서 문제 수도 따로 센다.

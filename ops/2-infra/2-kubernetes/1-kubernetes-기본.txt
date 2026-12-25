@@ -1,0 +1,220 @@
+[Kubernetes 기본: Docker 다음 단계 (컨테이너를 여러 대에서 굴리기)]
+참조: https://kubernetes.io/docs/concepts/overview/ (Kubernetes 개요. 하는 일과 하지 않는 일)
+참조: https://kubernetes.io/docs/concepts/workloads/controllers/deployment/ (Deployment, 롤링 업데이트, 되돌리기)
+참조: https://kubernetes.io/docs/concepts/services-networking/service/ (Service)
+참조: https://kubernetes.io/docs/concepts/services-networking/ingress/ (Ingress. Gateway 권장 안내)
+참조: https://kubernetes.io/docs/concepts/configuration/secret/ (Secret 주의 사항)
+참조: https://kubernetes.io/docs/reference/kubectl/quick-reference/ (kubectl 명령)
+참조: https://kubernetes.io/docs/tasks/tools/ (로컬 도구: kubectl, kind, minikube)
+기준: 2026-12. Kubernetes 최신 마이너 버전은 1.38 이다.
+주의: 명령과 매니페스트는 위 공식 문서의 형태다. 이 노트를 쓸 때 클러스터에서 실행해 얻은 출력은 싣지 않았다.
+
+1. 요약
+  Docker 는 컨테이너를 서버 한 대에서 돌린다. Kubernetes 는 컨테이너 여러 개를 서버 여러 대에 나눠 돌리고, 죽으면 다시 살린다.
+  # 화분 하나는 내가 물을 준다. 화분이 백 개면 물 주는 관리인이 있어야 한다. 그 관리인이 Kubernetes 다.
+  바라는 상태를 파일에 적어 낸다. → Kubernetes 가 실제 상태를 거기에 계속 맞춘다.
+
+1. ★ Kubernetes 정의
+  Kubernetes 란, 컨테이너로 만든 앱을 여러 서버에 배치하고, 늘리고 줄이고, 고장 나면 되살리는 일을 자동으로 하는 오픈소스 플랫폼이다.
+  # 반 전체의 자리 배치를 맡은 선생님이다. 누가 결석하면 빈자리를 채우고, 전학생이 오면 자리를 만든다.
+  줄여서 K8s 라고 쓴다. K 와 s 사이에 글자가 8개 있어서다.
+  선언형(declarative) : 「이렇게 해라」가 아니라 「이런 상태여야 한다」를 적는 방식이다.
+  # 「물을 두 컵 부어라」가 아니라 「물 높이는 이 선까지」라고 적어 두는 것이다. 줄어들면 알아서 채워진다.
+  매니페스트(manifest) : 그 바라는 상태를 적은 YAML 파일이다.
+
+
+
+[왜 필요한가와 핵심 용어]
+
+1. Docker 만으로 운영하면 생기는 일
+  서버 한 대가 꺼지면 그 위의 컨테이너가 전부 같이 꺼진다. 사람이 다른 서버에서 다시 띄워야 한다.
+  접속이 몰려서 컨테이너를 3개에서 10개로 늘리려면 서버마다 들어가서 명령을 쳐야 한다.
+  새 버전을 낼 때 옛 컨테이너를 끄고 새 컨테이너를 켜는 사이에 서비스가 멈춘다.
+  # 직원이 한 명뿐인 가게는 그 사람이 아픈 날 문을 닫는다. 교대 근무표를 짜 주는 사람이 필요하다.
+
+1. Kubernetes 가 대신 하는 일과 하지 않는 일 (공식 문서의 목록에서)
+  자가 복구        : 죽은 컨테이너를 다시 띄우고, 상태 검사에 응답하지 않는 컨테이너를 교체한다.
+  수평 확장        : 명령 한 줄로, 또는 CPU 사용량에 따라 개수를 늘리고 줄인다.
+  롤아웃과 롤백    : 새 버전으로 조금씩 바꾸고, 문제가 있으면 이전 버전으로 되돌린다.
+  서비스 발견      : 컨테이너에 DNS 이름을 붙이고 요청을 나눠 보낸다(부하 분산).
+  설정·비밀값 관리 : 이미지를 다시 만들지 않고 설정과 비밀값을 바꾼다.
+  # 급식실 조리장이다. 반찬이 떨어지면 채우고, 줄이 길면 배식구를 더 열고, 새 메뉴는 한 줄씩 바꿔 본다.
+  하지 않는 일 : 소스 코드를 빌드하지 않는다. DB 같은 미들웨어와 로그·감시 도구를 기본으로 주지 않는다.
+  이 빈 곳(빌드, 바깥 노출, 보안 기본값)을 채워서 파는 배포판이 OpenShift 다. 다음 노트에서 본다.
+
+1. ★★ 용어 일곱 개와 Cluster
+  Cluster    : Kubernetes 가 관리하는 서버 묶음 전체. 서버 한 대를 Node 라고 한다.
+  Pod        : 배포하는 가장 작은 단위. 컨테이너 1개 이상의 묶음이다. 같은 Pod 의 컨테이너는 네트워크와 저장소를 같이 쓴다.
+  Deployment : Pod 를 어떤 이미지로 몇 개 유지할지 적은 것. Pod 가 죽으면 다시 만든다.
+  Service    : 여러 Pod 앞에 두는 고정 주소. Pod 는 새로 생길 때마다 IP 가 바뀌어서 필요하다.
+  Ingress    : 클러스터 밖에서 오는 HTTP·HTTPS 요청을 어느 Service 로 보낼지 정한 규칙.
+  ConfigMap  : 비밀이 아닌 설정을 키-값으로 담는 것.
+  Secret     : 비밀번호·토큰·키 같은 비밀값을 담는 것.
+  Namespace  : 한 클러스터 안에서 리소스를 무리 지어 나누는 칸. 이름은 같은 Namespace 안에서만 겹치지 않으면 된다.
+  # 학교로 보면 Cluster 는 학교, Node 는 교실, Pod 는 학생, Deployment 는 정원표, Service 는 반 대표 전화번호, Namespace 는 학년이다.
+
+1. 용어마다 알아둘 것
+  Pod : 직접 만들 일은 드물다. Deployment 가 만들게 한다. Pod 는 언제든 버리고 새로 만드는 것으로 설계됐다.
+  Service 종류 : ClusterIP(기본값. 클러스터 안에서만 닿는다), NodePort(각 Node 의 고정 포트. 기본 범위 30000-32767), LoadBalancer(바깥 로드밸런서), ExternalName.
+  Ingress : Ingress 만 만들면 아무 일도 일어나지 않는다. Ingress controller 가 클러스터에 깔려 있어야 한다.
+    2026-12 기준 공식 문서는 Ingress 대신 Gateway API 를 권한다. Ingress API 는 동결됐다(없애지는 않지만 기능을 더하지 않는다).
+  Secret : 기본 설정에서는 암호화되지 않은 채 저장된다. API 접근 권한이 있으면 읽고 고칠 수 있다.
+    data 의 값은 base64 로 적는다. base64 는 암호화가 아니다. 저장 시 암호화를 켜고, 읽는 권한(RBAC)을 좁힌다.
+    # 비밀 편지를 거꾸로 써 둔 것이 base64 다. 거울에 비추면 누구나 읽는다. 금고에 넣는 것이 암호화다.
+  ConfigMap : 1 MiB 를 넘을 수 없다. 환경변수로 넣은 값은 ConfigMap 을 고쳐도 Pod 를 다시 띄워야 바뀐다.
+
+
+
+[kubectl 기본 명령]
+
+1. 어디를 향하고 있는지 확인 (제일 먼저 한다)
+  kubectl 은 클러스터에 명령을 보내는 CLI(명령줄 도구)다.
+  $ kubectl config get-contexts
+  $ kubectl config current-context
+  $ kubectl config use-context <컨텍스트 이름>
+  $ kubectl config set-context --current --namespace=<네임스페이스>
+  # TV 리모컨이다. 누르기 전에 어느 TV 를 향하는지 본다. 거실 TV 를 끄려다 교무실 TV 를 끄는 사고를 막는다.
+
+1. 보기
+  $ kubectl get pods
+  $ kubectl describe pods <pod 이름>
+  $ kubectl logs -f <pod 이름>
+  $ kubectl logs <pod 이름> --previous
+  $ kubectl get events --sort-by=.metadata.creationTimestamp
+  Pod 가 안 뜨면 describe 와 events 를 먼저 본다. 죽었다 살아난 Pod 의 직전 로그는 --previous 로 본다.
+  # get 은 출석부, describe 는 생활기록부, logs 는 그 학생이 쓴 일기다.
+
+1. 바꾸기와 들어가 보기
+  $ kubectl diff -f <파일.yaml>
+  $ kubectl apply -f <파일.yaml>
+  $ kubectl delete -f <파일.yaml>
+  $ kubectl scale deployment/<이름> --replicas=5
+  $ kubectl exec --stdin --tty <pod 이름> -- /bin/sh
+  $ kubectl port-forward <pod 이름> 5000:6000
+  diff 는 「apply 하면 무엇이 바뀌는가」를 미리 보여준다. apply 전에 본다.
+  port-forward 의 5000:6000 은 내 PC 의 5000 번을 Pod 의 6000 번에 잇는다는 뜻이다.
+  # diff 는 답안지를 내기 전에 고친 곳을 다시 훑어보는 것이다.
+
+
+
+[매니페스트와 배포]
+
+1. web.yaml 생성
+  apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: web
+    labels:
+      app: web
+  spec:
+    replicas: 3
+    selector:
+      matchLabels:
+        app: web
+    template:
+      metadata:
+        labels:
+          app: web
+      spec:
+        containers:
+        - name: nginx
+          image: nginx:1.14.2
+          ports:
+          - containerPort: 80
+  ---
+  apiVersion: v1
+  kind: Service
+  metadata:
+    name: web
+  spec:
+    selector:
+      app: web
+    ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+  위 파일은 Deployment 하나와 Service 하나를 담는다. 이미지와 포트는 공식 문서의 예와 같다.
+  # 주문서 두 장이다. 첫 장은 「이 빵을 3개 진열해 둘 것」, 둘째 장은 「손님은 이 창구 하나로 받을 것」이다.
+
+1. ★★ 읽는 법 : 라벨이 세 군데서 맞아야 한다
+  Deployment 의 spec.selector.matchLabels 와 spec.template.metadata.labels 가 같아야 한다. 다르면 API 가 거부한다.
+  Service 의 spec.selector 와 Pod 의 라벨이 같아야 한다. 다르면 에러 없이 Service 가 어느 Pod 에도 이어지지 않는다.
+  # 이름표다. 선생님(Deployment)도 창구(Service)도 이름표를 보고 자기 학생을 찾는다. 이름표가 다르면 못 찾는다.
+  port 는 Service 가 받는 포트, targetPort 는 Pod 의 컨테이너가 듣는 포트다.
+  apps/v1 에서 selector 는 만든 뒤에 바꿀 수 없다. 처음에 이름을 잘 정한다.
+
+1. 적용과 확인
+  $ kubectl apply -f web.yaml
+  $ kubectl rollout status deployment/web
+  $ kubectl get deployments
+  출력은 클러스터마다 다르다. 아래는 형태를 보이기 위한 예다(실행 결과가 아니다).
+    NAME   READY   UP-TO-DATE   AVAILABLE   AGE
+    web    3/3     3            3           18s
+  READY 3/3 은 바라는 개수 3 중에 3개가 준비됐다는 뜻이다.
+  # 정원표에 「3명」이라고 적었고 지금 3명이 자리에 앉아 있다는 출석 확인이다.
+
+1. ★ 롤링 업데이트
+  롤링 업데이트란, Pod 를 한꺼번에 바꾸지 않고 새 Pod 를 조금씩 늘리면서 옛 Pod 를 조금씩 줄이는 배포 방식이다.
+  # 식당이 문을 닫지 않고 직원을 한 명씩 교대시키는 것이다. 손님은 교대를 눈치채지 못한다.
+  Deployment 의 기본 전략이 RollingUpdate 다. 다른 하나는 Recreate(전부 끄고 새로 켠다)다.
+  maxUnavailable(동시에 빠져도 되는 양)과 maxSurge(동시에 더 띄워도 되는 양)의 기본값은 둘 다 25% 다.
+  롤아웃은 Pod 템플릿(spec.template)이 바뀔 때만 일어난다. replicas 만 바꾸는 것은 롤아웃이 아니다.
+  $ kubectl set image deployment/web nginx=nginx:1.16.1
+  $ kubectl rollout status deployment/web
+  운영에서는 매니페스트의 image 를 고쳐 git 에 올리고 apply 한다. 파일과 클러스터가 어긋나지 않는다.
+
+1. 되돌리기
+  $ kubectl rollout history deployment/web
+  $ kubectl rollout undo deployment/web
+  $ kubectl rollout undo deployment/web --to-revision=2
+  이전 판(ReplicaSet)을 기본 10개까지 남겨 두기 때문에 되돌릴 수 있다(revisionHistoryLimit).
+  # 게임의 세이브 파일이다. 열 개까지 남겨 두니까 잘못되면 앞 세이브로 돌아간다.
+  되돌아가는 것은 Pod 템플릿(이미지와 설정)뿐이다. 이미 바꾼 DB 구조는 같이 돌아가지 않는다. 배포 전에 따로 계획한다.
+
+
+
+[해 보기 · 예시 · 실수 · 확인]
+
+1. 로컬에서 해 보기 (공식 문서의 도구 안내에 있는 것)
+  kind     : Docker 컨테이너를 Node 로 써서 내 PC 에 클러스터를 띄운다. Docker 나 Podman 이 있어야 한다.
+  minikube : 내 PC 에 클러스터를 띄운다. CPU 2개 이상, 여유 메모리 2GB, 여유 디스크 20GB, 컨테이너 또는 가상 머신 관리 도구가 필요하다.
+  # 진짜 도로에 나가기 전에 도는 운전 연습장이다. 여기서는 부딪혀도 아무도 다치지 않는다.
+  kind 로 해 보는 순서 (Docker Desktop 을 켜 둔다. macOS 는 winget 대신 brew install kind)
+  $ winget install Kubernetes.kind
+  $ kind create cluster
+  $ kubectl cluster-info --context kind-kind
+  $ kubectl apply -f web.yaml
+  $ kubectl port-forward <pod 이름> 8080:80
+  $ kind delete cluster
+  port-forward 를 켠 채 브라우저에서 http://localhost:8080 을 연다. 응답이 오면 Pod 까지 길이 이어진 것이다.
+  클러스터 이름을 주지 않으면 kind 가 되고, 컨텍스트 이름은 kind-kind 다. 연습이 끝나면 delete 로 치운다.
+
+1. 예시 장면 (가상의 팀)
+  가상의 쇼핑몰 팀이 금요일 저녁에 새 버전을 냈다. 결제 화면에서 에러가 나기 시작했다.
+  담당자는 kubectl rollout undo 한 줄로 이전 버전으로 돌렸다. 원인은 월요일에 찾았다.
+  # 불이 나면 먼저 끄고, 왜 났는지는 그다음에 조사한다.
+  이것이 되려면 평소에 세 가지를 해 둔다 : 이미지 태그를 버전으로 단다. 매니페스트를 git 에 둔다. 되돌리기를 연습해 둔다.
+
+1. 자주 하는 실수
+  컨텍스트를 확인하지 않고 apply·delete 한다. → 연습용인 줄 알고 운영 클러스터를 고친다.
+  Service 의 selector 와 Pod 의 라벨이 다르다. → 에러 없이 연결만 안 된다.
+  Secret 을 base64 로 적었으니 안전하다고 보고 git 에 올린다. → 누구나 되돌려 읽는다.
+  Pod 를 직접 만든다. → 죽어도 아무도 다시 만들지 않는다.
+  Ingress 만 만들고 controller 가 없다. → 아무 일도 일어나지 않는다.
+  # 다섯 개 모두 「에러가 안 나서 늦게 알아챈다」는 점이 같다. 그래서 확인 명령을 습관으로 만든다.
+
+1. 확인 문제
+  Q1. Pod 를 직접 만들지 않고 Deployment 를 쓰는 이유는?
+    A. Pod 는 버려지는 것으로 설계됐다. Deployment 가 있어야 죽은 Pod 가 다시 만들어지고 개수가 유지된다.
+  Q2. replicas 를 3에서 5로 바꾸면 롤아웃이 일어나는가?
+    A. 아니다. 롤아웃은 spec.template 이 바뀔 때만 일어난다.
+  Q3. Secret 이 안전하다고 말하려면 무엇을 더 해야 하는가?
+    A. 저장 시 암호화를 켜고 RBAC 로 읽는 권한을 좁힌다. 기본 상태로는 암호화되지 않는다.
+  # 답을 가리고 소리 내어 설명해 본다. 막히는 문제가 다시 읽을 곳이다.
+
+1. 다음에 볼 곳
+  ops → infra → docker : 이미지 만들기 (이 노트의 앞 단계. 먼저 본다)
+  ops → infra → kubernetes : OpenShift (Kubernetes 와 무엇이 다른가)
+  ops → infra → aws : 4탄 컨테이너 서비스 고르기 (ECS, EKS, ROSA)
+  ops → tools → git : GitHub Actions 로 빌드와 배포를 자동으로 돌리기
+  # 지도에서 다음에 갈 동네를 짚어 둔 것이다. 번지수는 바뀔 수 있어서 동네 이름만 적었다.

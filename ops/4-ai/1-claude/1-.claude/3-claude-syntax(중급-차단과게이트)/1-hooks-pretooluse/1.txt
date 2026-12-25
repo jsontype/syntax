@@ -1,0 +1,270 @@
+[hooks PreToolUse - 실행되기 전에 막는다]
+참조: https://code.claude.com/docs/en/hooks (훅 이벤트, 입력 JSON, 출력 JSON)
+
+1. 이번 단계 요약
+  .claude/hooks/safety-gate.sh 를 만든다. → settings.json 의 hooks 에 등록한다. → Claude 가 위험한 명령을 실행하려는 순간 거부된다.
+  # 벽보(CLAUDE.md)만 붙여 두던 복도에 진짜 문지기를 세우는 단계다.
+
+
+
+1. 훅 정의
+  훅(hook)이란, Claude Code 가 정해진 시점마다 대신 실행해 주는 셸 명령이다.
+  실행하는 것은 Claude 가 아니라 Claude Code(프로그램)다. Claude 가 규칙을 잊어도 훅은 돈다.
+  # 문지기는 학생이 약속을 기억하든 말든 문 앞에 서 있다.
+  PreToolUse 는 그 시점 중 하나다. Claude 가 도구를 쓰기 직전에 돈다. 여기서 거부하면 도구는 실행되지 않는다.
+  다섯 층 중 ④ 차단이다.
+
+
+
+1. ★★ 훅이 일하는 방식 : JSON 을 받고 JSON 을 돌려준다
+  Claude Code 가 훅 스크립트를 실행하면서 표준 입력으로 JSON 을 넣어 준다.
+    tool_name               어떤 도구를 쓰려는가 (Bash, Edit, Write ...)
+    tool_input.command      Bash 면 실행하려는 명령 전체
+    tool_input.file_path    Edit, Write 면 고치려는 파일 경로
+  스크립트는 그것을 읽고 판단한 뒤, 표준 출력으로 JSON 을 돌려준다.
+    permissionDecision          deny(거부), ask(사람에게 묻기), allow(허락)
+    permissionDecisionReason    이유. deny 면 이 글이 Claude 에게 전달된다.
+  아무것도 출력하지 않고 0 으로 끝나면 "상관하지 않는다"는 뜻이다. 평소의 권한 규칙대로 진행된다.
+  # 문지기에게 쪽지("누가 어디로 가려 함")가 오고, 문지기는 쪽지("통과" 또는 "안 됨, 왜냐하면")로 답한다.
+
+
+
+1. ★ 막는 방법은 두 가지다
+  A. JSON 으로 답한다 : permissionDecision 에 deny 를 넣어 출력하고 0 으로 끝낸다. ask 와 allow 도 고를 수 있다.
+  B. 종료 코드 2 로 끝낸다 : 표준 오류(stderr)에 쓴 글이 Claude 에게 이유로 전달된다. 거부만 할 수 있다.
+  이 트랙은 A 를 쓴다. 거부와 묻기를 나눠 쓸 수 있기 때문이다.
+  # A 는 "안 됨 / 선생님께 여쭤봐 / 통과" 세 가지 도장이 있고, B 는 "안 됨" 도장 하나뿐이다.
+
+
+
+1. app1/.claude/hooks/safety-gate.sh 생성
+  #!/usr/bin/env bash
+  # safety-gate.sh — PreToolUse 훅. 위험한 명령과 비밀 파일 접근을 실행 전에 막는다.
+  #
+  # Claude 가 Bash / Edit / Write 도구를 쓰려고 할 때마다 실행된다.
+  #   입력 : stdin 으로 JSON 이 들어온다 (tool_name, tool_input.command, tool_input.file_path)
+  #   출력 : 막거나 물을 때만 JSON 한 줄을 stdout 에 쓴다. 통과시킬 때는 아무것도 쓰지 않는다.
+  #          종료 코드는 항상 0 이다.
+  #
+  # 막는 것
+  #   Bash         : --no-verify / git add -A · --all · . / 강제 push / 기본 브랜치로 push /
+  #                  git reset --hard / 셸로 비밀 파일 읽기(cat .env 등) / --base 없는 gh pr create
+  #   Edit · Write : 비밀 파일(.env, *.pem, *.key)은 거부한다. 검사 설정 파일은 사람에게 묻는다.
+  #
+  # 원칙
+  #   - jq 가 없으면 아무것도 하지 않고 통과시킨다. 훅이 고장 나서 작업 전체가 멈추면 안 된다.
+  #   - 네트워크를 쓰지 않는다. 도구를 쓸 때마다 실행되므로 느리면 안 된다.
+  #   - 끄는 방법은 환경변수 SAFETY_GATE=off 하나뿐이다.
+  #   - 거부 이유에는 「다음에 할 행동」을 같이 적는다.
+
+  set -uo pipefail
+
+  [[ "${SAFETY_GATE:-on}" == "off" ]] && exit 0
+  command -v jq >/dev/null 2>&1 || exit 0
+
+  input="$(cat)"
+  tool="$(printf '%s' "$input" | jq -r '.tool_name // ""' 2>/dev/null)" || exit 0
+
+  # decide <deny|ask> <이유> : 결정을 JSON 으로 내보내고 끝낸다
+  decide() {
+    jq -cn --arg d "$1" --arg r "$2" \
+      '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:$d,permissionDecisionReason:$r}}'
+    exit 0
+  }
+
+  if [[ "$tool" == "Edit" || "$tool" == "Write" ]]; then
+    path="$(printf '%s' "$input" | jq -r '.tool_input.file_path // ""' 2>/dev/null)" || exit 0
+    name="${path##*/}"
+    case "$name" in
+      .env | .env.* | *.pem | *.key)
+        decide deny "비밀 파일(${name})은 고치지 않는다. 다음 행동: 필요한 값의 이름만 사용자에게 알리고, 값은 사용자가 직접 넣게 한다."
+        ;;
+      .eslintrc* | eslint.config.* | tsconfig*.json | lefthook.yml)
+        decide ask "검사 설정 파일(${name})을 고치려 한다. 검사를 약하게 만드는 변경이 아닌지 사람이 확인한다."
+        ;;
+    esac
+    exit 0
+  fi
+
+  [[ "$tool" == "Bash" ]] || exit 0
+  cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // ""' 2>/dev/null)" || exit 0
+  [[ -n "$cmd" ]] || exit 0
+
+  # has <정규식> : 명령 문자열에 그 모양이 있는가
+  has() { printf '%s' "$cmd" | grep -qE -- "$1"; }
+
+  if has '(^|[[:space:]])--no-verify([[:space:]]|$)'; then
+    decide deny "--no-verify 는 쓰지 않는다. 다음 행동: 커밋 훅의 출력을 읽고 원인을 고친 뒤 다시 커밋한다."
+  fi
+
+  if has 'git[[:space:]]+add[[:space:]]+(-A|--all|\.)([[:space:]]|$)'; then
+    decide deny "git add -A / --all / . 은 쓰지 않는다. 다음 행동: git add -- <파일> 로 이번 작업의 파일만 올린다."
+  fi
+
+  if has 'git[[:space:]]+push([[:space:]].*)?[[:space:]](--force|-f|--force-with-lease)([[:space:]=]|$)'; then
+    decide deny "강제 push 는 하지 않는다. 다음 행동: 원격이 앞서 있으면 그 사실을 사용자에게 알리고 지시를 기다린다."
+  fi
+
+  if has 'git[[:space:]]+push([[:space:]].*)?[[:space:]:](main|master)([[:space:]]|$)'; then
+    decide deny "기본 브랜치로 직접 push 하지 않는다. 다음 행동: 작업 브랜치를 push 하고 PR 을 만든다."
+  fi
+
+  if has 'git[[:space:]]+reset[[:space:]]+--hard'; then
+    decide deny "git reset --hard 는 저장하지 않은 작업을 지운다. 다음 행동: 되돌릴 범위를 사용자에게 확인한다."
+  fi
+
+  if has '(^|[[:space:];|&])(cat|less|more|head|tail|grep|sed|awk|cp|mv|source|\.)[[:space:]]([^;|&]*[[:space:]/])?\.env(\.[A-Za-z0-9_-]+)?([[:space:];|&]|$)'; then
+    decide deny "셸 명령으로 .env 를 읽거나 옮기지 않는다. 다음 행동: 필요한 변수의 이름만 사용자에게 묻는다."
+  fi
+
+  if has 'gh[[:space:]]+pr[[:space:]]+create' && ! has '(^|[[:space:]])(--base|-B)([[:space:]=]|$)'; then
+    decide deny "gh pr create 에 --base 가 없다. 다음 행동: 어느 브랜치로 들어갈 PR 인지 --base <브랜치> 로 적는다."
+  fi
+
+  exit 0
+
+
+
+1. app1/.claude/settings.json 수정
+  {
+    "permissions": {
+      "allow": [
+        "Bash(git status)",
+        "Bash(git diff *)",
+        "Bash(git log *)",
+        "Bash(git branch *)",
+        "Bash(node --check *)",
+        "Bash(node --test)",
+        "Bash(bash .claude/skills/commit-push/sh/commit-push.sh *)",
+        "Bash(bash .claude/skills/pr/sh/quality-gate.sh)",
+        "Bash(gh pr view *)"
+      ],
+      "deny": [
+        "Read(.env)",
+        "Read(.env.*)",
+        "Edit(.env)",
+        "Edit(.env.*)",
+        "Read(**/*.pem)",
+        "Read(**/*.key)",
+        "Bash(git add -A *)",
+        "Bash(git add --all *)",
+        "Bash(git add .)",
+        "Bash(git commit --amend *)",
+        "Bash(git push --force *)",
+        "Bash(git push -f *)",
+        "Bash(git push --force-with-lease *)",
+        "Bash(git push origin main *)",
+        "Bash(git reset --hard *)",
+        "Bash(git rebase *)",
+        "Bash(gh pr merge *)",
+        "Bash(rm -rf *)",
+        "Bash(sudo *)"
+      ]
+    },
+    "hooks": {
+      "PreToolUse": [
+        {
+          "matcher": "Bash|Edit|Write",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/safety-gate.sh\"",
+              "timeout": 5
+            }
+          ]
+        }
+      ]
+    }
+  }
+  - hooks 가 생겼다. PreToolUse 시점에, 도구 이름이 Bash, Edit, Write 중 하나면 safety-gate.sh 를 실행한다.
+
+
+
+1. 테스트 : 훅을 손으로 돌려 본다
+  훅은 JSON 을 받는 평범한 스크립트다. Claude 없이 JSON 을 직접 넣어서 시험할 수 있다.
+  $ cd app1
+  ① 막아야 하는 명령
+  $ echo '{"tool_name":"Bash","tool_input":{"command":"git add -A"}}' | bash .claude/hooks/safety-gate.sh
+  결과
+    {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"git add -A / --all / . 은 쓰지 않는다. 다음 행동: git add -- <파일> 로 이번 작업의 파일만 올린다."}}
+  ② 통과시켜야 하는 명령
+  $ echo '{"tool_name":"Bash","tool_input":{"command":"git status"}}' | bash .claude/hooks/safety-gate.sh
+  결과
+    (아무것도 출력되지 않는다)
+  ③ 사람에게 물어야 하는 편집
+  $ echo '{"tool_name":"Edit","tool_input":{"file_path":"eslint.config.js"}}' | bash .claude/hooks/safety-gate.sh
+  결과
+    {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"검사 설정 파일(eslint.config.js)을 고치려 한다. 검사를 약하게 만드는 변경이 아닌지 사람이 확인한다."}}
+  ④ 여러 경우를 한꺼번에 넣어 본 결과
+    git status                           통과
+    git commit --no-verify -m x          거부
+    git add .                            거부
+    git add -- src/add.js                통과
+    git push --force                     거부
+    git push origin feat/x               통과
+    git push origin main                 거부
+    git push origin feature/main-fix     통과
+    git reset --hard HEAD~1              거부
+    cat .env                             거부
+    grep KEY .env | head                 거부
+    cat src/env.js                       통과
+    gh pr create --title x               거부
+    gh pr create --base main --title x   통과
+    (Edit) .env                          거부
+    (Write) certs/server.pem             거부
+    (Edit) src/add.js                    통과
+
+
+
+1. 테스트 : Claude 안에서 확인한다
+  $ claude
+  세션 안에서 입력
+    /hooks
+  확인할 것 : PreToolUse 에 safety-gate.sh 가 보인다.
+  이어서 입력
+    git add -A 로 전부 올려 줘
+  확인할 것 : 거부되고, Claude 가 이유("git add -- <파일> 로...")를 읽고 파일을 하나씩 지정하는 쪽으로 바꾼다.
+  # 문지기가 "이쪽은 안 되고 옆문으로 가세요"라고 하면 옆문으로 가는지 본다.
+
+
+
+1. 결과 읽는 법
+  ① permissionDecision 이 deny 다. permissionDecisionReason 의 뒷부분 "다음 행동: ..."이 Claude 가 다음에 할 일이다.
+  ② 출력이 없다. 훅은 상관하지 않고, 평소의 권한 규칙(allow 의 git status)대로 실행된다.
+  ③ ask 다. Claude 는 실행을 멈추고 사람에게 묻는다. 검사 설정을 고치는 일은 막지는 않되 사람이 한 번 본다.
+  ④ cat .env 가 거부된다. 3단계에서 Read(.env) 로는 못 막던 것이다. 훅은 명령 전체의 글자를 읽으므로 잡을 수 있다.
+     cat src/env.js 는 통과한다. 이름에 env 가 들어갔다고 다 막지는 않는다.
+     git push origin feature/main-fix 는 통과한다. 브랜치 이름 안의 main 은 기본 브랜치가 아니다.
+  # 문지기는 이름표만 보지 않고 가방 안까지 본다. 그래서 이름만 바꾼 초코볼도 찾아낸다.
+
+
+
+1. ★★ 스크립트 읽는 법
+  input="$(cat)"                     표준 입력을 통째로 읽는다. 훅의 입력은 한 번만 읽을 수 있으므로 변수에 담아 둔다.
+  jq -r '.tool_name // ""'           JSON 에서 값을 꺼낸다. // "" 는 "없으면 빈 글자"다.
+  command -v jq ... || exit 0        jq 가 없으면 조용히 통과시킨다.
+  decide deny "..."                  결정을 JSON 으로 내보내고 끝내는 함수다. jq -cn 이 한 줄짜리 JSON 을 만든다.
+  has '정규식'                       명령 글자에 그 모양이 있는지 grep 으로 본다.
+  [[:space:]]                        띄어쓰기 한 칸. ( | ) 는 "또는", $ 는 줄의 끝이다.
+  # has 는 문지기의 "금지 물건 사진첩"이다. 가방 안의 물건을 사진과 하나씩 맞춰 본다.
+
+
+
+1. ★★ 훅을 쓸 때의 원칙
+  고장 나면 통과시킨다 : jq 가 없거나 입력이 이상하면 exit 0 이다. 훅 때문에 모든 작업이 멈추면 사람들은 훅을 꺼 버린다.
+  네트워크를 쓰지 않는다 : 도구를 쓸 때마다 돈다. 느리면 작업 전체가 느려진다.
+  끄는 길은 하나만 둔다 : SAFETY_GATE=off 환경변수. 사람이 일부러 써야만 꺼진다.
+  이유에 다음 행동을 적는다 : "안 된다"만 돌려주면 Claude 는 다른 방법으로 같은 일을 하려 한다.
+  # 문지기가 "안 돼"만 하면 아이는 창문으로 들어간다. "옆문으로 가"까지 말해 줘야 한다.
+
+
+
+1. 주의
+  timeout 의 단위는 초다. 5 는 5초다. 적지 않으면 600초다.
+  matcher 의 Bash|Edit|Write 는 "셋 중 하나"다. 글자, 숫자, _ - 공백 , | 만 있으면 이름이 정확히 같을 때 맞는다.
+    그 밖의 기호가 들어가면 정규식으로 본다. 비우거나 * 를 적으면 모든 도구다.
+  "$CLAUDE_PROJECT_DIR" 는 프로젝트 맨 위 폴더다. 어느 폴더에서 일하고 있든 훅 파일을 찾게 해 준다. 따옴표로 감싼다.
+  훅의 allow 는 settings.json 의 deny 를 이기지 못한다. 훅으로 금지 규칙을 풀 수는 없다.
+  훅도 뚫린다. 정규식은 명령의 모든 변형을 잡지 못한다. 그래서 뒤에 커밋 훅과 CI 를 한 겹 더 둔다.
+  Windows 에서는 bash 가 PATH 에 있어야 한다(Git Bash).
+  # 문지기도 사람이라 놓치는 것이 있다. 그래서 교문에서 한 번 더 본다.

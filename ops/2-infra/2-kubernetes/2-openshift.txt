@@ -1,0 +1,219 @@
+[OpenShift: Kubernetes 와 무엇이 다른가]
+참조: https://docs.redhat.com/en/documentation/openshift_container_platform/ (Red Hat 공식 문서. 읽을 때는 여기서 버전을 고른다)
+참조: https://github.com/openshift/openshift-docs (위 문서의 원본 저장소. 이 노트는 enterprise-5.0 브랜치의 본문으로 확인했다)
+참조: https://crc.dev/docs/introducing/ (OpenShift Local)
+기준: 2026-12. 최신은 OpenShift Container Platform 5.0(Kubernetes 1.36 기반)이고, 그 앞은 4.22(Kubernetes 1.35 기반)다.
+주의: 명령은 공식 문서의 형태다. 이 노트를 쓸 때 클러스터에서 실행해 얻은 출력은 싣지 않았다.
+
+1. 요약
+  OpenShift 는 Kubernetes 에 「회사가 운영할 때 필요한 것」을 얹은 Red Hat 의 배포판이다.
+  kubectl 로 하던 일은 거의 그대로 된다. 걸리는 곳은 보안 기본값(SCC)과 바깥 노출(Route) 두 군데다.
+  # Kubernetes 가 엔진이라면 OpenShift 는 엔진에 안전벨트와 에어백과 계기판을 달아 파는 완성차다.
+
+1. OpenShift 정의
+  OpenShift 란, Kubernetes 위에 빌드·바깥 노출·보안 정책·웹 콘솔을 묶어 넣은 컨테이너 플랫폼이다.
+  # 빈 교실(Kubernetes)에 책상, 사물함, 출입 규칙까지 미리 갖춰 놓은 교실이다. 대신 규칙을 따라야 한다.
+  인증된 Kubernetes 배포판이다. 그래서 kubectl 과 표준 매니페스트가 통한다.
+  형태 : 직접 설치하는 OpenShift Container Platform, 클라우드에서 운영까지 맡기는 관리형(AWS 의 ROSA 등), 내 PC 용 OpenShift Local.
+
+
+
+[Kubernetes 와의 대응]
+
+1. ★★ 용어 대응
+  Kubernetes         OpenShift
+  Namespace        : Project                  Namespace 에 애너테이션(덧붙인 정보)을 더한 것.
+  Ingress          : Route                    OpenShift 고유의 바깥 노출. Ingress 를 만들면 Route 가 자동으로 생긴다.
+  Pod 보안 설정    : SCC                      Pod 가 할 수 있는 일을 클러스터가 제한한다. 기본이 더 엄격하다.
+  kubectl          : oc                       kubectl 과 같은 일에 OpenShift 전용 명령을 더했다.
+  Deployment       : Deployment               같다. OpenShift 고유의 DeploymentConfig 는 4.14 부터 폐기 예정이다.
+  (없음)           : BuildConfig, ImageStream 클러스터 안에서 이미지를 빌드하고 가리킨다.
+  Operator         : Operator + software catalog  웹 콘솔에서 골라 설치한다.
+  # 같은 물건을 지역마다 다르게 부르는 사투리 표다. 왼쪽 말을 알면 오른쪽 말은 금방 익힌다.
+
+1. Project
+  Project 란, Kubernetes 의 Namespace 에 애너테이션을 더한 것이다. 일반 사용자의 접근 권한을 이 단위로 관리한다.
+  # 학교의 「반」이다. 반마다 교실과 명단이 따로 있고, 우리 반 일은 우리 반 안에서 정한다.
+  $ oc new-project <이름>
+  $ oc project <이름>
+  openshift- 나 kube- 로 시작하는 이름은 oc new-project 로 만들 수 없다. 클러스터 구성 요소가 쓰는 기본 Project 다.
+  default 같은 기본 Project 에서는 앱을 돌리지 않는다. SCC 같은 보호 장치가 거기서는 동작하지 않는다.
+  Project 마다 쓸 수 있는 UID 범위가 미리 배정된다. 아래 SCC 에서 이 범위가 쓰인다.
+
+
+
+[SCC: 보안 기본값]
+
+1. ★★ SCC 정의
+  SCC(Security Context Constraints)란, Pod 가 무엇을 할 수 있는지를 클러스터가 제한하는 규칙이다.
+  # 놀이공원의 키 제한 표지판이다. 기준에 맞지 않으면 놀이기구에 태워 주지 않는다.
+  제한하는 것 : 특권 컨테이너, 권한 상승, 리눅스 capability, 호스트 디렉터리 마운트, 사용자 ID, SELinux 컨텍스트, 호스트 네트워크, 볼륨 종류, seccomp 프로파일.
+  Pod 를 만들 때 검사한다. 맞는 SCC 가 하나도 없으면 Pod 가 거부된다.
+
+1. 기본이 왜 더 엄격한가
+  문서는 restricted-v2 를 인증된 사용자에게 기본으로 쓰이는 SCC 라고 적는다.
+  restricted-v2 : 특권 불가. 호스트 디렉터리 마운트 불가. UID 는 Project 에 배정된 범위 안에서만. capability 는 전부 제거(NET_BIND_SERVICE 만 명시해서 추가 가능). 권한 상승 불가. seccomp 는 runtime/default.
+  새로 설치한 클러스터에는 여기에 사용자 네임스페이스 강제(hostUsers: false)를 더한 restricted-v3 가 있고, 문서는 이것도 기본으로 쓰인다고 적는다. 내 Pod 에 무엇이 걸렸는지는 아래 명령으로 확인한다.
+  이유 : 컨테이너 엔진의 취약점으로 프로세스가 컨테이너 밖으로 빠져나가도, root 가 아닌 임의의 UID 라서 호스트에서 할 수 있는 일이 적다.
+  # 손님에게 마스터키가 아니라 자기 방 열쇠만 주는 호텔이다. 열쇠를 잃어버려도 다른 방은 열리지 않는다.
+  기본 설정의 Kubernetes 는 이미지에 적힌 사용자(없으면 root)로 돌린다. 그래서 「Kubernetes 에서는 돌았는데 OpenShift 에서는 죽는다」가 생긴다.
+
+1. ★ 임의 UID 로 돈다 (이미지를 만들 때 주의)
+  OpenShift 는 기본으로 컨테이너를 임의로 배정한 UID 로 돌린다. Dockerfile 의 USER 에 적은 사용자가 아니다.
+  이 UID 는 Project 마다 다른 범위에서 나온다. 미리 알 수 없다. 대신 이 사용자는 항상 root 그룹(GID 0)에 속한다.
+  # 들어갈 때마다 다른 번호표를 받는 손님이다. 「3번 손님 전용 사물함」은 못 쓰고 「우리 모임 공용 사물함」은 쓴다.
+  규칙 1. 프로세스가 쓰는 디렉터리와 파일은 root 그룹 소유로 하고 그룹에 읽기·쓰기를 준다. 실행 파일은 그룹 실행도 준다.
+    RUN chgrp -R 0 /some/directory && \
+        chmod -R g=u /some/directory
+  규칙 2. 1024 미만 포트를 듣지 않는다. 80 이 아니라 8080 을 쓴다.
+  규칙 3. 특정 UID(예: 1000)나 특정 사용자 이름이 있어야 도는 코드를 두지 않는다.
+  규칙 4. /etc/passwd 의 권한을 바꾸지 않는다. 런타임(CRI-O)이 임의 UID 를 넣어 준다.
+  규칙 5. S2I 빌더 이미지는 USER 를 숫자로 적는다. 숫자가 아니면 빌드가 기본으로 실패한다.
+
+1. SCC 확인과 부여
+  $ oc get scc
+  $ oc get pod <pod 이름> -o jsonpath='{.metadata.annotations.openshift\.io\/scc}{"\n"}'
+  둘째 명령은 그 Pod 에 실제로 적용된 SCC 이름을 보여준다. 내용은 oc describe scc <scc 이름> 으로 본다.
+  꼭 필요하면 전용 서비스 계정을 만들고 그 계정에만 SCC 사용 권한을 준다.
+  $ oc create role <role 이름> --verb=use --resource=scc --resource-name=<scc 이름> -n <project>
+  SCC 관리는 cluster-admin 권한이다. Project 관리자도 SCC 사용 권한을 줄 수 없다. 클러스터 관리자에게 요청한다.
+  기본 SCC 는 고치지 않는다. 업그레이드 때 초기값으로 돌아갈 수 있다. 필요하면 새로 만든다.
+  anyuid 를 받으면 당장은 돈다. 그것은 이미지를 고치는 대신 안전장치를 끄는 것이다. 이미지를 먼저 고친다.
+  # 안전벨트가 불편하다고 잘라 내지 않는다. 의자 높이를 고친다.
+
+
+
+[Route: 바깥 노출]
+
+1. ★ Route 정의
+  Route 란, Service 를 호스트 이름(URL)으로 클러스터 밖에 여는 OpenShift 고유 리소스다.
+  # 건물 안 가게(Service)에 길가 간판과 출입문을 달아 주는 것이다.
+  $ oc expose svc <service 이름>
+  $ oc get routes
+  매니페스트로 적을 때 (HTTPS 를 라우터에서 푸는 edge 방식)
+    apiVersion: route.openshift.io/v1
+    kind: Route
+    metadata:
+      name: frontend
+    spec:
+      host: www.example.com
+      to:
+        kind: Service
+        name: frontend
+      port:
+        targetPort: 8080
+      tls:
+        termination: edge
+  TLS 를 푸는 위치는 세 가지다.
+    edge        : 라우터에서 풀고 Pod 까지는 평문으로 보낸다.
+    passthrough : 라우터가 풀지 않는다. Pod 가 인증서를 가지고 직접 푼다.
+    reencrypt   : 라우터에서 풀었다가 다시 암호화해서 Pod 로 보낸다.
+
+1. Ingress 와의 관계
+  OpenShift 에는 Ingress Controller 가 들어 있다. Ingress 를 만들면 OpenShift 가 거기에 맞는 Route 를 자동으로 만들고 지운다.
+  # 다른 학교 양식으로 낸 신청서를 교무실이 우리 학교 양식으로 옮겨 적어 주는 것이다.
+  그래서 기존 Ingress 매니페스트를 가져올 수 있다. 이때 host 는 반드시 적는다.
+  Ingress 에 없는 설정은 애너테이션으로 적는다. 예: route.openshift.io/termination 에 edge, passthrough, reencrypt.
+  자동으로 생긴 Route 의 TLS 설정을 손으로 고치지 않는다. Ingress 가 갱신될 때 조용히 덮어쓰인다. Ingress 쪽을 고친다.
+  Gateway API 도 쓸 수 있다. Ingress Operator 가 Gateway API 의 CRD 를 관리한다.
+
+
+
+[oc · Operator · 이미지 빌드]
+
+1. oc 와 kubectl
+  oc 는 kubectl 과 같은 기능에 OpenShift 전용 기능을 더한 CLI 다. kubectl 도 같이 들어 있고 그대로 쓸 수 있다.
+  # kubectl 이 기본 리모컨이라면 oc 는 버튼이 몇 개 더 달린 리모컨이다. 원래 버튼은 같은 자리에 있다.
+  더해진 것 : 로그인(oc login), Project(oc new-project, oc project), 앱 만들기(oc new-app), Route·BuildConfig·ImageStream 같은 고유 리소스.
+  CI 스크립트는 kubectl 로 적어 두면 Kubernetes 와 OpenShift 양쪽에서 돈다. 고유 리소스를 다룰 때만 oc 를 쓴다.
+
+1. 자주 쓰는 명령
+  $ oc login <서버 URL> --web
+  $ oc status
+  $ oc get pods -o wide
+  $ oc new-app <git 저장소 URL>
+  $ oc expose svc <service 이름>
+  $ oc logout
+  login --web 은 브라우저로 로그인한다. 토큰을 명령줄에 적지 않아도 된다.
+  status 는 지금 Project 의 Service, Deployment, 빌드를 요약해 보여준다. new-app 은 소스에서 빌드와 배포까지 만든다.
+  웹 콘솔의 Copy login command 는 토큰이 든 명령을 만든다. 채팅, 문서, AI 프롬프트에 붙여 넣지 않는다.
+  # 집 열쇠를 복사해서 단체 채팅방에 올리지 않는 것과 같다.
+
+1. Operator 와 software catalog (예전 이름 OperatorHub)
+  Operator 란, 어떤 소프트웨어를 설치하고, 버전을 올리고, 고장에 대응하는 운영 지식을 프로그램으로 만든 것이다.
+  # 어항을 사면 같이 오는 자동 관리 기계다. 물 갈기와 먹이 주기를 사람 대신 한다.
+  Kubernetes 의 확장 방식인 CRD(Custom Resource Definition)를 쓴다. DB 도 Pod 처럼 리소스로 선언하면 Operator 가 그 상태를 맞춘다.
+  OLM(Operator Lifecycle Manager) : Operator 의 설치·업그레이드·권한을 관리한다. OpenShift 에 기본으로 들어 있다.
+  software catalog : 웹 콘솔에서 Operator 를 찾아 설치하는 화면. 4.19 까지의 문서는 OperatorHub 라고 불렀고 4.20 부터 이 이름이다.
+  목록 구분 : Red Hat Operators(Red Hat 이 지원), Certified Operators(만든 회사가 지원), Community Operators(공식 지원 없음), Custom(직접 추가).
+  설치는 클러스터 관리자의 일이다. 개발자는 무엇이 설치돼 있는지 확인하고, 없으면 요청한다.
+
+1. 이미지 빌드 기능
+  Kubernetes 는 이미지를 빌드하지 않는다. OpenShift 는 클러스터 안에서 빌드할 수 있다.
+  # 재료만 받는 식당(Kubernetes)과 주방까지 딸린 식당(OpenShift)의 차이다.
+  BuildConfig : 빌드 과정 전체를 적은 정의. 아래 전략 중에서 고른다.
+    Docker 빌드   : Dockerfile 로 빌드한다. 안에서는 Buildah 가 돈다.
+    S2I 빌드      : Source-to-Image. Dockerfile 없이 소스 코드를 빌더 이미지에 넣어 실행 이미지를 만든다.
+    Pipeline 빌드 : Jenkins 방식. 폐기 예정이다. Tekton 기반의 OpenShift Pipelines 를 쓴다.
+  Builds for Red Hat OpenShift : Shipwright 기반의 새 빌드 프레임워크. S2I 와 Buildah 전략을 지원한다. 문서가 따로 있다.
+  이미 CI 에서 이미지를 만들어 저장소에 올리고 있으면 그대로 둔다. 소스를 클러스터 밖으로 내보낼 수 없는 환경이면 클러스터 안 빌드를 쓴다.
+
+
+
+[옮길 때 점검표 · 연습 · 예시 · 확인]
+
+1. Kubernetes 에서 돌던 앱을 OpenShift 로 가져갈 때 점검표
+  [ ] 컨테이너가 root 나 특정 UID 로 돌아야 하는가. → 임의 UID 로 돌게 이미지를 고친다.
+  [ ] 쓰는 디렉터리가 그룹 0 소유이고 그룹 쓰기가 되는가. → chgrp -R 0, chmod -R g=u
+  [ ] 1024 미만 포트를 듣는가. → 8080 등으로 바꾸고 Service 의 targetPort 를 맞춘다.
+  [ ] 매니페스트에 runAsUser, fsGroup 을 숫자로 적어 뒀는가. → Project 의 범위 밖이면 거부된다. 지운다.
+  [ ] hostPath, hostNetwork, privileged, 추가 capability 를 쓰는가. → restricted-v2 에서 거부된다. 설계를 바꾸거나 관리자와 상의한다.
+  [ ] Ingress 에 다른 controller 전용 애너테이션이 있는가. host 가 빠져 있는가. → Route 용 애너테이션으로 바꾸고 host 를 적는다.
+  [ ] default Namespace 에 배포하고 있는가. → 전용 Project 를 만든다.
+  [ ] 이미지를 어디서 가져오는가. → 클러스터가 그 저장소에 닿는지, 가져올 때 쓰는 Secret 이 있는지 확인한다.
+  [ ] Helm 차트나 Operator 가 cluster-admin 을 요구하는가. → 관리자에게 설치를 요청한다.
+  Pod 가 안 뜨면 oc describe pod 와 oc get events 로 거부 이유를 읽는다.
+  # 이사 가기 전에 새 집 문 크기를 재는 것이다. 가서 보니 소파가 안 들어가면 늦다.
+
+1. 로컬에서 해 보기 : OpenShift Local
+  OpenShift Local(명령 이름 crc)은 최소 구성의 OpenShift 클러스터를 내 PC 에 띄운다. Node 는 1개다.
+  필요 사양 : 물리 CPU 코어 4개, 여유 메모리 10.5GB, 저장 공간 35GB. Windows 는 최신으로 갱신한 Windows 11(Home 제외).
+  $ crc setup
+  $ crc start
+  $ crc console --credentials
+  $ oc login -u developer https://api.crc.testing:6443
+  $ crc delete
+  crc start 는 pull secret 을 물어본다. Red Hat 계정으로 받는다. 비밀값이므로 저장소에 올리지 않는다.
+  운영용이 아니다. 업그레이드 경로가 없고 감시 기능이 기본으로 꺼져 있다. 잠시 멈출 때는 crc stop 이다.
+  사양이 모자라면 임의 UID 만 Docker 로 흉내 낸다. 큰 숫자 UID 와 그룹 0 으로 띄워서 죽는지 본다.
+  $ docker run --rm --user 1000680000:0 -p 8080:8080 <이미지>
+  # 수영장에 가기 전에 욕조에서 숨 참기부터 연습하는 것이다.
+
+1. 예시 장면 (가상의 팀)
+  가상의 팀이 Kubernetes 에서 돌던 웹 서버 이미지를 OpenShift 에 올렸다. Pod 가 뜨자마자 죽기를 반복했다.
+  로그에는 권한 거부 메시지가 있었다. 이미지가 root 로 80 포트를 열고 캐시 디렉터리에 쓰게 돼 있었다.
+  「anyuid 를 달라고 하자」는 말이 먼저 나왔다. 팀은 대신 이미지를 고쳤다. 8080 으로 듣게 하고, 쓰는 디렉터리를 그룹 0 소유로 바꿨다.
+  # 문이 좁다고 벽을 부수지 않았다. 짐을 문에 맞게 다시 쌌다.
+
+1. 자주 하는 실수
+  Pod 가 안 뜨면 바로 anyuid 나 privileged 를 요청한다. → 안전장치를 끄는 것이다. 이미지를 먼저 고친다.
+  USER 1000 을 적었으니 1000 으로 돈다고 믿는다. → restricted-v2 에서는 Project 범위의 UID 로 돈다.
+  기본 SCC 를 직접 고친다. → 업그레이드 때 되돌아가고 플랫폼 Pod 에 문제가 생길 수 있다.
+  토큰이 든 로그인 명령을 그대로 공유한다. → 그 토큰으로 누구나 들어온다.
+  # 규칙을 이기려고 하면 일이 커진다. OpenShift 에서는 규칙에 맞추는 쪽이 빠르다.
+
+1. 확인 문제
+  Q1. Kubernetes 에서 돌던 이미지가 OpenShift 에서 권한 에러로 죽는 가장 흔한 이유는?
+    A. 이미지가 root 나 특정 UID 를 전제로 한다. OpenShift 는 기본으로 Project 범위의 임의 UID 로 돌린다.
+  Q2. 임의 UID 에서도 파일을 쓰게 하려면 Dockerfile 에 무엇을 넣는가?
+    A. 쓰는 디렉터리를 그룹 0 소유로 바꾸고 그룹 권한을 소유자와 같게 한다. 임의 UID 는 항상 그룹 0 에 속한다.
+  Q3. Ingress 와 Route 의 관계는?
+    A. Route 가 OpenShift 의 바깥 노출 리소스다. Ingress 를 만들면 OpenShift 가 Route 를 자동으로 만든다.
+  # 책을 덮고 친구에게 설명하듯 답해 본다. 말이 막히는 문제가 다시 읽을 곳이다.
+
+1. 다음에 볼 곳
+  ops → infra → aws : 4탄 컨테이너 서비스 고르기 (ROSA 는 AWS 위의 관리형 OpenShift)
+  ops → infra → docker : Dockerfile (USER, 권한, 포트)
+  ops → infra → 취약점대응 : 라이브러리의 취약점 대응 절차 (이미지에 든 라이브러리도 대상이다)
+  ops → ai → claude → ai구동개발체계구축 : 7 기반기술 (이 내용의 한 장 요약)
+  # 다음에 갈 동네 이름만 적었다. 번지수는 바뀔 수 있다.

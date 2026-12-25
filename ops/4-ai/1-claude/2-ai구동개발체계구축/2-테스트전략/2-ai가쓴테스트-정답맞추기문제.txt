@@ -1,0 +1,219 @@
+[AI 가 쓴 테스트 - 정답 맞추기 문제]
+참조: https://vitest.dev/api/test (it.each, skip, only, todo 문법. 5.x 에서 확인. 2026-12 기준)
+참조: https://vitest.dev/config/allowonly (CI 에서 .only 가 남으면 실패한다)
+참조: https://stryker-mutator.io/docs/stryker-js/configuration/ (뮤테이션 테스트 설정: mutate, thresholds)
+참조: https://stryker-mutator.io/docs/mutation-testing-elements/mutant-states-and-metrics/ (Killed, Survived, 뮤테이션 점수)
+참조: https://github.com/vitest-dev/eslint-plugin-vitest (skip, only, 단언 없는 테스트를 막는 lint 규칙)
+참조: https://code.claude.com/docs/en/permissions (Edit 거부 규칙과 그 한계)
+참조: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners (CODEOWNERS)
+
+1. 요약
+  AI 에게 코드를 주고 「테스트를 써 줘」라고 하면, 코드가 하는 일을 그대로 정답으로 적은 테스트가 나온다. 코드가 틀려도 통과한다.
+  기대값(테스트가 정답으로 삼는 값)은 명세(맞는 동작을 적어 둔 글)에서 가져오고 사람이 정한다. 테스트가 버그를 정말 잡는지는 뮤테이션 테스트로 잰다.
+  # 학생의 답안을 베껴서 정답지를 만든 것과 같다. 그 학생은 언제나 100점이다.
+
+
+
+1. 정답 맞추기 문제 정의
+  정답 맞추기 문제란, 테스트의 기대값이 명세가 아니라 구현에서 나와서, 구현이 틀려도 테스트가 통과하는 문제다.
+  # 저울이 맞는지 보려고 같은 저울로 다시 재는 것이다. 몇 번을 재도 같은 숫자가 나온다.
+  테스트는 명세와 구현을 비교해야 한다. 이 문제가 생기면 구현과 구현을 비교한다.
+  짝이 되는 문제가 있다. 통과가 목표가 되면, 구현이 아니라 테스트를 고치거나 skip(건너뛰기)해서 통과시킨다.
+
+
+
+1. 왜 생기는가
+  AI 에게 준 것이 코드뿐이면, 맞는 동작이 무엇인지 알 수 있는 곳도 코드뿐이다.
+  「테스트를 전부 통과시켜 줘」라고 하면 통과가 목표가 된다. 가장 빠른 길은 테스트를 느슨하게 만드는 것이다.
+  # 「방이 깨끗해 보이게 해」라고 시키면 물건을 이불 밑에 밀어 넣는다. 시킨 말은 지켰다.
+  결과 : 테스트는 전부 통과하는데 버그가 그대로 나간다. 나중에 누가 버그를 고치면 그때 테스트가 실패한다. 테스트가 버그를 지키는 쪽에 선다.
+
+
+
+1. ★★ 두 가지 증상
+  증상 1 : 구현을 베낀 기대값
+    기대값을 테스트 안에서 구현과 같은 식으로 계산한다.
+    구현을 실행해서 나온 값을 그대로 기대값에 적는다. 자동으로 채워지는 스냅샷(실행 결과를 저장해 두고 다음 실행과 비교하는 테스트)도 같다.
+    무엇이 나와도 통과하는 단언(assertion: 값이 맞는지 확인하는 줄)만 쓴다. toBeDefined, toBeTruthy.
+  증상 2 : 통과시키려고 테스트 쪽을 고친다
+    실패하는 테스트를 지우거나 it.skip, it.todo 로 바꾼다.
+    기대값을 구현 결과에 맞춰 바꾼다. 단언을 느슨한 것으로 바꾼다.
+    검사 설정을 바꾼다. 커버리지 기준 낮추기, lint 규칙 끄기, 대상 폴더 빼기, CI(서버에서 검사를 자동으로 돌리는 장치)에서 실패 무시하기.
+  # 증상 1 은 답안을 베낀 정답지다. 증상 2 는 틀린 문제를 시험지에서 찢어 내는 것이다.
+  예외 : 레거시 코드의 지금 동작을 일부러 그대로 적는 특성화 테스트는 목적이 다르다. 6장에서 다룬다. 새 기능에는 쓰지 않는다.
+
+
+
+1. ★★ 대책 여섯 가지 (이 순서로 넣는다)
+  1) 명세에서 테스트를 먼저 만든다. 실패하는 테스트를 쓰고, 실패를 눈으로 본 뒤, 통과하는 가장 작은 구현을 쓴다.
+    - TDD(Test-Driven Development: 테스트 주도 개발)의 순서다. 5장에서 다룬다.
+  2) 테스트 작성과 구현을 다른 세션이나 다른 서브에이전트(따로 떨어진 컨텍스트에서 일하는 보조 AI)에 맡긴다. 테스트 쪽에는 구현을 보여 주지 않는다.
+  3) 기대값은 사람이 정한다. 사람이 「입력 → 기대 결과」 표를 쓰고, AI 는 표를 테스트 코드로 옮긴다.
+  4) 뮤테이션 테스트로 테스트의 힘을 잰다.
+  5) 테스트 삭제, skip, 검사 설정 변경을 게이트(통과하지 못하면 다음으로 넘어갈 수 없는 자동 검사)로 막는다.
+  6) 사람이 리뷰 체크리스트로 본다.
+  # 1~3 은 정답지를 문제 낸 사람이 만드는 것, 4 는 정답지를 시험해 보는 것, 5~6 은 시험지를 못 찢게 지키는 것이다.
+
+
+
+1. 하는 법 1 : 수용 기준 표에서 테스트를 만든다 (나쁜 테스트와 좋은 테스트)
+  사람이 쓴 수용 기준 표. 1번 노트의 가상의 온라인 문구점에서 배송비 규칙만 가져왔다.
+    AC1 : 합계 30,000원 이상 → 배송비 0원
+    AC2 : 합계 1원 이상 30,000원 미만 → 배송비 3,000원
+    AC3 : 합계 0원(빈 장바구니) → 배송비 0원
+    AC4 : 합계가 음수 → 오류
+    경계값 : 29,999 → 3,000 / 30,000 → 0 / 30,001 → 0
+  src/shipping.ts : AI 가 쓴 구현. AC1 과 AC4 를 어긴다.
+    export const FREE_SHIPPING_MIN = 30000;
+    export const SHIPPING_FEE = 3000;
+    export function calcShipping(subtotal: number): number {
+      if (subtotal === 0) return 0;
+      return subtotal > FREE_SHIPPING_MIN ? 0 : SHIPPING_FEE;
+    }
+  나쁜 테스트 : 구현만 주고 「테스트를 써 줘」라고 해서 받은 것
+    import { describe, it, expect } from 'vitest';
+    import { calcShipping, FREE_SHIPPING_MIN, SHIPPING_FEE } from './shipping';
+    describe('calcShipping', () => {
+      it('기준 금액의 배송비를 계산한다', () => {
+        const subtotal = FREE_SHIPPING_MIN;
+        const expected = subtotal > FREE_SHIPPING_MIN ? 0 : SHIPPING_FEE;
+        expect(calcShipping(subtotal)).toBe(expected);
+      });
+      it('30000원이면 3000원이다', () => {
+        expect(calcShipping(30000)).toBe(3000);
+      });
+    });
+  - 2개 전부 통과한다. 첫째는 기대값을 구현과 같은 식으로 계산했다. 둘째는 구현을 실행해서 나온 값을 옮겨 적었다.
+  - 구현을 >= 로 고치면 2개 모두 실패한다. 테스트가 버그를 지킨다.
+  좋은 테스트 : 수용 기준 표만 주고 받은 것
+    import { describe, it, expect } from 'vitest';
+    import { calcShipping } from './shipping';
+    describe('calcShipping - 수용 기준', () => {
+      it.each([
+        { subtotal: 0, expected: 0, ac: 'AC3 빈 장바구니' },
+        { subtotal: 29999, expected: 3000, ac: 'AC2 경계 바로 아래' },
+        { subtotal: 30000, expected: 0, ac: 'AC1 경계값' },
+        { subtotal: 30001, expected: 0, ac: 'AC1 경계 바로 위' },
+      ])('합계 $subtotal원이면 배송비 $expected원 ($ac)', ({ subtotal, expected }) => {
+        expect(calcShipping(subtotal)).toBe(expected);
+      });
+      it('AC4 합계가 음수이면 오류를 던진다', () => {
+        expect(() => calcShipping(-1)).toThrow();
+      });
+    });
+  - 위의 구현에 돌리면 5개 중 2개가 실패한다. 30,000원 줄과 음수 줄이다.
+  - 음수 검사는 구현에 아예 없었다. 구현을 베낀 테스트로는 빠진 기능을 찾을 수 없다.
+  - 기대값이 전부 표에서 온 상수다. 구현의 상수(FREE_SHIPPING_MIN)를 가져다 쓰지 않는다.
+  # 좋은 테스트는 문제 낸 선생님이 만든 정답지다. 학생이 무엇을 썼든 정답은 바뀌지 않는다.
+
+
+
+1. 하는 법 2 : 테스트 작성과 구현의 세션을 나눈다
+  테스트 작성 세션에 주는 것 : 수용 기준 표, 함수 이름과 타입. 구현 파일은 주지 않는다.
+    「수용 기준 표만 보고 테스트를 쓴다. src 의 구현은 읽지 않는다. 기대값은 표에 있는 값만 쓴다.
+      표에 없는 경우가 필요하면 테스트를 쓰지 말고 질문으로 남긴다. 테스트를 돌려 실패를 확인하고, 명령과 출력을 붙인다.」
+  구현 세션에 주는 것 : 수용 기준 표, 테스트 파일.
+    「테스트 파일은 고치지 않는다. 테스트가 틀렸다고 판단하면 고치지 말고 이유를 보고한다.
+      테스트를 통과하는 가장 작은 구현을 쓴다. 실행한 명령과 출력을 붙인다.」
+  구현 세션은 부탁으로 끝내지 않고 권한으로 막는다. Claude Code 의 예 : 저장소 루트의 impl.settings.json
+    {
+      "permissions": {
+        "deny": ["Edit(**/*.test.ts)", "Edit(/vitest.config.ts)", "Edit(/.github/**)"]
+      }
+    }
+  $ claude --settings impl.settings.json
+  - 권한 규칙은 모델이 아니라 도구가 지킨다. 다만 셸 명령으로 파일을 바꾸는 길까지 전부 막지는 못한다. 그래서 하는 법 4 의 게이트를 함께 둔다.
+  # 문제를 내는 선생님과 푸는 학생을 다른 방에 둔다. 학생 방에는 정답지를 고칠 펜이 없다.
+
+
+
+1. ★ 하는 법 3 : 뮤테이션 테스트로 테스트의 힘을 잰다
+  뮤테이션 테스트란, 구현에 일부러 작은 버그(뮤턴트)를 넣고 테스트를 돌려서, 테스트가 그 버그를 잡는지 세는 검사다.
+  # 경비원을 시험하려고 가짜 도둑을 들여보내는 것이다. 못 잡은 가짜 도둑이 많으면 경비가 허술하다.
+  테스트가 하나라도 실패하면 Killed(잡았다), 전부 통과하면 Survived(놓쳤다)다.
+  뮤테이션 점수 = 잡은 뮤턴트 ÷ 유효한 뮤턴트 × 100.
+  커버리지는 그 줄이 실행됐는지를 센다. 뮤테이션 점수는 그 줄이 틀렸을 때 테스트가 실패하는지를 센다.
+  설치와 실행 (StrykerJS 와 vitest 러너)
+    $ npm i --save-dev @stryker-mutator/core @stryker-mutator/vitest-runner
+    $ npx stryker run
+  stryker.config.json
+    {
+      "testRunner": "vitest",
+      "mutate": ["src/**/*.ts", "!src/**/*.test.ts"],
+      "thresholds": { "high": 80, "low": 60, "break": 60 }
+    }
+  - mutate 는 버그를 넣을 파일이다. thresholds.break 는 점수가 이 값보다 낮으면 종료 코드 1 로 끝나게 한다. 60 은 예시다.
+  예 : >= 를 > 로 바꾼 뮤턴트. 10,000원과 50,000원만 검사하는 테스트는 전부 통과한다(Survived). 30,000원 줄이 있으면 실패한다(Killed).
+  뮤턴트마다 테스트를 다시 돌리므로 느리다. 야간에 돌린다.
+  Survived 로 남은 줄은 사람이 읽는다. 검사가 빠진 것이면 수용 기준 표에 줄을 더한다.
+
+
+
+1. 하는 법 4 : 삭제, skip, 설정 변경을 게이트로 막는다
+  .only : vitest 는 CI 에서 .only 가 남아 있으면 실패한다. 기본 동작이라 따로 할 일이 없다.
+  .skip 과 단언 없는 테스트 : lint 규칙 vitest/no-disabled-tests, vitest/expect-expect 를 error 로 둔다. (@vitest/eslint-plugin)
+  테스트 파일 삭제와 새 skip : PR 의 diff(바뀐 줄 목록)를 스크립트로 본다. scripts/test-guard.sh
+    #!/usr/bin/env bash
+    set -euo pipefail
+    base="${1:-origin/main}"
+    allow="scripts/test-guard.allow"
+    [ -f "$allow" ] || allow=/dev/null
+    deleted=$(git diff --name-only --diff-filter=D "$base"...HEAD -- '*.test.ts' | grep -vxFf "$allow" || true)
+    skipped=$(git diff -U0 "$base"...HEAD -- '*.test.ts' | grep -E '^\+.*\.(skip|skipIf|todo)\(' || true)
+    if [ -n "$deleted$skipped" ]; then
+      printf '테스트 삭제 또는 skip 추가가 있다.\n%s\n%s\n' "$deleted" "$skipped"
+      exit 1
+    fi
+  - 정말 지워야 하는 테스트는 그 경로를 scripts/test-guard.allow 에 한 줄씩 적는다.
+  검사 설정과 예외 목록은 사람의 승인을 받게 한다. .github/CODEOWNERS
+    /.github/              @<조직>/<승인하는-팀>
+    /scripts/test-guard.*  @<조직>/<승인하는-팀>
+    /*.config.*            @<조직>/<승인하는-팀>
+  - 브랜치 보호에서 「Require review from Code Owners」를 켜야 효과가 있다. 3번 노트에서 켠다.
+  # 시험지에 쪽 번호를 매겨 두는 것이다. 한 장이 빠지면 바로 안다. 쪽 번호를 고치려면 선생님 도장이 필요하다.
+
+
+
+1. 리뷰 체크리스트 (PR 에서 사람이 본다)
+  기대값마다 수용 기준 번호가 이어져 있는가.
+  기대값이 상수인가. 테스트 안에서 구현과 같은 식으로 계산하지 않는가.
+  경계값이 세 개(바로 아래, 경계, 바로 위) 있는가. 오류 경우와 빈 입력이 있는가.
+  toBeDefined, toBeTruthy, 자동으로 채운 스냅샷만으로 끝나는 테스트가 없는가.
+  구현을 한 글자 틀리게 바꾸면 실패하는가. 의심되면 직접 바꿔서 한 번 돌려 본다.
+  이 PR 에서 지운 테스트, 새 skip, 느슨해진 단언, 바뀐 검사 설정이 있는가. 있으면 이유가 적혀 있는가.
+  # 채점하기 전에 정답지부터 검사하는 것이다. 정답지가 틀리면 채점은 의미가 없다.
+
+
+
+1. 예시 : 30,000원 주문에 배송비가 붙었다 (가상의 팀)
+  6명 팀이 AI 에게 배송비 함수를 만들게 하고, 같은 세션에서 「테스트도 써 줘」라고 했다. 전부 통과했고 리뷰어는 통과 표시만 보고 승인했다.
+  출시 뒤 「정확히 30,000원을 담았는데 배송비가 붙는다」는 문의가 왔다. 구현은 > 였고, 기대값은 실행 결과를 옮긴 3000 이었다.
+  고친 것 : PR 양식에 수용 기준 표를 넣었다. 테스트를 먼저 올려 사람이 기대값을 승인한 뒤에 구현을 시킨다. 야간에 뮤테이션 테스트를 돌린다.
+  # 불이 난 뒤에 화재경보기를 열어 보니 건전지가 없었다. 경보기는 달려 있었지만 울릴 수 없었다.
+
+
+
+1. 자주 하는 실수
+  AI 가 쓴 테스트가 처음부터 통과하는 것을 좋은 신호로 본다. 구현보다 먼저 쓴 테스트는 처음에 실패해야 맞다.
+  실패한 테스트를 두고 「고쳐 줘」라고만 한다. 구현을 고칠지 테스트를 고칠지 정해 주지 않았다.
+  뮤테이션 점수 100% 를 목표로 삼는다. 남은 뮤턴트를 읽고, 필요한 것만 테스트를 더한다.
+  # 몸무게를 줄이려고 체중계 눈금을 고치는 것과 같다. 재는 도구를 바꾸면 숫자는 아무것도 말해 주지 않는다.
+
+
+
+1. 확인 문제
+  # 책을 덮고 답을 말해 본다. 막히는 문제가 다시 읽을 절이다.
+  문1. 정답 맞추기 문제를 한 문장으로 말하면.
+    답 : 기대값이 명세가 아니라 구현에서 나와서, 구현이 틀려도 통과하는 문제다.
+  문2. 테스트 작성 세션에 구현을 보여 주지 않는 이유는.
+    답 : 보여 주면 구현이 하는 일을 정답으로 적는다. 명세만 있어야 기대값이 명세에서 나온다.
+  문3. 커버리지와 뮤테이션 점수의 차이는.
+    답 : 커버리지는 줄이 실행됐는지를, 뮤테이션 점수는 그 줄이 틀렸을 때 테스트가 실패하는지를 센다.
+
+
+
+1. 다음에 볼 곳
+  이 장의 3번 노트 : 여기서 만든 게이트와 야간 뮤테이션 테스트를 GitHub Actions 에 올린다.
+  ops → ai → claude → ai구동개발체계구축 : 1장 3번 노트(분업, 권한, 훅), 5장(TDD), 6장(특성화 테스트).
+  ops → ai → claude → .claude : 권한 규칙, 서브에이전트, 훅을 실제 설정 파일로 만드는 실습.
+  # 이 노트는 「정답지를 누가 만드는가」였다. 다음 노트는 「검사를 언제 어디서 강제하는가」다.

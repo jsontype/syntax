@@ -1,0 +1,227 @@
+[hooks context - 필요한 정보를 그때그때 넣어 준다]
+참조: https://code.claude.com/docs/en/hooks (SessionStart, PostToolUse 와 additionalContext)
+
+1. 이번 단계 요약
+  훅 둘을 더한다. → 세션이 시작되면 git 상태가, 파일을 고친 직후에는 문법 검사 결과가 Claude 에게 전달된다.
+  # 등교하면 오늘 시간표를 알려 주고, 받아쓰기를 쓰자마자 틀린 글자를 짚어 주는 단계다.
+
+
+
+1. 컨텍스트 주입 정의
+  컨텍스트 주입이란, 훅이 출력한 글을 Claude 가 읽는 내용(컨텍스트)에 끼워 넣는 것이다.
+  출력 JSON 의 additionalContext 에 넣은 글이 들어간다.
+  막는 훅(PreToolUse)과 달리 아무것도 막지 않는다. 알려 줄 뿐이다.
+  # 문지기가 아니라 방송이다. "지금 비가 옵니다"라고 알려 줄 뿐, 우산을 쓸지는 듣는 사람이 정한다.
+
+
+
+1. ★★ 이번에 쓰는 두 시점
+  SessionStart : 세션이 시작될 때 한 번 돈다.
+    Claude 는 지금 어느 브랜치인지, 무엇이 바뀌어 있는지 모르는 채로 시작한다. 그것을 먼저 알려 준다.
+  PostToolUse  : 도구가 실행된 직후에 돈다.
+    이미 실행된 뒤라 막을 수는 없다. 대신 결과를 검사해서 문제를 바로 알려 준다.
+  # 수업 전에 알려 주는 것(오늘 시간표)과 문제를 푼 직후에 알려 주는 것(여기 틀렸어)이다.
+  CLAUDE.md 에 "수정 후에는 문법 검사를 돌린다"고 적어도 잊을 때가 있다. 훅은 잊지 않는다.
+
+
+
+1. app1/.claude/hooks/session-start-git-status.sh 생성
+  #!/usr/bin/env bash
+  # session-start-git-status.sh — SessionStart 훅. 세션이 시작될 때 git 상태를 Claude 에게 알려 준다.
+  #
+  #   출력 : JSON 한 줄. additionalContext 에 넣은 글이 Claude 의 컨텍스트에 들어간다.
+  #          git 저장소가 아니거나 jq 가 없으면 아무것도 쓰지 않는다. 종료 코드는 항상 0 이다.
+  #
+  # 넣는 것 : 지금 브랜치, 바뀐 파일 목록(최대 20줄), 기본 브랜치에 있을 때의 주의 한 줄
+
+  set -uo pipefail
+
+  command -v jq >/dev/null 2>&1 || exit 0
+  git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
+
+  branch="$(git branch --show-current 2>/dev/null || true)"
+  status="$(git status --short 2>/dev/null | head -n 20)"
+  [[ -n "$status" ]] || status="(바뀐 파일 없음)"
+
+  context="[git] 지금 브랜치: ${branch:-(없음)}
+  [git] 바뀐 파일(최대 20줄):
+  ${status}"
+
+  if [[ "$branch" == "main" || "$branch" == "master" ]]; then
+    context="${context}
+  [git] 기본 브랜치에 있다. 코드를 고치기 전에 작업 브랜치를 만든다."
+  fi
+
+  jq -cn --arg c "$context" '{hookSpecificOutput:{hookEventName:"SessionStart",additionalContext:$c}}'
+  exit 0
+
+
+
+1. app1/.claude/hooks/post-edit-check.sh 생성
+  #!/usr/bin/env bash
+  # post-edit-check.sh — PostToolUse 훅. Claude 가 .js 파일을 고친 직후에 문법 검사를 돌린다.
+  #
+  #   입력 : stdin 으로 JSON 이 들어온다 (tool_input.file_path)
+  #   출력 : 문법 오류가 있을 때만 JSON 한 줄. additionalContext 의 글이 Claude 에게 전달된다.
+  #          오류가 없으면 아무것도 쓰지 않는다. 종료 코드는 항상 0 이다.
+  #
+  # PostToolUse 는 도구가 이미 실행된 뒤에 돈다. 막을 수는 없고, 결과를 알려 줄 수만 있다.
+
+  set -uo pipefail
+
+  command -v jq >/dev/null 2>&1 || exit 0
+  command -v node >/dev/null 2>&1 || exit 0
+
+  input="$(cat)"
+  path="$(printf '%s' "$input" | jq -r '.tool_input.file_path // ""' 2>/dev/null)" || exit 0
+
+  case "$path" in
+    *.js) ;;
+    *) exit 0 ;;
+  esac
+  [[ -f "$path" ]] || exit 0
+
+  if ! result="$(node --check "$path" 2>&1 | tr -d '\r')"; then
+    message="방금 고친 파일에 문법 오류가 있다: ${path}
+  $(printf '%s\n' "$result" | head -n 8)
+  다음 행동: 이 오류를 먼저 고친 뒤 다음 작업으로 간다."
+    jq -cn --arg c "$message" '{hookSpecificOutput:{hookEventName:"PostToolUse",additionalContext:$c}}'
+  fi
+  exit 0
+
+
+
+1. app1/.claude/settings.json 수정
+  {
+    "permissions": {
+      "allow": [
+        "Bash(git status)",
+        "Bash(git diff *)",
+        "Bash(git log *)",
+        "Bash(git branch *)",
+        "Bash(node --check *)",
+        "Bash(node --test)",
+        "Bash(bash .claude/skills/commit-push/sh/commit-push.sh *)",
+        "Bash(bash .claude/skills/pr/sh/quality-gate.sh)",
+        "Bash(gh pr view *)"
+      ],
+      "deny": [
+        "Read(.env)",
+        "Read(.env.*)",
+        "Edit(.env)",
+        "Edit(.env.*)",
+        "Read(**/*.pem)",
+        "Read(**/*.key)",
+        "Bash(git add -A *)",
+        "Bash(git add --all *)",
+        "Bash(git add .)",
+        "Bash(git commit --amend *)",
+        "Bash(git push --force *)",
+        "Bash(git push -f *)",
+        "Bash(git push --force-with-lease *)",
+        "Bash(git push origin main *)",
+        "Bash(git reset --hard *)",
+        "Bash(git rebase *)",
+        "Bash(gh pr merge *)",
+        "Bash(rm -rf *)",
+        "Bash(sudo *)"
+      ]
+    },
+    "hooks": {
+      "SessionStart": [
+        {
+          "hooks": [
+            {
+              "type": "command",
+              "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start-git-status.sh\"",
+              "timeout": 5
+            }
+          ]
+        }
+      ],
+      "PreToolUse": [
+        {
+          "matcher": "Bash|Edit|Write",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/safety-gate.sh\"",
+              "timeout": 5
+            }
+          ]
+        }
+      ],
+      "PostToolUse": [
+        {
+          "matcher": "Edit|Write",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/post-edit-check.sh\"",
+              "timeout": 10
+            }
+          ]
+        }
+      ]
+    }
+  }
+  - SessionStart 와 PostToolUse 가 생겼다. PostToolUse 는 도구가 Edit 이나 Write 일 때만 돈다.
+
+
+
+1. 테스트 : 손으로 돌려 본다
+  ① 세션 시작 훅 (작업 브랜치에서)
+  $ cd app1
+  $ echo '{"hook_event_name":"SessionStart","source":"startup"}' | bash .claude/hooks/session-start-git-status.sh
+  결과
+    {"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"[git] 지금 브랜치: feat/comment\n[git] 바뀐 파일(최대 20줄):\n(바뀐 파일 없음)"}}
+  ② 같은 훅을 main 에서
+  $ git switch main
+  $ echo '{"hook_event_name":"SessionStart","source":"startup"}' | bash .claude/hooks/session-start-git-status.sh
+  결과
+    {"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"[git] 지금 브랜치: main\n[git] 바뀐 파일(최대 20줄):\n(바뀐 파일 없음)\n[git] 기본 브랜치에 있다. 코드를 고치기 전에 작업 브랜치를 만든다."}}
+  $ git switch -
+  ③ 편집 후 검사 훅. 문법이 틀린 파일을 일부러 만든다.
+  src/broken.js 생성
+    function broken( {
+      return 1;
+    }
+  $ echo '{"tool_name":"Write","tool_input":{"file_path":"src/broken.js"}}' | bash .claude/hooks/post-edit-check.sh
+  결과
+    {"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":"방금 고친 파일에 문법 오류가 있다: src/broken.js\n/work/app1/src/broken.js:2\n  return 1;\n         ^\n\nSyntaxError: Unexpected number\n    at wrapSafe (node:internal/modules/cjs/loader:1873:18)\n    at checkSyntax (node:internal/main/check_syntax:88:3)\n다음 행동: 이 오류를 먼저 고친 뒤 다음 작업으로 간다."}}
+  $ rm src/broken.js
+  ④ 문법이 맞는 파일
+  $ echo '{"tool_name":"Edit","tool_input":{"file_path":"src/add.js"}}' | bash .claude/hooks/post-edit-check.sh
+  결과
+    (아무것도 출력되지 않는다)
+
+
+
+1. 결과 읽는 법
+  ①② additionalContext 안의 \n 은 줄바꿈이다. Claude 에게는 여러 줄의 글로 보인다.
+     ② 에는 "기본 브랜치에 있다. 작업 브랜치를 만든다"가 한 줄 더 붙었다. 상황에 따라 알려 주는 내용을 바꾼 것이다.
+     바뀐 파일 목록은 내 저장소의 상태에 따라 다르게 나온다.
+  ③ 어느 파일의 어디가 틀렸는지와 "다음 행동"이 들어 있다. Claude 는 이것을 읽고 다음 작업으로 가기 전에 고친다.
+     오류 글 안의 경로는 컴퓨터마다 다르다.
+  ④ 문제가 없으면 아무 말도 하지 않는다. 매번 "통과했습니다"를 넣으면 컨텍스트만 차지한다.
+  # 틀렸을 때만 짚어 준다. 맞을 때마다 "맞았어"라고 하면 정작 "틀렸어"가 안 들린다.
+
+
+
+1. ★ 스크립트 읽는 법
+  git status --short | head -n 20   : 바뀐 파일이 수백 개여도 20줄만 넣는다. 넣는 글은 짧아야 한다.
+  ${branch:-(없음)}                  : branch 가 비어 있으면 (없음)을 쓴다.
+  case "$path" in *.js) ...          : .js 파일일 때만 검사한다. 다른 파일이면 바로 끝낸다.
+  node --check ... | tr -d '\r'      : Windows 의 줄바꿈 글자를 지운다. 다른 OS 에서는 아무 일도 하지 않는다.
+  head -n 8                          : 오류 글도 앞의 8줄만 넣는다.
+  # 방송은 짧아야 듣는다. 교장 선생님 훈화처럼 길면 아무도 안 듣는다.
+
+
+
+1. 주의
+  additionalContext 는 최대 10,000자다. 넘치지 않게 줄 수를 제한한다.
+  SessionStart 훅이 넣은 글은 그 세션 내내 컨텍스트에 남는다. 꼭 필요한 것만 넣는다.
+  PostToolUse 는 Edit 과 Write 에만 건다. Read 에까지 걸면 파일을 읽을 때마다 돈다.
+  PostToolUse 에서 무거운 일(전체 테스트)을 하지 않는다. 파일 하나를 고칠 때마다 돌기 때문이다. 전체 테스트는 다음 단계의 Stop 훅과 게이트가 맡는다.
+  세션 시작 훅에 비밀값이 섞이지 않게 한다. git status 는 파일 이름만 보여 주므로 안전하다. git diff 는 내용이 나오므로 넣지 않는다.
+  # 아침 방송에 친구 일기장을 읽어 주면 안 된다. 제목만 알려 준다.

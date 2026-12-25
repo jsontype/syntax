@@ -1,0 +1,220 @@
+[CI/CD 정비 - GitHub Actions 다음 단계]
+참조: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax (concurrency, permissions, job 의 if. 2026-12 기준)
+참조: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows (pull_request 의 types, schedule 의 timezone, merge_group)
+참조: https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks (건너뛴 필수 체크의 상태)
+참조: https://docs.github.com/en/actions/reference/security/secure-use (액션을 커밋 SHA 로 고정, 잠금 파일)
+참조: https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching (캐시가 닿는 범위)
+참조: https://vitest.dev/config/changed (--changed 와 전체를 다시 돌리는 조건. 5.x 에서 확인)
+액션 버전 : actions/checkout v7.0.1, actions/setup-node v7.2.0, gitleaks/gitleaks-action v3.0.0, actions/dependency-review-action v5.0.1 (각 저장소의 최신 릴리스)
+
+1. 요약
+  기초 노트(ops → tools → git 의 GitHub Actions)의 CI 를 빠르고, 안전하고, 건너뛸 수 없게 정비한다. 기초 내용은 되풀이하지 않는다.
+  PR 에서는 변경과 관련된 테스트만, 기본 브랜치에서는 전체를 돌린다. 검사 내용은 스크립트 하나에 두고 로컬과 CI 가 같이 부른다.
+  # 학교 정문 검사와 같다. 등굣길에는 가방만 빨리 보고, 하루에 한 번은 교실 전체를 점검한다.
+
+
+
+1. CI 정비 정의
+  CI 정비란, 이미 돌고 있는 CI 를 속도, 보안, 강제력 세 기준으로 다시 짜는 일이다.
+  # 이미 달아 둔 자물쇠를 점검하는 일이다. 잘 잠기는지, 열쇠가 아무에게나 있지 않은지, 창문이 열려 있지 않은지 본다.
+  속도   : PR 의 결과가 빨리 나온다.
+  보안   : 워크플로가 비밀값이 새는 통로가 되지 않는다.
+  강제력 : 통과하지 않으면 머지할 수 없다.
+
+
+
+1. 왜 필요한가
+  AI 가 코드를 쓰면 PR 과 push 가 늘어난다. push 마다 전체 테스트가 돌면 대기가 길어지고 실행 시간(요금)이 늘어난다.
+  CI 가 느리면 사람은 결과를 기다리지 않고 머지한다. 필수 체크가 없으면 실패해도 머지된다.
+  워크플로는 저장소의 비밀값과 쓰기 권한에 닿는다. 남이 만든 액션의 내용이 바뀌면 그 권한이 그대로 넘어간다.
+  # 급식 줄이 너무 길면 아이들은 줄을 서지 않고 담을 넘는다. 줄을 짧게 하고 담도 막아야 한다.
+
+
+
+1. ★★ 정비 항목 아홉 가지
+  1) 게이트 스크립트 함께 쓰기 : 검사 순서를 스크립트 하나에 둔다. 사람, AI, CI 가 같은 명령을 부른다.
+  2) PR 은 관련 테스트만       : 바뀐 파일에 영향받는 테스트만 돌린다.
+  3) 기본 브랜치는 전체        : main 에 push 되면 전부 돌린다. 2) 가 놓친 것을 여기서 잡는다.
+  4) Draft PR 건너뛰기         : 아직 쓰는 중인 PR 은 돌리지 않는다.
+  5) 겹친 실행 취소            : 같은 PR 에 새 커밋이 오면 앞의 실행을 취소한다.
+  6) 캐시                      : 의존성을 매번 새로 내려받지 않는다.
+  7) 비밀값 스캔               : 키, 토큰이 커밋에 들어갔는지 본다.
+  8) 의존성 감사               : 알려진 취약점이 있는 패키지를 막는다.
+  9) SHA 고정, 필수 체크, 브랜치 보호 : 워크플로를 바꿔치지 못하게 하고, 통과 없이는 머지하지 못하게 한다.
+  # 1~6 은 줄을 빨리 세우는 법, 7~8 은 가방 검사, 9 는 검사대를 지나야만 들어올 수 있게 문을 하나로 만드는 것이다.
+
+
+
+1. 하는 법 1 : 게이트 스크립트에 「변경분 / 전체」 인자를 더한다
+  scripts/gate.sh (1장 2번 노트의 스크립트에서 이어진다. test-guard.sh 는 이 장의 2번 노트에서 만들었다)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mode="${1:-changed}"
+    npm run typecheck
+    npm run lint
+    if [ "$mode" = "full" ]; then
+      npx vitest run
+    else
+      bash scripts/test-guard.sh
+      npx vitest run --changed=origin/main --passWithNoTests
+    fi
+  $ bash scripts/gate.sh
+  $ bash scripts/gate.sh full
+  - --changed=origin/main : origin/main 과 비교해서, 바뀐 파일에 영향받는 테스트만 돌린다.
+  - package.json 이나 vitest 설정 파일이 바뀌면 vitest 가 전체를 돌린다. (forceRerunTriggers 의 기본값)
+  - --passWithNoTests : 해당하는 테스트가 없어도 실패로 치지 않는다.
+  # 준비물 목록을 한 장만 만들어 집과 학교에서 같이 본다. 두 장이면 서로 다른 것을 챙긴다.
+
+
+
+1. 하는 법 2 : PR 과 기본 브랜치의 워크플로
+  .github/workflows/ci.yml
+    name: CI
+    on:
+      pull_request:
+        types: [opened, synchronize, reopened, ready_for_review]
+      push:
+        branches: [main]
+    permissions:
+      contents: read
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+      cancel-in-progress: true
+
+    jobs:
+      gate:
+        if: github.event_name == 'push' || github.event.pull_request.draft == false
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@<SHA> # v7.0.1
+            with:
+              fetch-depth: 0
+          - uses: actions/setup-node@<SHA> # v7.2.0
+            with:
+              node-version-file: .nvmrc
+              cache: npm
+          - run: npm ci
+          - if: github.event_name == 'pull_request'
+            run: bash scripts/gate.sh changed
+          - if: github.event_name == 'push'
+            run: bash scripts/gate.sh full
+
+      security:
+        if: github.event_name == 'push' || github.event.pull_request.draft == false
+        runs-on: ubuntu-latest
+        permissions:
+          contents: read
+          pull-requests: read
+        steps:
+          - uses: actions/checkout@<SHA> # v7.0.1
+            with:
+              fetch-depth: 0
+          - uses: gitleaks/gitleaks-action@<SHA> # v3.0.0
+            env:
+              GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              GITLEAKS_ENABLE_COMMENTS: "false"
+          - if: github.event_name == 'pull_request'
+            uses: actions/dependency-review-action@<SHA> # v5.0.1
+            with:
+              fail-on-severity: high
+  # 문지기 두 명이다. gate 는 숙제를 했는지 보고, security 는 가방에 위험한 물건이 없는지 본다.
+
+
+
+1. ★ ci.yml 읽는 법
+  types 의 ready_for_review : Draft 를 리뷰 준비 상태로 바꿀 때도 실행한다. 기본값(opened, synchronize, reopened)에는 없다.
+    - if 로 건너뛴 job 은 성공으로 보고된다. 이 줄이 없으면 Draft 때 건너뛴 결과만 남은 채 머지할 수 있게 된다.
+  permissions 의 contents: read : 토큰에 읽기 권한만 준다. 적지 않은 권한은 none 이 된다.
+  concurrency : 같은 group 은 한 번에 하나만 돈다. PR 은 브랜치 이름(head_ref)이 group 이라서 새 커밋이 오면 앞의 실행이 취소된다.
+    - push 에는 head_ref 가 없다. 실행마다 다른 run_id 가 group 이 되어, main 의 실행은 취소되지 않고 커밋마다 결과가 남는다.
+  fetch-depth: 0 : 이력 전체를 가져온다. --changed 가 origin/main 과 비교하고, 비밀값 스캔이 지난 커밋까지 보려면 필요하다.
+  cache: npm : setup-node 가 의존성 캐시를 만들고 되살린다. 기초 노트의 actions/cache 단계를 대신한다.
+    - 캐시는 현재 브랜치와 기본 브랜치의 것만 되살릴 수 있다. main 의 실행이 모든 PR 이 쓸 캐시를 만든다.
+  job 의 if : Draft PR 이면 job 을 건너뛴다. 워크플로를 paths 필터로 통째로 건너뛰면 필수 체크가 대기 중으로 남아 머지가 막힌다.
+  비밀값 스캔 단계 : 찾으면 job 이 실패한다. PR 의 커밋 목록을 API 로 읽으므로 pull-requests: read 를 더 준다.
+    - 조직 저장소는 무료 라이선스 키를 받아 env 에 GITLEAKS_LICENSE 로 더한다. 개인 계정 저장소는 필요 없다.
+    - 호스팅의 push 차단 기능(push protection)도 켠다. 쓸 수 있는 범위는 요금제에 따라 다르다.
+  의존성 검토 단계 : PR 이 새로 들여오는 의존성에 high 이상 취약점이 있으면 실패한다. 조직의 비공개 저장소는 유료 보안 라이선스가 필요하다.
+  # 신호등 읽는 법이다. 초록불(성공), 빨간불(실패), 깜박임(대기 중)이 무슨 뜻인지 알아야 길을 건넌다.
+
+
+
+1. 하는 법 3 : 야간 실행
+  .github/workflows/nightly.yml 의 on 부분
+    on:
+      schedule:
+        - cron: "30 3 * * *"
+          timezone: "Asia/Seoul"
+  job 의 앞부분(checkout, setup-node, npm ci)은 ci.yml 의 gate 와 같다. 그 뒤에 run 단계를 이 순서로 둔다.
+    bash scripts/gate.sh full → npm audit --audit-level=high → npm run test:e2e → npx stryker run
+  - 예약 실행은 기본 브랜치의 최신 커밋에서 돈다. 실행이 몰리는 시간에는 늦게 시작할 수 있다.
+  - npm audit --audit-level=high : high 이상의 취약점이 있으면 실패한다. 취약점은 코드가 그대로여도 새로 공개되므로 매일 돌린다.
+  # 밤마다 경비원이 건물을 한 바퀴 도는 것이다. 낮에 아무도 건드리지 않은 문도 밤사이 고장 날 수 있다.
+
+
+
+1. ★★ 하는 법 4 : 액션을 커밋 SHA 로 고정한다
+  uses: actions/checkout@v7 의 v7 은 태그다. 태그는 다른 커밋으로 옮길 수 있다. 액션 저장소를 빼앗은 사람이 같은 태그에 다른 코드를 붙일 수 있다.
+  # 「3반 반장」이라고 부르면 반장이 바뀌어도 모른다. 학번으로 부르면 다른 사람이 올 수 없다.
+  커밋 SHA(커밋 내용에서 계산한 40자리 값)는 내용이 바뀌면 값도 바뀐다. 그래서 SHA 로 적는다.
+    uses: actions/checkout@<SHA> # v7.0.1
+  - 뒤의 주석에 버전을 적는다. Dependabot 이 SHA 와 같은 줄의 주석을 함께 올려 준다.
+  SHA 찾는 법 : 액션의 원래 저장소에서 그 버전 태그가 가리키는 커밋의 40자리 전체를 복사한다. 포크의 커밋이 아닌지 확인한다. gh(GitHub 의 명령줄 도구)로는 아래와 같다.
+    $ gh api repos/actions/checkout/commits/v7.0.1 --jq .sha
+  .github/dependabot.yml : 액션의 새 버전이 나오면 올리는 PR 을 만들어 준다.
+    version: 2
+    updates:
+      - package-ecosystem: "github-actions"
+        directory: "/"
+        schedule:
+          interval: "weekly"
+  보충 : 2026-10 에 워크플로 잠금 파일(.github/workflows/actions.lock, gh actions-lock 으로 만든다)이 정식 기능이 됐다. 공식 문서는 이 파일을 쓰는 저장소는 SHA 고정이 필요 없다고 적는다.
+
+
+
+1. 하는 법 5 : 필수 체크와 브랜치 보호
+  저장소 Settings 에서 main 의 브랜치 보호 규칙에 아래를 켠다. ruleset 을 쓰는 저장소는 같은 뜻의 규칙을 고른다.
+    Require pull request reviews before merging : main 에 직접 push 하지 못한다. 리뷰 승인이 있어야 한다.
+    Require status checks before merging : gate, security 를 필수 체크로 고른다.
+    Require branches to be up to date before merging : 최신 main 을 반영한 상태에서 통과해야 한다.
+    Require review from Code Owners : .github/ 와 검사 설정 파일의 변경은 지정한 사람이 승인한다. (2번 노트의 CODEOWNERS)
+    Do not allow bypassing the above settings : 관리자에게도 같은 규칙을 적용한다.
+  - merge queue(머지를 줄 세워 차례로 검사하는 기능)를 쓰면 on 에 merge_group 을 더한다. 없으면 큐에 넣어도 체크가 돌지 않는다.
+  배포(CD) job 은 같은 워크플로에 두고 needs: [gate, security] 를 적는다. 검사가 통과한 뒤에만 배포가 돈다.
+  # 놀이공원 입구를 하나로 만들고 그 앞에 검사대를 둔다. 옆문이 열려 있으면 검사대는 소용없다.
+
+
+
+1. 예시 : PR 이 네 배로 늘어난 팀 (가상의 팀. 숫자는 예시다)
+  8명 팀이 AI 를 쓰기 시작한 뒤 PR 이 하루 10개에서 40개로 늘었다. push 마다 전체 테스트와 E2E 가 돌아서, 사람들이 결과를 보지 않고 머지하기 시작했다.
+  정비한 순서 : 게이트 스크립트로 묶기 → PR 은 변경분만 → 겹친 실행 취소 → E2E 는 야간으로 → 필수 체크와 브랜치 보호.
+  그 뒤 main 의 전체 실행에서 PR 때 놓친 실패가 잡혔다. 테스트가 파일로 읽는 데이터만 바뀐 PR 이었다. import 로 이어지지 않아 --changed 가 따라가지 못했다.
+  팀은 그 데이터 폴더를 forceRerunTriggers 에 더해서, 바뀌면 전체가 돌게 했다.
+  # 평소에는 지름길로 다니되, 하루에 한 번은 큰길로 돌아서 빠뜨린 것이 없는지 본다.
+
+
+
+1. 자주 하는 실수
+  필수 워크플로에 paths 필터를 건다. 문서만 고친 PR 의 체크가 대기 중으로 남아 머지가 막힌다.
+  Draft 를 건너뛰면서 types 에 ready_for_review 를 빠뜨린다. 검사 없이 머지되는 길이 생긴다.
+  continue-on-error: true 로 실패를 가린다. 통과로 보이지만 검사는 실패한 상태다.
+  # 체온계가 고장 났는데 「열 없음」으로 적는 것과 같다. 표시가 초록색이어도 잰 것이 아니다.
+
+
+
+1. 확인 문제
+  # 책을 덮고 답을 말해 본다. 막히는 문제가 다시 읽을 절이다.
+  문1. PR 에서는 변경분만 돌리는데 main 에서는 전체를 돌리는 이유는.
+    답 : --changed 는 import 로 이어진 파일을 따라간다. 파일로 읽는 데이터처럼 이어지지 않은 것은 놓친다. 놓친 것을 main 의 전체 실행이 잡는다.
+  문2. Draft PR 을 건너뛸 때 types 에 ready_for_review 가 없으면.
+    답 : Draft 때 건너뛴 job 이 성공으로 남는다. 리뷰 준비로 바꿔도 다시 돌지 않아서 검사 없이 머지할 수 있다.
+  문3. uses: actions/checkout@v7 이 위험한 이유와 고치는 법은.
+    답 : 태그는 다른 커밋으로 옮길 수 있다. 40자리 커밋 SHA 로 적고 뒤에 버전을 주석으로 남긴다.
+
+
+
+1. 다음에 볼 곳
+  ops → tools → git : GitHub Actions 의 CI, CD 기초 실습과 테스트 자동화(커버리지 기준).
+  ops → ai → claude → ai구동개발체계구축 : 1장 하네스의 2번(게이트), 3번(제약) 노트.
+  ops → ai → claude → .claude : 작업을 끝내기 전에 게이트 스크립트를 돌리게 하는 훅 설정, git·CI, 공급망.
+  # 검사대를 세웠다. 다음은 검사대를 지나는 사람과 AI 에게 규칙을 미리 알려 주는 일이다.

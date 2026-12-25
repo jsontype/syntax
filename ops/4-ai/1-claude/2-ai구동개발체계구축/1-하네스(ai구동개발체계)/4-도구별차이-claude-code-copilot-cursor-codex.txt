@@ -1,0 +1,201 @@
+[도구별 차이 - Claude Code, Copilot, Cursor, Codex]
+참조: https://code.claude.com/docs/en/memory (Claude Code 규칙 파일. 같은 /docs/en/ 아래의 skills, sub-agents, hooks, permissions, sandboxing, github-actions, headless 쪽도 확인. 전부 2026-12 기준)
+참조: https://docs.github.com/en/copilot/reference/custom-instructions-support (Copilot 규칙 파일의 종류와 화면별 지원 표)
+참조: https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/create-skills (Copilot 스킬)
+참조: https://code.visualstudio.com/docs/copilot/customization/prompt-files (프롬프트 파일)
+참조: https://docs.github.com/en/copilot/reference/custom-agents-configuration (Copilot 커스텀 에이전트)
+참조: https://docs.github.com/en/copilot/reference/hooks-configuration (Copilot hooks)
+참조: https://docs.github.com/en/copilot/concepts/agents/about-copilot-cli (Copilot CLI 의 권한과 샌드박스)
+참조: https://docs.github.com/en/copilot/concepts/agents/cloud-agent/risks-and-mitigations (Copilot 클라우드 에이전트의 제한. 같은 사이트의 code-review, content-exclusion 쪽도 확인)
+참조: https://cursor.com (첫 화면의 「Cursor is now Grok Build」 표기)
+참조: https://docs.grok.com/build/agents-window/rules (Cursor 규칙. cursor.com/docs 가 이 사이트로 넘어간다. 같은 /build/agents-window/ 아래의 skills, subagents, hooks, reference/permissions, agent/security/run-modes, reference/ignore-file, bugbot, cloud-agent 쪽도 확인)
+참조: https://learn.chatgpt.com/docs/agent-configuration/agents-md (Codex 규칙 파일. developers.openai.com/codex 가 이 사이트로 넘어간다. 같은 /docs/ 아래의 build-skills, custom-prompts, agent-configuration/subagents, hooks, agent-approvals-security, agent-configuration/rules, permissions, github-action, third-party/github 쪽도 확인)
+
+1. 요약
+  네 도구는 같은 하네스 요소를 갖고 있다. 이름과 놓는 자리가 다르다.
+  2026-12 에 공식 문서에서 확인한 것만 적었다. 도구는 빨리 바뀐다. 쓰기 전에 참조 문서를 다시 연다.
+  # 같은 반찬을 식당마다 다른 그릇에 담아 내는 것이다. 그릇 이름보다 어떤 반찬이 있어야 하는지를 기억한다.
+
+
+
+1. 비교 대상 (2026-12 기준)
+  Claude Code    : 터미널과 IDE, 클라우드에서 도는 코딩 에이전트. 설정은 .claude/ 와 ~/.claude/ 에 둔다.
+  GitHub Copilot : IDE 채팅, CLI, GitHub 위에서 도는 클라우드 에이전트(문서 표기는 Copilot cloud agent), 코드 리뷰. 설정은 .github/ 에 둔다.
+  Cursor         : 공식 사이트에 「Cursor is now Grok Build」 라고 적혀 있고, 문서는 docs.grok.com/build 로 넘어간다.
+                   설정 폴더는 그대로 .cursor/ 다. 터미널용 화면(Terminal UI)은 따로 .grok/ 을 쓴다. 이 노트는 .cursor/ 쪽을 적는다.
+  OpenAI Codex   : CLI, IDE 확장, 앱, 클라우드. 설정은 ~/.codex/ 와 .codex/, 스킬은 .agents/ 에 둔다.
+  # 전학 간 친구의 이름표가 바뀐 것과 같다. 이름표가 바뀌어도 사물함 자리는 그대로일 수 있다. 가서 확인한다.
+
+
+
+1. 왜 비교하는가
+  한 팀 안에서도 사람마다 쓰는 도구가 다르다.
+  도구의 이름, 문서 주소, 파일 위치가 한 해 안에도 바뀐다. 위의 Cursor 와 Codex 문서 주소가 그 예다.
+  하네스를 한 도구의 설정 파일에만 넣어 두면 도구를 바꿀 때 전부 다시 만든다.
+  # 충전기가 기기마다 다르면 여행 갈 때마다 전부 챙겨야 한다. 어느 것이 공통 규격인지 알아 둔다.
+
+
+
+1. ★★ 규칙 파일
+  Claude Code
+    파일      : CLAUDE.md (저장소 루트 또는 .claude/ 안). 개인용 ~/.claude/CLAUDE.md, 커밋하지 않는 CLAUDE.local.md.
+    불러오기  : 시작할 때 작업 폴더와 그 위 폴더들의 파일을 이어 붙여 읽는다. 하위 폴더의 것은 그 폴더의 파일을 읽을 때 읽는다.
+    경로별    : .claude/rules/*.md. 머리말의 paths 에 맞는 파일을 다룰 때만 읽힌다.
+    AGENTS.md : CLAUDE.md 가 없으면 대신 읽는다(v2.1.277 이상). 있으면 CLAUDE.md 안에 @AGENTS.md 한 줄로 가져온다.
+  Copilot
+    파일      : .github/copilot-instructions.md. 요청에 자동으로 붙는다.
+    경로별    : .github/instructions/<이름>.instructions.md. 머리말의 applyTo 에 맞는 파일에 적용된다.
+    AGENTS.md : 저장소 어디에나 둘 수 있고 가까운 것이 우선한다. 루트의 CLAUDE.md, GEMINI.md 도 읽는다.
+    주의      : 화면(IDE 채팅, 클라우드 에이전트, 코드 리뷰, CLI)마다 읽는 종류가 다르다. 지원 표를 확인한다.
+  Cursor
+    파일      : .cursor/rules/*.mdc. 머리말의 alwaysApply, globs, description 으로 붙는 방식이 정해진다.
+    방식      : 항상 / 파일 패턴이 맞을 때 / 설명을 보고 모델이 판단 / 채팅에서 @ 로 직접.
+    AGENTS.md : 루트와 하위 폴더의 것을 읽는다. 규칙 하나는 500줄 아래를 권한다.
+  Codex
+    파일      : AGENTS.md. 전역은 ~/.codex/AGENTS.md, 프로젝트는 루트부터 현재 폴더까지 폴더마다 하나.
+    불러오기  : 시작할 때 한 번, 루트에서 아래로 이어 붙인다. 같은 폴더에 AGENTS.override.md 가 있으면 그것을 읽는다.
+    한도      : 합쳐서 32KiB 까지(project_doc_max_bytes 의 기본값).
+  공통 : 네 도구 모두 AGENTS.md 를 읽는다. 지도는 AGENTS.md 에 두고 도구 전용 파일은 얇게 둔다.
+  # 학교마다 가정통신문 양식이 달라도 "준비물" 칸은 다 있다. 중요한 것은 공통 칸에 적는다.
+
+
+
+1. ★ 재사용 절차 (커맨드, 스킬, 프롬프트 파일)
+  Claude Code : 스킬 .claude/skills/<이름>/SKILL.md. /<이름> 으로 부르거나 설명을 보고 모델이 고른다. 본문은 쓰일 때만 읽힌다.
+                예전 커맨드 .claude/commands/*.md 는 스킬로 합쳐졌고 계속 동작한다.
+  Copilot     : 스킬 .github/skills/<이름>/SKILL.md (.claude/skills, .agents/skills 도 읽는다). 프롬프트와 설명을 보고 고른다.
+                프롬프트 파일 .github/prompts/*.prompt.md 는 VS Code 채팅에서 /<이름> 으로 부른다.
+                VS Code 문서는 프롬프트 파일을 스킬로 옮기라고 안내한다(프롬프트 파일이 도는 Local 하네스는 2027-02 제거 예정).
+  Cursor      : 스킬 .cursor/skills/ 또는 .agents/skills/ (.claude/skills, .codex/skills 도 읽는다). / 로 부르거나 모델이 고른다.
+                문서는 예전 슬래시 커맨드를 스킬로 옮기는 기능을 안내한다. .cursor/commands 가 계속 동작하는지는 공식 문서에서 확인하지 못했다.
+  Codex       : 스킬 .agents/skills/ (개인용 ~/.agents/skills). /skills 나 $ 로 부르거나 모델이 고른다.
+                커스텀 프롬프트 ~/.codex/prompts/*.md 는 폐기 예정이다. 저장소로 공유되지 않는다.
+  공통 : 네 도구 모두 「폴더 + SKILL.md + 스크립트」 모양이다. .agents/skills 는 Copilot, Cursor, Codex 가 같이 읽는다.
+  # 요리법 카드다. 평소에는 상자에 꽂아 두고 그 요리를 할 때만 꺼내 읽는다.
+
+
+
+1. 서브에이전트 / 커스텀 에이전트
+  Claude Code : .claude/agents/<이름>.md. 머리말의 tools 가 허용 목록, disallowedTools 가 제외 목록이다. tools 를 빼면 전부 물려받는다.
+                자기 컨텍스트에서 돌고 요약만 돌려준다.
+  Copilot     : .github/agents/<이름>.agent.md. 머리말의 tools 로 도구를 줄인다. 빼면 전부, 빈 목록이면 없음이다.
+                주 에이전트가 커스텀 에이전트에게 일을 넘길 수 있다.
+  Cursor      : .cursor/agents/<이름>.md (.claude/agents 도 읽는다). 도구 허용 목록 항목이 없다. readonly: true 로 쓰기를 막는 것만 있다.
+  Codex       : .codex/agents/ 아래의 TOML 파일. name, description, developer_instructions 가 필수다.
+                샌드박스와 승인 설정은 부모의 것을 물려받고 에이전트 파일로 바꾸지 못한다.
+                도구 허용 목록은 공식 문서에서 확인하지 못했다. 기능 키를 false 로 꺼서 줄이는 방법은 적혀 있다.
+  # 모둠 활동의 역할 카드다. 기록 담당에게는 연필만, 실험 담당에게는 비커만 준다.
+  3번 노트의 ③ 분업을 도구 화이트리스트로 만들 수 있는 도구와 읽기 전용으로만 만들 수 있는 도구가 갈린다.
+
+
+
+1. ★ hooks
+  Claude Code : settings.json 의 hooks (~/.claude/ 와 .claude/). PreToolUse(도구 실행 전), PostToolUse(실행 후), UserPromptSubmit, Stop, SessionStart 등.
+                실행 전 훅이 종료 코드 2 로 끝나면 막힌다. 그 밖의 0 아닌 코드는 막지 않고 진행한다.
+  Copilot     : .github/hooks/*.json. preToolUse, postToolUse, userPromptSubmitted, sessionStart, agentStop 등.
+                preToolUse 가 permissionDecision 을 deny 로 내거나 0 아닌 코드로 끝나면 막힌다. 시간 초과는 통과다.
+                클라우드 에이전트는 일부 시점만 지원한다. VS Code 는 공개 미리보기다.
+  Cursor      : .cursor/hooks.json. preToolUse, beforeShellExecution, beforeReadFile, afterFileEdit, stop 등.
+                permission 을 deny 로 내거나 종료 코드 2 면 막힌다. 훅이 죽거나 시간 초과면 기본은 통과다. failClosed: true 로 바꾼다.
+  Codex       : ~/.codex/hooks.json, .codex/hooks.json(신뢰한 프로젝트만), config.toml 의 [hooks]. PreToolUse, PostToolUse, UserPromptSubmit, Stop 등.
+                PreToolUse 가 deny 를 내거나 종료 코드 2 면 막힌다. 문서는 훅을 「유용한 가드레일이지 완전한 강제 경계가 아니다」라고 적는다.
+  공통 : 네 도구 모두 「도구 실행 전」 시점이 있고 종료 코드 2 는 차단이다.
+  다른 점 : 시점의 이름, 입력의 모양, 훅이 실패했을 때 통과인지 차단인지가 다르다. 훅을 옮길 때 가장 먼저 확인한다.
+  # 건물마다 화재경보기 모양은 달라도 연기가 나면 울린다. 고장 났을 때 문이 열리는지 잠기는지는 건물마다 다르다.
+
+
+
+1. 권한, 샌드박스, 기밀 파일
+  Claude Code : settings.json 의 permissions 에 allow, ask, deny. Read(.env) 같은 파일 규칙과 Bash(명령 *) 규칙을 적는다.
+                Bash 샌드박스는 기본이 꺼짐이고 /sandbox 로 켠다(macOS, Linux, WSL2).
+  Copilot     : CLI 는 --allow-tool, --deny-tool 옵션(deny 가 우선)과 /sandbox enable.
+                클라우드 에이전트는 브랜치 하나에만 푸시하고, 인터넷은 방화벽으로 제한되고, 자기 PR(변경을 합쳐 달라는 요청)을 승인·머지하지 못한다.
+                기밀 파일은 content exclusion 으로 가린다(Business, Enterprise 플랜. 저장소 관리자나 조직 소유자가 설정한다).
+  Cursor      : 실행 모드 Auto-review, Allowlist, Run Everything. 셸 샌드박스(macOS, Linux).
+                .cursor/permissions.json 의 terminalAllowlist, mcpAllowlist 는 허용 목록이다. 명령별 deny 목록은 공식 문서에서 확인하지 못했다.
+                .cursorignore 로 파일을 가린다(.env* 는 기본으로 가려진다). 터미널과 MCP(외부 도구를 연결하는 규격) 도구의 접근은 막지 못한다고 적혀 있다.
+  Codex       : sandbox_mode (read-only, workspace-write, danger-full-access) 와 approval_policy (on-request, never 등) 두 겹. 네트워크는 기본이 꺼짐이다.
+                .rules 파일의 prefix_rule 로 명령을 allow, prompt, forbidden 으로 나눈다(실험 기능).
+                권한 프로필(베타)에서 "**/*.env" = "deny" 로 읽기를 막는다.
+  한계 : Claude Code, Copilot, Cursor 의 문서는 명령의 글자나 경로를 맞춰 보는 규칙을 보안 경계로 삼지 말라고 적는다. Codex 문서는 훅에 대해 같은 말을 적는다.
+  # 자전거 자물쇠는 지나가는 사람을 막는다. 작정한 도둑까지 막으려면 자전거를 건물 안에 들여놓는다.
+
+
+
+1. CI·PR 연동
+  Claude Code : GitHub Action anthropics/claude-code-action@v1. PR·이슈 댓글의 @claude 나 워크플로의 prompt 입력으로 돈다.
+                스크립트에서는 claude -p 로 대화 없이 돌린다. PR 자동 리뷰 기능(Code Review)이 따로 있다.
+  Copilot     : 클라우드 에이전트가 작업마다 PR 을 연다. 그 PR 의 워크플로는 기본값으로 쓰기 권한자가 승인해야 돈다.
+                Copilot 코드 리뷰는 PR 에 지정하거나 자동으로 건다. 기본값으로 필수 승인 수에 들어가지 않는다. CLI 는 copilot -p 로 돌린다.
+  Cursor      : Cloud Agent 가 격리된 VM(가상 머신)에서 작업하고 PR 을 만든다. GitHub PR·이슈의 @cursor 댓글로도 시작한다.
+                Bugbot 이 PR 을 자동 리뷰한다(규칙은 .cursor/BUGBOT.md). 검사 결과의 기본값이 neutral 이라 필수 검사로 걸어도 지적만으로는 머지가 막히지 않는다.
+                CLI 를 GitHub Actions 에서 돌리는 방법은 공식 문서에서 확인하지 못했다.
+  Codex       : GitHub Action openai/codex-action@v1 이 codex exec 를 돌린다. PR 댓글 @codex review 로 리뷰를 부르고 자동 리뷰도 켤 수 있다.
+                리뷰 규칙은 AGENTS.md 의 Code Review Rules 절에 적는다.
+  공통 : AI 리뷰는 의견이다. 머지를 막는 것은 CI 의 게이트 스크립트와 브랜치 보호다.
+  # 친구가 숙제를 봐 주는 것과 선생님의 채점은 다르다. 친구의 "괜찮아 보여"로 점수가 나오지 않는다.
+
+
+
+1. 예시 - 두 번째 도구를 들이는 팀 (가상의 팀)
+  한 도구로 하네스를 만들어 쓰던 팀에 다른 도구를 쓰는 사람이 들어온다.
+  규칙 파일 : 지도와 규칙이 AGENTS.md 에 있다. 새 도구도 그대로 읽는다. 할 일이 없다.
+  절차 : 스킬 문서가 scripts/ 의 스크립트를 부른다. 스킬 폴더만 새 도구가 읽는 위치에 맞춘다. 스크립트는 그대로다.
+  훅 : 검사 우회 플래그를 막는 훅을 새 도구의 형식으로 다시 쓴다. 입력의 모양과 실패했을 때의 기본 동작을 문서에서 확인한다.
+  서브에이전트 : 새 도구에는 도구 허용 목록이 없다. 리뷰 담당은 읽기 전용으로 두고 나머지는 CI 에 맡긴다.
+  CI 와 브랜치 보호 : 손대지 않는다. 처음부터 도구 밖에 있었다.
+  # 전학 온 친구에게 교과서를 새로 사 줄 필요가 없다. 교과서가 학교 공통이면 사물함 자리만 알려 주면 된다.
+
+
+
+1. ★★ 도구가 바뀌어도 남는 것
+  세 측은 그대로다. 입력(규칙 파일, 작업 문서, 완료 조건), 평가(게이트 스크립트), 제약(다섯 층).
+  도구 안에 얇게 두는 것 : 규칙 파일의 이름, 스킬 폴더의 위치, 훅과 권한의 설정 파일. 도구를 바꾸면 다시 쓴다.
+  도구 밖에 두껍게 두는 것
+    지도와 규칙 : AGENTS.md 와 docs/ 의 문서.
+    작업 문서   : docs/work/.
+    절차        : scripts/ 의 셸 스크립트. 스킬 문서는 이 스크립트를 부르기만 한다.
+    게이트      : scripts/gate.sh.
+    최종 게이트 : git 훅, CI, 브랜치 보호.
+  # 이삿짐 상자다. 상자에 담아 둔 것은 집이 바뀌어도 그대로 옮긴다. 벽에 짜 넣은 붙박이장은 두고 간다.
+  최종 게이트를 도구 밖에 두는 이유
+    훅과 권한은 그 도구로 한 일만 본다. 다른 도구, 사람의 터미널, 설정이 없는 PC 는 지나간다.
+    CI 와 브랜치 보호는 누가 무엇으로 만든 변경이든 같은 문을 지나게 한다.
+  도구를 옮기거나 더할 때 확인할 것
+    [ ] 새 세션이 규칙 파일을 읽는가. "검사 명령이 무엇인가"를 물어 확인한다.
+    [ ] 스킬이 scripts/ 의 스크립트를 부르고, 종료 코드가 0 이 아니면 멈추는가.
+    [ ] 실행 전 훅이 있는가. 훅이 실패하면 통과인가 차단인가.
+    [ ] 기밀 파일 읽기가 막히는가. 가짜 값을 넣은 .env 를 읽게 시켜 확인한다.
+    [ ] CI 가 도구와 무관하게 같은 gate.sh 를 돌리고, 브랜치 보호가 걸려 있는가.
+
+
+
+1. 자주 하는 실수
+  도구 전용 규칙 파일에 전부 적는다. 다른 도구를 쓰는 팀원은 아무것도 읽지 못한다.
+  한 도구의 훅을 다른 도구에 그대로 옮긴다. 입력의 모양과 실패했을 때의 기본 동작이 다르다.
+  # 110볼트 기기를 220볼트 콘센트에 그대로 꽂는 일이다. 모양이 맞아 보여도 규격을 확인한다.
+  기억에 있는 설정 이름을 그대로 쓴다. 이 노트의 내용도 다음 버전에서는 틀릴 수 있다. 참조 문서를 연다.
+  AI 리뷰가 통과했으니 머지한다. 리뷰는 게이트가 아니다.
+  훅과 권한을 다 걸었으니 CI 를 줄인다. 반대다. 도구 안의 장치가 뚫릴 때를 위해 CI 가 있다.
+
+
+
+1. 확인 문제
+  # 책을 덮고 답을 써 본다. 막히는 문제가 다시 읽을 절이다.
+  문1. 네 도구가 공통으로 읽는 규칙 파일은.
+    답 : AGENTS.md. Claude Code 는 CLAUDE.md 가 없을 때 읽고, 있으면 CLAUDE.md 안에서 @AGENTS.md 로 가져온다.
+  문2. 서브에이전트에 도구 허용 목록을 걸 수 없는 도구에서 리뷰 담당을 만들려면.
+    답 : 읽기 전용 설정이 있으면 그것으로 쓰기를 막는다(Cursor 의 readonly). 없으면 ④ 차단과 ⑤ 최종에 맡긴다.
+  문3. 훅을 다른 도구로 옮길 때 확인할 것은.
+    답 : 실행 전 시점의 이름, 입력의 모양, 차단하는 방법(종료 코드나 출력), 훅이 실패했을 때 통과인지 차단인지.
+  문4. 최종 게이트를 도구 밖에 두는 이유는.
+    답 : 도구 안의 훅과 권한은 그 도구로 한 일만 본다. CI 와 브랜치 보호는 모든 변경이 지나는 문이다.
+
+
+
+1. 다음에 볼 곳
+  ops → ai → claude → .claude : Claude Code 로 다섯 층을 실제 설정하는 실습.
+  ops → ai → 활용 : PR Agent, Cursor 리뷰 자동화, MCP 서버.
+  ops → tools → git : GitHub Actions 와 브랜치 보호. 도구 밖의 최종 게이트.
+  ops → ai → claude → ai구동개발체계구축 : 2장 테스트전략. 게이트에 넣을 테스트를 정한다.
+  # 지도를 펴고 다음에 갈 곳에 동그라미를 쳐 두는 일이다.

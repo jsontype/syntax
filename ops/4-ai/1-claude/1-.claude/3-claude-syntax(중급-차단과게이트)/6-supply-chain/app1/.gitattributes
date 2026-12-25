@@ -1,0 +1,3 @@
+# 셸 스크립트는 어느 OS 에서 받아도 줄바꿈을 LF 로 둔다. CRLF 가 되면 bash 가 실행하지 못한다.
+*.sh text eol=lf
+.githooks/* text eol=lf

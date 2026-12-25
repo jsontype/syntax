@@ -1,0 +1,122 @@
+[ci - 마지막에 한 번 더 거른다]
+참조: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax (워크플로 문법)
+참조: https://docs.github.com/en/actions/reference/security/secure-use (액션이 가리키는 코드 고정: 잠금 파일, 커밋 SHA)
+참조: https://github.com/gitleaks/gitleaks-action (비밀값 스캔 액션)
+
+1. 이번 단계 요약
+  .github/workflows/ci.yml 을 만든다. → PR 을 올리면 GitHub 의 컴퓨터가 같은 품질 게이트와 비밀값 스캔을 돌린다. → 통과해야 머지할 수 있게 저장소를 설정한다.
+  # 교실 문도 지났고 복도 문지기도 지났다. 마지막으로 교문에서 가방을 한 번 더 본다.
+
+
+
+1. CI 정의
+  CI(지속적 통합)란, 코드가 올라올 때마다 정해진 검사를 자동으로 돌리는 것이다.
+  GitHub Actions 에서는 .github/workflows/ 의 YAML 파일에 무엇을 언제 돌릴지 적는다.
+  # 내 방에서 한 숙제 검사는 내가 건너뛸 수 있다. 학교에서 하는 검사는 내가 건너뛸 수 없다.
+  다섯 층 중 ⑤ 최종의 마지막 겹이다. 내 컴퓨터의 설정, --no-verify, 꺼 둔 훅과 관계없이 돈다.
+
+
+
+1. ★★ CI 에서 지키는 것 세 가지
+  같은 스크립트를 돌린다 : 내 컴퓨터, 커밋 훅, CI 가 quality-gate.sh 하나를 돌린다. CI 용 검사를 따로 만들지 않는다.
+  권한을 줄인다         : permissions: contents: read. 검사하는 워크플로에 쓰기 권한을 주지 않는다.
+  남의 코드를 고정한다  : uses: 로 불러오는 액션은 남이 만든 코드다. 버전을 고정해서 쓴다(아래 주의).
+  # 검사하는 사람에게는 돋보기만 준다. 지우개까지 주면 검사하다가 답을 고칠 수 있다.
+
+
+
+1. app1/.github/workflows/ci.yml 생성
+  # ci.yml — PR 과 main 에 올라온 코드를 GitHub 의 컴퓨터에서 다시 검사한다.
+  name: ci
+
+  on:
+    pull_request:
+      types: [opened, synchronize, reopened, ready_for_review]
+    push:
+      branches: [main]
+
+  # 이 워크플로가 저장소에서 할 수 있는 일은 읽기뿐이다.
+  permissions:
+    contents: read
+
+  # 같은 브랜치에 새 커밋이 올라오면 앞서 돌던 검사를 취소한다.
+  concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+  jobs:
+    quality-gate:
+      # 작성 중(Draft)인 PR 은 건너뛴다. main 에 push 된 경우는 항상 돈다.
+      if: github.event_name == 'push' || github.event.pull_request.draft == false
+      runs-on: ubuntu-latest
+      steps:
+        - uses: actions/checkout@v7
+        - uses: actions/setup-node@v7
+          with:
+            node-version: 24
+        # 내 컴퓨터와 커밋 훅에서 돌리는 것과 같은 스크립트다.
+        - name: 품질 게이트
+          run: bash .claude/skills/pr/sh/quality-gate.sh
+
+    secret-scan:
+      if: github.event_name == 'push' || github.event.pull_request.draft == false
+      runs-on: ubuntu-latest
+      steps:
+        - uses: actions/checkout@v7
+          with:
+            fetch-depth: 0
+        # 커밋 기록 전체에서 비밀값(키, 토큰)처럼 보이는 글자를 찾는다.
+        - uses: gitleaks/gitleaks-action@v3
+          env:
+            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+
+
+1. 확인하는 법
+  이 단계는 GitHub 에 올려야 볼 수 있다. 내 컴퓨터에서는 돌지 않는다.
+  $ git add -- .github/workflows/ci.yml
+  $ git commit -m "chore: CI 를 더한다"
+  $ git push origin <작업 브랜치>
+  GitHub 에서 PR 을 연다.
+  확인할 것 : PR 화면 아래 Checks 에 quality-gate 와 secret-scan 이 보이고, 둘 다 초록색이 된다.
+  이어서 src/add.js 의 a + b 를 a - b 로 바꿔 push 한다.
+  확인할 것 : quality-gate 가 빨간색이 되고, 로그에 내 컴퓨터에서 보던 [gate] 3/3 테스트 실패가 그대로 나온다.
+  # 집에서 틀린 문제는 학교에서도 틀린다. 같은 채점표로 보기 때문이다.
+
+
+
+1. ★★ 파일 읽는 법
+  on.pull_request.types   : PR 이 열릴 때, 커밋이 더해질 때, 다시 열릴 때, 작성 중(Draft)에서 리뷰 가능으로 바뀔 때 돈다.
+                            ready_for_review 를 빼면 Draft 를 푼 순간에는 검사가 돌지 않는다.
+  on.push.branches        : main 에 올라온 것도 다시 검사한다.
+  permissions             : 이 워크플로가 받는 권한. 적지 않은 권한은 없는 것으로 된다.
+  concurrency             : 같은 브랜치의 검사가 겹치면 앞의 것을 취소한다. 새 커밋의 결과만 필요하기 때문이다.
+  jobs.<이름>.if          : 조건이 거짓이면 그 작업을 건너뛴다. Draft PR 에서는 돌리지 않는다.
+  uses: actions/checkout  : 저장소의 코드를 받아 온다. fetch-depth: 0 은 기록 전체를 받는다는 뜻이다.
+  run:                    : 셸 명령을 실행한다. 0 이 아닌 값으로 끝나면 그 작업은 실패다.
+  # on 은 "언제", jobs 는 "무엇을", permissions 는 "어디까지"다.
+
+
+
+1. ★★ 통과해야 머지되게 하기
+  ci.yml 만으로는 검사가 실패해도 머지 버튼이 눌린다. 저장소 설정에서 막아야 한다.
+  GitHub 저장소 → Settings → Branches(또는 Rules) → main 에 보호 규칙을 건다.
+    PR 없이 main 에 직접 push 하지 못하게 한다.
+    quality-gate 와 secret-scan 을 필수 검사(required status checks)로 지정한다.
+  # 가방 검사를 해도 "걸려도 그냥 들어가세요"면 소용이 없다. 걸리면 못 들어가게 정해야 한다.
+  여기까지 해야 다섯 층이 닫힌다. 안내를 잊어도, 훅을 꺼도, --no-verify 를 써도 main 에는 들어가지 못한다.
+
+
+
+1. 주의
+  건너뛴 작업은 성공으로 표시된다. Draft PR 에서 if 로 건너뛴 quality-gate 는 필수 검사를 통과한 것으로 보인다.
+    Draft 를 풀면 ready_for_review 로 다시 돌기 때문에 여기서는 문제가 되지 않는다. types 에서 그 한 단어를 빼면 구멍이 된다.
+  @v7 같은 태그는 나중에 다른 코드를 가리키게 바뀔 수 있다. 그래서 액션이 가리키는 코드를 고정해 둔다.
+    GitHub 문서가 가장 먼저 권하는 방법은 워크플로 의존성 잠금 파일(lockfile)이다. 방법은 참조의 secure-use 문서와, ai구동개발체계구축 → 테스트전략의 CI 노트에 있다.
+    잠금 파일을 쓸 수 없는 저장소는 커밋 SHA 로 고정한다. uses: actions/checkout@<40자 커밋 SHA> # v7.0.1 처럼 적는다.
+    SHA 를 손으로 관리하기는 어렵다. 다음 단계의 Renovate 가 SHA 고정과 갱신을 대신 해 준다.
+  gitleaks-action 은 조직(Organization) 저장소에서는 라이선스 키(GITLEAKS_LICENSE)가 필요하다. 개인 계정 저장소에서는 필요 없다.
+  공개 저장소는 GitHub 의 비밀값 push 보호가 기본으로 켜져 있다. 그래도 CI 의 스캔을 같이 둔다. 겹쳐서 손해 볼 것이 없다.
+  CI 로그에 비밀값이 찍히지 않게 한다. 스크립트에서 환경변수를 통째로 출력하지 않는다.
+  전체 테스트가 오래 걸리면 PR 에서는 바뀐 파일과 관계있는 테스트만, main 에서는 전체를 돌리는 식으로 나눈다.
+  # 태그는 이름표고 SHA 는 지문이다. 이름표는 바꿔 달 수 있지만 지문은 못 바꾼다.
