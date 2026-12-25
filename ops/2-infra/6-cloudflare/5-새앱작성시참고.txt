@@ -1,0 +1,25 @@
+[새로운 앱을 만들 때마다 진행 해야할 일 절차서]
+
+1. Cloudflare Pages 생성
+  https://dash.cloudflare.com
+  → Compute → Workers&Pages 에서 깃 레포지토리 임포트로 프로젝트 생성
+    - Project name: broodev-xxxx
+    - Root directory (advanced): apps/xxxx → Continue to project
+  → Custom domains 탭에서 도메인 설정
+    - Domain: xxxx.broodev.com → Activate Domain
+  → Settings 탭에서 빌드 워치 패스 설정: 
+    - Build watch paths: apps/xxxx/* → Enter 키 → Save
+
+1. Google Search Console 등록
+  https://search.google.com/search-console/welcome
+  → 사이트맵 추가 → 사이트맵 주소 입력 → 제출
+
+1. stripe 프로덕트 등록 및 env 설정
+  프로덕트, 결제 페이지 링크 작성후 env에 등록하여 진행
+  웹훅 설정 후 env 추가
+  필요시 권한 시크릿 키 env 추가
+  
+1. SEO 대응
+  사이트맵 등등 콘솔처리
+
+1. 새로만든 앱들 테스트용 라이센스 키 발급받아서 env 추가

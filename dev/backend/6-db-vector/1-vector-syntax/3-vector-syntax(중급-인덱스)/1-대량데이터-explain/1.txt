@@ -1,0 +1,99 @@
+[대량 데이터와 EXPLAIN - 인덱스 없는 검색 보기]
+
+1. 인덱스가 왜 필요한지 확인하는 법 요약
+  데이터를 많이 넣는다. → EXPLAIN으로 실행 계획을 본다. → 전부 읽고 있는 것을 확인한다.
+
+
+
+1. 정확 검색(exact search)
+  인덱스가 없으면 DB는 모든 row와 거리를 계산한 뒤 정렬한다.
+  결과는 항상 정확하다. 대신 row 수에 비례해서 느려진다.
+  초급의 문서 8건에서는 문제가 없다. 수십만 건이 되면 문제가 된다.
+
+
+
+1. 다음 코드를 삭제 (초급에서 쓰던 파일 전부)
+  app1/schema.sql, app1/docs.txt, app1/index.py, app1/app.py, app1/requirements.txt
+
+
+
+1. app1/seed.sql 생성 : 랜덤 벡터 1만 건을 만든다.
+  -- 다시 실행해도 되도록 먼저 지운다.
+  DROP TABLE IF EXISTS big_items;
+
+  -- 1. 32차원 벡터 컬럼을 가진 테이블을 만든다.
+  CREATE TABLE big_items (
+    id bigserial PRIMARY KEY,
+    category text NOT NULL,
+    embedding vector(32)
+  );
+
+  -- 2. 랜덤 벡터 1만 건을 넣는다. (인덱스의 효과는 데이터가 많아야 보인다)
+  --    setseed : 다시 실행해도 같은 랜덤 값이 나오게 한다.
+  --    category : 100건 중 1건만 'rare', 나머지는 'common' (뒤의 필터 단계에서 쓴다)
+  SELECT setseed(0.42);
+
+  INSERT INTO big_items (category, embedding)
+  SELECT
+    CASE WHEN i % 100 = 0 THEN 'rare' ELSE 'common' END,
+    (SELECT array_agg(random()) FROM generate_series(1, 32) WHERE i = i)::vector(32)
+  FROM generate_series(1, 10000) AS i;
+
+  -- 3. 통계를 갱신한다. planner가 row 수를 알아야 실행 계획을 제대로 세운다.
+  ANALYZE big_items;
+
+
+
+1. app1/explain.sql 생성
+  -- 4. 데이터를 확인한다.
+  SELECT count(*) AS total, count(*) FILTER (WHERE category = 'rare') AS rare FROM big_items;
+
+  -- 5. 실행 계획을 본다. id 1번의 벡터와 가까운 5개를 찾는다.
+  EXPLAIN ANALYZE
+  SELECT id FROM big_items
+  ORDER BY embedding <-> (SELECT embedding FROM big_items WHERE id = 1)
+  LIMIT 5;
+
+  -- 6. 정답(정확 검색 결과)을 적어 둔다. 뒤에서 인덱스 검색 결과와 비교한다.
+  SELECT array_agg(id) AS exact FROM (
+    SELECT id FROM big_items
+    ORDER BY embedding <-> (SELECT embedding FROM big_items WHERE id = 1)
+    LIMIT 10
+  ) AS t;
+
+
+
+1. 테스트
+  $ cd app1
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f seed.sql
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f explain.sql
+  결과 (실행 계획은 핵심 줄만 옮겼다)
+    total | rare
+    10000 | 100
+
+    Limit
+      ->  Sort
+            Sort Key: ((embedding <-> ...))
+            Sort Method: top-N heapsort
+            ->  Seq Scan on big_items  (actual ... rows=10000 ...)
+    Execution Time: 3.470 ms
+
+    exact
+    {1,2718,1182,4740,6841,177,325,6044,8864,2416}
+
+
+
+1. ★★ 실행 계획 읽는 법 (아래에서 위로 읽는다)
+  Seq Scan on big_items ... rows=10000 : 1만 건을 전부 읽었다.
+  Sort ... top-N heapsort : 읽으면서 가장 가까운 5개만 남겼다.
+  5건을 찾으려고 1만 건의 거리를 전부 계산한 것이다. 데이터가 10배가 되면 일도 10배가 된다.
+  상세: 같은 backend의 postgresql 쿼리튜닝-explain 노트 참조
+
+
+
+1. 보충
+  쿼리 안의 (SELECT embedding FROM big_items WHERE id = 1) 은 "1번 row의 벡터"를 질문 벡터로 쓴다는 뜻이다.
+    32개의 숫자를 손으로 적는 대신 쓰는 방법이다. "이 상품과 비슷한 상품" 검색이 이 모양이다.
+  결과 1위는 항상 자기 자신(id 1)이다. 거리가 0이기 때문이다.
+  시간(ms)과 랜덤 데이터의 id 번호는 환경에 따라 달라진다. 실행 계획의 모양을 본다.
+  EXPLAIN 출력은 PostgreSQL 버전에 따라 줄이 조금 더 붙는다.

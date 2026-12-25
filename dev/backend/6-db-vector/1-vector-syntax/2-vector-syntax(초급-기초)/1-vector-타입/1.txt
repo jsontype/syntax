@@ -1,0 +1,86 @@
+[vector 타입]
+
+1. 벡터DB 쓰는 법 요약
+  테이블 만든다. → 벡터 넣는다. → 벡터 읽는다.
+
+
+
+1. vector 타입 정의
+  벡터란, 숫자를 순서대로 늘어놓은 배열이다. 예 : [0.9, 0.1, 0.0]
+  차원이란, 그 배열의 길이다. 위 벡터는 3차원이다.
+  pgvector는 PostgreSQL에 vector(차원 수) 라는 컬럼 타입을 추가한다.
+
+
+
+1. ★★ vector 타입 특징
+  컬럼을 만들 때 차원 수를 정한다 : vector(3)
+  값은 '[0.9, 0.1, 0.0]' 처럼 대괄호로 묶은 문자열로 넣는다.
+  차원 수가 다른 값은 들어가지 않는다. (에러)
+  나머지는 보통 컬럼과 같다. SELECT, WHERE, JOIN을 그대로 쓴다.
+
+
+
+1. 이번 단계의 약속 : 3차원 장난감 벡터
+  embedding의 세 칸을 [과일다움, 동물다움, 탈것다움] 이라고 정한다.
+    사과는 [0.9, 0.1, 0.0]
+    말은 동물이면서 탈것이라 [0.0, 0.6, 0.5]
+  실제로는 사람이 숫자를 정하지 않는다. 임베딩 모델이 384차원 같은 긴 벡터를 만들어 준다. (5단계에서 한다)
+  여기서는 "뜻이 비슷하면 숫자도 비슷하다"는 감각만 잡는다.
+
+
+
+1. app1/schema.sql 생성
+  -- 다시 실행해도 되도록 먼저 지운다.
+  DROP TABLE IF EXISTS items;
+
+  -- 1. 테이블 만든다. vector(차원 수) 컬럼을 둔다.
+  --    embedding의 세 칸은 [과일다움, 동물다움, 탈것다움] 이라고 약속한다.
+  CREATE TABLE items (
+    id bigserial PRIMARY KEY,
+    name text NOT NULL,
+    embedding vector(3)
+  );
+
+  -- 2. 벡터 넣는다. '[a,b,c]' 모양의 문자열로 넣는다.
+  INSERT INTO items (name, embedding) VALUES
+    ('사과',   '[0.9, 0.1, 0.0]'),
+    ('바나나', '[0.8, 0.2, 0.1]'),
+    ('강아지', '[0.1, 0.9, 0.1]'),
+    ('고양이', '[0.2, 0.8, 0.0]'),
+    ('자동차', '[0.0, 0.1, 0.9]'),
+    ('자전거', '[0.1, 0.2, 0.8]'),
+    ('말',     '[0.0, 0.6, 0.5]');
+
+
+
+1. app1/query.sql 생성
+  -- 3. 벡터 읽는다. 보통 컬럼처럼 나온다.
+  SELECT id, name, embedding FROM items ORDER BY id;
+
+  -- 4. 차원 수를 확인한다.
+  SELECT name, vector_dims(embedding) AS dims FROM items ORDER BY id LIMIT 2;
+
+  -- 5. 차원이 다른 벡터를 넣어 본다. 3차원 컬럼에 2차원을 넣으면 에러가 난다.
+  INSERT INTO items (name, embedding) VALUES ('오류', '[0.5, 0.5]');
+
+
+
+1. 테스트
+  $ cd app1
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f schema.sql
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f query.sql
+  결과
+    id | name   | embedding
+    1  | 사과   | [0.9,0.1,0]
+    2  | 바나나 | [0.8,0.2,0.1]
+    3  | 강아지 | [0.1,0.9,0.1]
+    4  | 고양이 | [0.2,0.8,0]
+    5  | 자동차 | [0,0.1,0.9]
+    6  | 자전거 | [0.1,0.2,0.8]
+    7  | 말     | [0,0.6,0.5]
+
+    name   | dims
+    사과   | 3
+    바나나 | 3
+
+    ERROR:  expected 3 dimensions, not 2

@@ -1,0 +1,218 @@
+[RAG 그래프 - 검색 노드와 생성 노드]
+
+1. RAG 그래프 만드는 법 요약
+  검색 노드가 문서를 찾아서 State에 적는다. → 생성 노드가 그 문서를 붙여서 LLM에 보낸다.
+
+
+
+1. 이번 단계의 목표
+  초급에서 흉내만 냈던 노드의 속을 진짜로 바꾼다.
+    retrieve : 글자 검색 → 임베딩 검색 (fastembed)
+    generate : 찾은 문서를 그대로 돌려주기 → 문서를 근거로 LLM이 답을 쓰기 (Claude)
+  그래프의 모양은 초급 1단계와 같은 일직선이다. 노드의 속만 바뀐다.
+  임베딩, 청크, 프롬프트 조립은 RAG 노트에서 한 그대로다.
+    상세: 같은 backend의 ai-rag 노트 참조
+
+
+
+1. ★★ 그래프로 옮길 때 달라지는 점
+  함수끼리 값을 직접 넘기지 않는다. retrieve가 찾은 문서를 State의 docs에 적고, generate가 State에서 읽는다.
+  노드 하나는 한 가지 일만 한다. 검색과 생성을 한 노드에 넣지 않는다.
+    나눠 두면 stream으로 "어떤 문서를 찾았는가"를 중간에 볼 수 있고, 다음 단계에서 그 사이에 분기를 넣을 수 있다.
+  이번 그래프는 messages를 쓰지 않는다. 질문 하나에 답 하나로 끝나서 쌓아 둘 대화가 없다.
+
+
+
+1. 설치
+  app1/requirements.txt 수정 : fastembed, numpy 추가
+    langgraph
+    anthropic
+    fastembed
+    numpy
+  $ cd app1
+  $ pip install -r requirements.txt
+  - fastembed : 임베딩 모델을 내 PC에서 돌리는 라이브러리. 처음 실행할 때 모델 약 220MB를 내려받는다.
+  - 임베딩은 내 PC에서 돈다. API 키와 요금은 Claude를 부르는 generate 노드에만 든다.
+
+
+
+1. 다음 코드를 삭제
+  app1/chat.py
+
+
+
+1. app1/doc.txt 생성 : 검색할 문서. 문단 사이에 빈 줄이 있다. (RAG 노트와 같은 문서다)
+  환불은 구매 후 7일 이내에만 가능하다. 개봉한 상품은 환불할 수 없다.
+
+  배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+
+  회원 등급은 실버, 골드, 플래티넘 세 가지다. 골드부터 배송비가 무료다.
+
+
+
+1. app1/search.py 생성 : 검색만 따로 돌려 본다. 키가 필요 없다.
+  import sys
+
+  import numpy as np
+  from fastembed import TextEmbedding
+
+  # 1. 청크 : 문서를 문단 단위로 자른다.
+  with open("doc.txt", encoding="utf-8") as f:
+      chunks = [c.strip() for c in f.read().split("\n\n") if c.strip()]
+
+  # 2. 임베딩 + 저장 : 청크를 벡터로 바꾼다. numpy 배열이 벡터DB 역할을 한다.
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+  vectors = np.array(list(model.embed(chunks)))
+
+
+  # 3. 검색 : 질문도 같은 모델로 임베딩해서, 코사인 유사도가 높은 순으로 k개를 고른다.
+  def search(question, k=2):
+      q = next(iter(model.embed([question])))
+      scores = vectors @ q / (np.linalg.norm(vectors, axis=1) * np.linalg.norm(q))
+      top = np.argsort(scores)[::-1][:k]
+      return [(float(scores[i]), chunks[i]) for i in top]
+
+
+  # 4. 질문을 받아 검색 결과를 출력한다.
+  question = sys.argv[1] if len(sys.argv) > 1 else "물건 받고 나서 돈 돌려받을 수 있나요?"
+  print("질문:", question)
+  for score, chunk in search(question):
+      print(round(score, 3), chunk)
+
+
+
+1. app1/graph.py 생성
+  import os
+  import sys
+  from typing import TypedDict
+
+  import anthropic
+  import numpy as np
+  from fastembed import TextEmbedding
+  from langgraph.graph import StateGraph, START, END
+
+  # 생성 모델. 싸고 빠른 쪽이 필요하면 claude-haiku-5-5 로 바꾼다.
+  MODEL = "claude-opus-5-5"
+
+  # 모델에 줄 지시문. 답하는 규칙을 적는다.
+  SYSTEM = "[자료]에 있는 내용만으로 답한다. 자료에 없으면 '자료에 없음'이라고 답한다."
+
+  # 1. API 키를 확인한다. 없으면 넣는 방법을 알려 주고 끝낸다.
+  if not os.environ.get("ANTHROPIC_API_KEY"):
+      sys.exit(
+          "ANTHROPIC_API_KEY 가 없다. 환경변수에 키를 넣고 다시 실행한다.\n"
+          '  mac / linux        : export ANTHROPIC_API_KEY="발급받은 키"\n'
+          '  Windows PowerShell : $env:ANTHROPIC_API_KEY="발급받은 키"'
+      )
+
+  client = anthropic.Anthropic()  # 환경변수 ANTHROPIC_API_KEY 를 읽는다. 코드에 키를 적지 않는다.
+
+  # 2. 검색 준비 : search.py와 같다. 문서를 청크로 자르고 임베딩해 둔다.
+  with open("doc.txt", encoding="utf-8") as f:
+      chunks = [c.strip() for c in f.read().split("\n\n") if c.strip()]
+
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+  vectors = np.array(list(model.embed(chunks)))
+
+
+  def search(question, k=2):
+      q = next(iter(model.embed([question])))
+      scores = vectors @ q / (np.linalg.norm(vectors, axis=1) * np.linalg.norm(q))
+      top = np.argsort(scores)[::-1][:k]
+      return [(float(scores[i]), chunks[i]) for i in top]
+
+
+  class State(TypedDict):
+      question: str
+      docs: list[str]
+      answer: str
+
+
+  # 3. 검색 노드 : 초급에서 글자 검색으로 흉내 냈던 자리에 진짜 임베딩 검색이 들어간다.
+  def retrieve(state: State):
+      return {"docs": [chunk for score, chunk in search(state["question"])]}
+
+
+  # 4. 생성 노드 : 찾은 문서를 [자료]로 붙여서 Claude에 보내고 답을 받는다.
+  def generate(state: State):
+      context = "\n---\n".join(state["docs"])
+      response = client.messages.create(
+          model=MODEL,
+          max_tokens=16000,
+          system=SYSTEM,
+          messages=[{"role": "user", "content": f"[자료]\n{context}\n\n[질문]\n{state['question']}"}],
+      )
+      if response.stop_reason == "refusal":
+          return {"answer": "모델이 답변을 거절했다."}
+      return {"answer": "".join(block.text for block in response.content if block.type == "text")}
+
+
+  # 5. 그래프의 모양은 초급 1단계와 같은 일직선이다. START → retrieve → generate → END
+  builder = StateGraph(State)
+  builder.add_node("retrieve", retrieve)
+  builder.add_node("generate", generate)
+  builder.add_edge(START, "retrieve")
+  builder.add_edge("retrieve", "generate")
+  builder.add_edge("generate", END)
+  graph = builder.compile()
+
+  # 6. 질문을 받아 실행한다. 노드가 끝날 때마다 그 노드가 State에 쓴 값을 출력한다.
+  question = sys.argv[1] if len(sys.argv) > 1 else "물건 받고 나서 돈 돌려받을 수 있나요?"
+  print("질문:", question)
+  for chunk in graph.stream({"question": question}, stream_mode="updates"):
+      for name, update in chunk.items():
+          print(name, ":", update)
+
+
+
+1. 테스트 1 : 검색만 (키 없이 실행된다)
+  $ cd app1
+  $ python search.py
+  $ python search.py "오늘 날씨 어때?"
+  결과
+    질문: 물건 받고 나서 돈 돌려받을 수 있나요?
+    0.446 환불은 구매 후 7일 이내에만 가능하다. 개봉한 상품은 환불할 수 없다.
+    0.31 배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+
+    질문: 오늘 날씨 어때?
+    0.005 배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+    -0.053 회원 등급은 실버, 골드, 플래티넘 세 가지다. 골드부터 배송비가 무료다.
+
+  - 맨 앞의 숫자가 코사인 유사도다. 1에 가까울수록 뜻이 가깝다.
+  - 첫 질문에는 "환불"이라는 글자가 없는데 환불 문단이 1위다. 초급의 글자 검색으로는 못 찾던 질문이다.
+  - 관계없는 질문에도 2개가 나온다. 대신 유사도가 0에 가깝다. 이 숫자를 다음 단계의 분기에서 쓴다.
+
+
+
+1. 테스트 2 : 그래프 (키가 필요하다)
+  $ python graph.py
+  결과 예 (모델의 답은 실행할 때마다 문장이 달라진다. 아래는 직접 실행한 값이 아니라 형태를 보이기 위한 예다)
+    질문: 물건 받고 나서 돈 돌려받을 수 있나요?
+    retrieve : {'docs': ['환불은 구매 후 7일 이내에만 가능하다. 개봉한 상품은 환불할 수 없다.', '배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.']}
+    generate : {'answer': '네, 구매 후 7일 이내라면 환불받을 수 있습니다. 다만 개봉한 상품은 환불할 수 없습니다.'}
+
+  - retrieve 줄의 문서 두 개는 테스트 1의 검색 결과와 같다. 이 줄은 실행할 때마다 같다.
+  - generate 줄의 answer는 모델이 쓴다. 실행할 때마다 문장이 달라진다.
+  - 키를 넣지 않고 실행하면 넣는 방법을 알려 주고 끝난다.
+
+
+
+1. 결과 읽는 법
+  한 줄이 노드 하나다. stream(updates)이라서 노드가 State에 쓴 값이 그대로 보인다.
+  retrieve가 docs를 쓰고, generate가 그 docs를 읽어서 answer를 썼다. 초급 1단계의 classify → reply 와 같은 모양이다.
+  답이 이상할 때는 retrieve 줄부터 본다. 문서를 잘못 찾았으면 검색을 고치고, 문서는 맞는데 답이 틀리면 지시문을 고친다.
+    이것을 가르기 위해 노드를 나눠 둔 것이다.
+
+
+
+1. 주의 : 이 그래프에는 LangGraph가 필요 없다.
+  일직선이기 때문이다. 함수 두 개를 차례로 부르면 끝난다. (RAG 노트의 rag.py)
+  그래프로 만든 이유는 다음 단계에서 "검색 결과가 나쁘면 다시"라는 루프를 넣기 위해서다.
+  분기도 반복도 멈춤도 없는 흐름에는 프레임워크를 얹지 않는다. 디버깅할 층만 하나 늘어난다.
+
+
+
+1. 주의 : 임베딩 모델을 불러오는 시간
+  graph.py를 실행할 때마다 문서를 다시 임베딩한다. 문서가 3문단이라 금방 끝나지만, 많아지면 느리다.
+  실제로는 미리 임베딩해서 벡터DB에 넣어 두고, retrieve 노드에서는 질문만 임베딩해서 DB에 묻는다.
+    상세: 같은 backend의 db-vector 노트 참조

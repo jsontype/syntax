@@ -1,0 +1,89 @@
+[GCP: Google Cloud 기초 (AWS와 대응시켜서 보기)]
+참조 URL: https://docs.cloud.google.com/docs
+
+1. AWS와 다른 점부터
+  Project : 모든 리소스가 프로젝트 안에 들어간다. 과금·권한·API 활성화의 단위. ★★
+    AWS는 계정(Account)으로 나누지만, GCP는 한 계정 안에 프로젝트를 여러 개 만든다.
+  API 활성화 : 서비스를 쓰기 전에 프로젝트에서 그 서비스의 API를 켜야 한다. 안 켜면 호출이 거부된다. ★
+  Region : 도쿄 asia-northeast1, 오사카 asia-northeast2, 서울 asia-northeast3.
+  용어 상세: knowledge → 교육의 IT용어 cloud(gcp) 노트 참조
+
+1. Core Terms (AWS 대응)
+  Compute Engine : VM. (= EC2)
+  Cloud Run : 컨테이너를 서버리스로 실행. 요청이 없으면 0대까지 줄어든다. (≒ ECS Fargate) ★
+  Cloud Run functions : 함수 단위 실행. (= Lambda)
+  GKE : 관리형 Kubernetes. (= EKS)
+  Cloud Storage : 오브젝트 스토리지. (= S3)
+  Cloud SQL : 관리형 DB (PostgreSQL, MySQL). (= RDS)
+  Artifact Registry : 컨테이너 이미지 저장소. (= ECR)
+  IAM / Service Account : 권한 관리 / 앱·서버가 쓰는 계정. (= IAM / IAM Role에 해당)
+  BigQuery : 서버리스 데이터 웨어하우스. GCP를 고르는 대표적인 이유.
+
+
+
+[gcloud CLI 시작]
+
+1. 설치
+  https://docs.cloud.google.com/sdk/docs/install
+
+1. 로그인과 프로젝트 지정
+  $ gcloud init
+  $ gcloud config set project <PROJECT_ID>
+  $ gcloud config list
+
+
+
+[Cloud Run에 소스째로 배포]
+
+1. Dockerfile이 있는 앱 폴더에서
+  $ gcloud run deploy app1 --source . --region asia-northeast1 --allow-unauthenticated
+  --source . : 소스를 올리면 Cloud Build가 이미지를 만들고, Artifact Registry에 넣고, 배포까지 한다. ★
+    Dockerfile이 있으면 그것으로 빌드하고, 없으면 buildpack이 언어를 감지해서 빌드한다.
+    Artifact Registry에 cloud-run-source-deploy 리포지토리가 자동으로 생긴다.
+  --allow-unauthenticated : 누구나 접속할 수 있는 공개 URL로 만든다. 없으면 인증된 요청만 받는다.
+  끝나면 접속 URL이 출력된다.
+  상세: 같은 infra의 docker(dockerfile) 노트 참조
+
+1. AWS와 비교
+  AWS(2탄) : 이미지 빌드 -> ECR push -> Task Definition -> Service 를 각각 했다.
+  Cloud Run : 위 한 줄로 끝난다. ★
+
+1. 삭제
+  $ gcloud run services delete app1 --region asia-northeast1
+
+
+
+[AI 쪽: Gemini Enterprise Agent Platform (구 Vertex AI)]
+
+1. 이름이 바뀌었다 ★
+  2026-04에 Vertex AI가 Gemini Enterprise Agent Platform이 됐다. 문서에 따라 Agent Platform, Gemini platform이라고도 쓴다.
+  구인 공고·블로그·기존 코드에는 Vertex AI로 남아 있다. 둘 다 알아둔다.
+  Vertex AI Studio -> Agent Studio
+  Vertex AI Search -> Agent Search
+  Vertex AI Agent Engine -> Agent Runtime
+  RAG Engine, Vector Search, Model Garden은 앞의 "Vertex AI"만 떨어졌다.
+
+1. 하는 일 (AWS Bedrock에 대응)
+  Gemini를 비롯한 모델을 GCP 프로젝트·IAM·과금 그대로 API로 쓴다.
+  Model Garden : 타사 모델(Claude 등)을 포함한 모델 목록.
+  RAG Engine : 관리형 RAG. (≒ Bedrock Knowledge Bases)
+  Vector Search : 전용 벡터 검색 서비스.
+  Cloud SQL for PostgreSQL : pgvector 확장을 지원한다. SQL에서는 vector라는 이름으로 쓴다.
+  상세: backend → db-vector, ai-rag 노트 참조
+
+
+
+[무료 범위와 과금 주의]
+
+1. 신규 가입 : $300 크레딧, 90일. 유료 계정으로 업그레이드하기 전에는 과금되지 않는다.
+  2026-11-16 이후에 가입(또는 유료 전환)한 계정은 이 크레딧으로 Gemini platform(구 Vertex AI) 요금을 낼 수 없다. ★
+
+1. Free Tier (기한 없음. 매달 리셋되고 이월되지 않는다)
+  Cloud Run : 월 200만 요청, 메모리 360,000 GB-초, vCPU 180,000초
+  Compute Engine : e2-micro VM 1대. 단, 미국 3개 리전(us-west1, us-central1, us-east1)만 해당한다. ★
+    도쿄·서울 리전의 VM은 Free Tier가 아니다.
+
+1. 실습 후 정리 ★★
+  실습은 전용 프로젝트를 새로 만들어서 한다.
+  끝나면 프로젝트째 지운다. 안의 리소스가 전부 같이 지워져서 남는 과금이 없다.
+  $ gcloud projects delete <PROJECT_ID>

@@ -1,0 +1,91 @@
+[의미 검색 - 질문으로 문서 찾기]
+
+1. 의미 검색하는 법 요약
+  질문을 임베딩한다. → 거리로 정렬한다. → 위에서 k개를 가져온다.
+
+
+
+1. 의미 검색 정의
+  의미 검색(semantic search)이란, 글자가 아니라 뜻이 가까운 문서를 찾는 검색이다.
+  3단계에서 손으로 쓴 질문 벡터 '[1,0,0]' 자리에, 질문 문장을 임베딩한 384차원 벡터가 들어갈 뿐이다.
+  SQL은 3단계와 똑같다 : ORDER BY embedding <=> 질문벡터 LIMIT k
+
+
+
+1. app1/search.py 생성
+  import sys
+
+  import psycopg
+  from fastembed import TextEmbedding
+
+  DB_URL = "postgresql://postgres:secret@localhost:5433/postgres"
+
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+
+
+  def search(question, k=3):
+      # 1. 질문을 임베딩한다. 저장할 때와 같은 모델을 쓴다.
+      vector = str(next(iter(model.embed([question]))).tolist())
+
+      # 2. 거리로 정렬해서 k개를 가져온다.
+      with psycopg.connect(DB_URL) as conn:
+          return conn.execute(
+              """
+              SELECT content, 1 - (embedding <=> %s::vector) AS similarity
+              FROM docs
+              ORDER BY embedding <=> %s::vector
+              LIMIT %s
+              """,
+              (vector, vector, k),
+          ).fetchall()
+
+
+  # 3. 결과를 출력한다.
+  question = sys.argv[1] if len(sys.argv) > 1 else "돈 돌려받을 수 있나요?"
+  print("질문:", question)
+  for content, similarity in search(question):
+      print(round(similarity, 3), content)
+
+
+
+1. 테스트 (앞 단계의 schema.sql, insert.py를 먼저 실행해 둔다)
+  $ cd app1
+  $ python search.py
+  $ python search.py "섬에 사는데 언제 와요?"
+  $ python search.py "返品できますか"
+  $ python search.py "오늘 날씨 어때?"
+  결과
+    질문: 돈 돌려받을 수 있나요?
+    0.394 환불은 구매 후 7일 이내에만 가능하다.
+    0.39 개봉한 상품은 환불할 수 없다.
+    0.265 배송은 결제 후 2~3일이 걸린다.
+
+    질문: 섬에 사는데 언제 와요?
+    0.284 제주와 도서 지역은 배송이 2일 더 걸린다.
+    0.147 배송은 결제 후 2~3일이 걸린다.
+    0.119 환불은 구매 후 7일 이내에만 가능하다.
+
+    질문: 返品できますか
+    0.316 환불은 구매 후 7일 이내에만 가능하다.
+    0.301 개봉한 상품은 환불할 수 없다.
+    0.197 제주와 도서 지역은 배송이 2일 더 걸린다.
+
+    질문: 오늘 날씨 어때?
+    0.052 제주와 도서 지역은 배송이 2일 더 걸린다.
+    -0.003 배송은 결제 후 2~3일이 걸린다.
+    -0.009 환불은 구매 후 7일 이내에만 가능하다.
+
+
+
+1. 결과 읽는 법
+  "돈 돌려받을 수 있나요?"에는 "환불"이라는 글자가 없는데 환불 문서 두 개가 위로 온다.
+  "섬에 사는데"와 "제주와 도서 지역"도 글자는 다르지만 뜻으로 이어진다.
+  일본어로 물어도 한국어 문서를 찾는다. 다국어 모델이라 언어가 달라도 뜻이 같으면 가깝다.
+  관계없는 질문("오늘 날씨 어때?")에도 3건이 나온다. 대신 유사도가 0에 가깝다.
+    LIMIT은 무조건 k개를 채우기 때문이다. 걸러내려면 유사도 기준이 필요하다. (중급의 검색앱에서 한다)
+
+
+
+1. 주의
+  %s 가 세 개이므로 값도 세 개를 순서대로 넘긴다. 질문 벡터는 SELECT와 ORDER BY에 한 번씩, 두 번 들어간다.
+  질문을 저장할 때와 다른 모델로 임베딩하면 에러 없이 엉뚱한 결과가 나온다. 가장 찾기 어려운 버그다.

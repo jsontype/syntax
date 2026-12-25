@@ -1,0 +1,120 @@
+[프롬프트 조립 - 찾은 청크를 질문에 붙이기]
+
+1. 프롬프트 조립하는 법 요약
+  청크를 검색한다. → 찾은 청크와 질문을 구분해서 한 덩어리로 붙인다. → 지시문(system)과 함께 LLM에 보낸다.
+
+
+
+1. 프롬프트 조립 정의
+  RAG의 A(Augmented)다. 질문에 자료를 덧붙여서 보강한다는 뜻이다.
+  LLM은 우리 문서를 읽은 적이 없다. 프롬프트에 적어 준 글만 보고 답한다.
+  그래서 찾은 청크를 질문 앞에 붙여서 보낸다. 이렇게 만든 글 덩어리가 프롬프트다.
+
+
+
+1. ★★ system 과 user
+  LLM에 보내는 글은 두 자리로 나뉜다.
+    system : 답하는 규칙. 질문이 바뀌어도 그대로다.
+    user   : 이번에 찾은 자료와 이번 질문. 질문마다 바뀐다.
+  자료와 질문은 [자료], [질문] 같은 표시로 구분한다. 청크 사이에는 구분선(---)을 넣는다.
+    구분이 없으면 어디까지가 자료이고 어디부터가 질문인지 모델이 알기 어렵다.
+
+
+
+1. 설치 (3단계와 같다)
+  app1/requirements.txt 생성
+    fastembed
+    numpy
+  $ cd app1
+  $ pip install -r requirements.txt
+  - 이번 단계도 API 키는 쓰지 않는다. 보낼 글을 만들기만 하고 보내지는 않는다.
+
+
+
+1. app1/rag.py 수정 : SYSTEM 과 build_prompt 를 추가하고, 출력하는 부분을 바꾼다.
+  import sys
+
+  import numpy as np
+  from fastembed import TextEmbedding
+
+  # 생성 모델에 줄 지시문. 답하는 규칙을 적는다.
+  SYSTEM = "[자료]에 있는 내용만으로 답한다. 자료에 없으면 '자료에 없음'이라고 답한다."
+
+  # 1. 청크 : 문서를 문단 단위로 자른다.
+  with open("doc.txt", encoding="utf-8") as f:
+      chunks = [c.strip() for c in f.read().split("\n\n") if c.strip()]
+
+  # 2. 임베딩 + 저장 : 청크를 벡터로 바꾼다. numpy 배열이 벡터DB 역할을 한다.
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+  vectors = np.array(list(model.embed(chunks)))
+
+
+  # 3. 검색 : 질문도 같은 모델로 임베딩해서, 코사인 유사도가 높은 순으로 k개를 고른다.
+  def retrieve(question, k=2):
+      q = next(iter(model.embed([question])))
+      scores = vectors @ q / (np.linalg.norm(vectors, axis=1) * np.linalg.norm(q))
+      top = np.argsort(scores)[::-1][:k]
+      return [(float(scores[i]), chunks[i]) for i in top]
+
+
+  # 4. 프롬프트 조립 : 찾은 청크는 [자료]로, 질문은 [질문]으로 구분해서 붙인다.
+  def build_prompt(question):
+      context = "\n---\n".join(chunk for score, chunk in retrieve(question))
+      return f"[자료]\n{context}\n\n[질문]\n{question}"
+
+
+  # 5. LLM에 보낼 내용을 출력해 본다. (아직 보내지는 않는다)
+  question = sys.argv[1] if len(sys.argv) > 1 else "물건 받고 나서 돈 돌려받을 수 있나요?"
+  print("system :", SYSTEM)
+  print("user   :")
+  print(build_prompt(question))
+
+
+
+1. 테스트
+  $ cd app1
+  $ python rag.py
+  $ python rag.py "배송비 안 내려면?"
+  결과
+    system : [자료]에 있는 내용만으로 답한다. 자료에 없으면 '자료에 없음'이라고 답한다.
+    user   :
+    [자료]
+    환불은 구매 후 7일 이내에만 가능하다. 개봉한 상품은 환불할 수 없다.
+    ---
+    배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+
+    [질문]
+    물건 받고 나서 돈 돌려받을 수 있나요?
+
+    system : [자료]에 있는 내용만으로 답한다. 자료에 없으면 '자료에 없음'이라고 답한다.
+    user   :
+    [자료]
+    배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+    ---
+    회원 등급은 실버, 골드, 플래티넘 세 가지다. 골드부터 배송비가 무료다.
+
+    [질문]
+    배송비 안 내려면?
+
+
+
+1. 결과 읽는 법
+  system 줄은 두 번 다 같다. user 쪽만 질문에 따라 바뀐다.
+  [자료] 아래에 검색으로 찾은 청크 2개가 들어갔다. 질문이 바뀌면 들어가는 청크도 바뀐다.
+  첫 질문에는 관계없는 배송 청크도 같이 들어갔다. k=2 라서 무조건 2개를 채우기 때문이다.
+    괜찮다. 자료 중에서 필요한 것을 골라 쓰는 일은 LLM이 한다.
+  두 번째 질문은 정답(골드부터 배송비가 무료다)이 2위였지만 프롬프트에는 들어갔다.
+    검색의 목표는 "1위를 맞히는 것"이 아니라 "정답을 k개 안에 넣는 것"이다.
+
+
+
+1. ★★ 코드 읽는 법
+  SYSTEM : 답하는 규칙. 다음 단계에서 system 인자로 그대로 넘긴다.
+  build_prompt() : retrieve()가 돌려준 (유사도, 청크) 중에서 청크만 꺼내 구분선으로 잇는다.
+  유사도 숫자는 프롬프트에 넣지 않는다. LLM에게 필요한 것은 글이다.
+
+
+
+1. 주의
+  답이 이상하면 가장 먼저 프롬프트를 출력해 본다. LLM이 실제로 무엇을 받았는지 보는 것이 먼저다.
+  자료를 많이 넣을수록 요금(입력 토큰)이 늘고, 관계없는 자료가 섞여서 답이 흐려진다. 많이 넣는다고 좋아지지 않는다.

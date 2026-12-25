@@ -1,0 +1,150 @@
+[자료에 없음 - 모르면 모른다고 답하게 하기]
+
+1. 자료에 없는 질문 다루는 법 요약
+  지시문에 "자료에 없으면 없다고 답한다"를 적는다. → 자료에 번호를 붙인다. → 답과 함께 근거(찾은 청크)를 보여 준다.
+
+
+
+1. 환각(hallucination) 정의
+  LLM이 모르는 것을 아는 것처럼 지어내서 답하는 것을 말한다.
+  LLM은 학습한 일반 지식으로 그럴듯한 답을 쓸 수 있다. 쇼핑몰 질문이면 흔한 쇼핑몰 규정으로 답해 버린다.
+  RAG를 쓰는 이유는 "우리 문서 기준으로" 답하게 하려는 것이다. 그래서 자료 밖의 말을 막아야 한다.
+
+
+
+1. ★★ 막는 방법 3가지
+  지시문    : 자료에 있는 것만으로 답하고, 없으면 '자료에 없음'이라고 답하게 한다.
+  번호      : 자료마다 [1], [2] 번호를 붙이고, 답에 근거 번호를 적게 한다.
+  근거 표시 : 답과 함께 찾은 청크를 화면에 보여 준다. 사람이 답과 원문을 맞춰 볼 수 있다.
+  셋 다 지어낼 가능성을 낮추는 방법이다. 완전히 막지는 못한다. 그래서 근거를 같이 보여 준다.
+
+
+
+1. 설치 (5단계와 같다)
+  app1/requirements.txt 생성
+    fastembed
+    numpy
+    anthropic
+  $ cd app1
+  $ pip install -r requirements.txt
+
+
+
+1. app1/rag.py 수정 : SYSTEM 을 고치고, 자료에 번호를 붙이고, 근거를 출력한다.
+  import os
+  import sys
+
+  import anthropic
+  import numpy as np
+  from fastembed import TextEmbedding
+
+  # 생성 모델. 싸고 빠른 쪽이 필요하면 claude-haiku-5-5 로 바꾼다.
+  LLM = "claude-opus-5-5"
+
+  # 생성 모델에 줄 지시문. 자료 밖의 말을 못 하게 하고, 근거 번호를 적게 한다.
+  SYSTEM = """[자료]에 있는 내용만으로 답한다.
+  자료에 없는 것은 추측하지 말고 '자료에 없음'이라고만 답한다.
+  답한 문장 끝에는 근거가 된 자료 번호를 [1]처럼 적는다."""
+
+  # 1. 청크 : 문서를 문단 단위로 자른다.
+  with open("doc.txt", encoding="utf-8") as f:
+      chunks = [c.strip() for c in f.read().split("\n\n") if c.strip()]
+
+  # 2. 임베딩 + 저장 : 청크를 벡터로 바꾼다. numpy 배열이 벡터DB 역할을 한다.
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+  vectors = np.array(list(model.embed(chunks)))
+
+
+  # 3. 검색 : 질문도 같은 모델로 임베딩해서, 코사인 유사도가 높은 순으로 k개를 고른다.
+  def retrieve(question, k=2):
+      q = next(iter(model.embed([question])))
+      scores = vectors @ q / (np.linalg.norm(vectors, axis=1) * np.linalg.norm(q))
+      top = np.argsort(scores)[::-1][:k]
+      return [(float(scores[i]), chunks[i]) for i in top]
+
+
+  # 4. 프롬프트 조립 : 자료마다 [1], [2] 번호를 붙인다. 답에서 이 번호로 근거를 가리킨다.
+  def build_prompt(question, found):
+      context = "\n".join(f"[{n}] {chunk}" for n, (score, chunk) in enumerate(found, 1))
+      return f"[자료]\n{context}\n\n[질문]\n{question}"
+
+
+  # 5. 생성 : 조립한 프롬프트를 LLM에 보내고 답을 받는다.
+  def answer(question, found):
+      client = anthropic.Anthropic()  # 환경변수 ANTHROPIC_API_KEY 를 읽는다. 코드에 키를 적지 않는다.
+      response = client.messages.create(
+          model=LLM,
+          max_tokens=16000,
+          system=SYSTEM,
+          messages=[{"role": "user", "content": build_prompt(question, found)}],
+      )
+      if response.stop_reason == "refusal":
+          return "모델이 답변을 거절했다."
+      return "".join(block.text for block in response.content if block.type == "text")
+
+
+  # 6. 질문을 받아 답과 근거를 같이 출력한다. 검색은 한 번만 하고 그 결과를 답과 근거에 같이 쓴다.
+  question = sys.argv[1] if len(sys.argv) > 1 else "물건 받고 나서 돈 돌려받을 수 있나요?"
+  found = retrieve(question)
+  print("질문:", question)
+  if os.environ.get("ANTHROPIC_API_KEY"):
+      print("답:", answer(question, found))
+  else:
+      print("답: (ANTHROPIC_API_KEY 가 없어서 생성은 건너뛴다)")
+  print("근거:")
+  for n, (score, chunk) in enumerate(found, 1):
+      print(f"  [{n}] {score:.3f} {chunk}")
+
+
+
+1. 테스트 1 : 키를 넣지 않았을 때
+  $ cd app1
+  $ python rag.py "할부 되나요?"
+  결과
+    질문: 할부 되나요?
+    답: (ANTHROPIC_API_KEY 가 없어서 생성은 건너뛴다)
+    근거:
+      [1] 0.090 환불은 구매 후 7일 이내에만 가능하다. 개봉한 상품은 환불할 수 없다.
+      [2] 0.065 배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+
+  - doc.txt 에는 할부 이야기가 없다. 그래도 검색은 무조건 2개를 채운다. 유사도는 0.1 도 안 된다.
+  - 키가 없어도 근거는 나온다. 검색은 내 PC에서 하기 때문이다.
+
+
+
+1. 테스트 2 : 키를 넣었을 때
+  $ python rag.py
+  $ python rag.py "할부 되나요?"
+  결과 예 (근거 줄은 실제 실행 결과다. 답 줄은 직접 실행한 값이 아니라 형태를 보이기 위한 예다)
+    질문: 물건 받고 나서 돈 돌려받을 수 있나요?
+    답: 구매 후 7일 이내라면 환불받을 수 있습니다. [1] 다만 개봉한 상품은 환불할 수 없습니다. [1]
+    근거:
+      [1] 0.446 환불은 구매 후 7일 이내에만 가능하다. 개봉한 상품은 환불할 수 없다.
+      [2] 0.310 배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+
+    질문: 할부 되나요?
+    답: 자료에 없음
+    근거:
+      [1] 0.090 환불은 구매 후 7일 이내에만 가능하다. 개봉한 상품은 환불할 수 없다.
+      [2] 0.065 배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+
+
+
+1. 결과 읽는 법
+  답의 [1] 과 근거의 [1] 이 같은 청크를 가리킨다. 답이 맞는지 원문과 바로 맞춰 볼 수 있다.
+  "할부 되나요?"에는 '자료에 없음'이 나와야 정상이다. "보통 3개월까지 됩니다" 같은 답이 나오면 환각이다.
+  근거의 유사도가 0.090, 0.065 로 아주 낮다. 숫자만 봐도 관계있는 자료를 찾지 못했다는 것이 보인다.
+
+
+
+1. ★★ 코드 읽는 법
+  found : 검색 결과를 변수에 담아서 프롬프트 조립과 근거 출력에 같이 쓴다.
+    검색을 두 번 하면 느리고, 답에 쓴 자료와 화면에 보여 준 자료가 어긋날 수 있다.
+  enumerate(found, 1) : 번호를 1부터 붙인다. 프롬프트의 번호와 화면의 번호가 같아야 한다.
+  SYSTEM : 여러 줄이라 따옴표 세 개(""")로 적었다. 규칙마다 한 줄씩 쓴다.
+
+
+
+1. 주의
+  지시문만 믿지 않는다. 자료에 없는 말을 덧붙이는 일은 줄어들 뿐 없어지지 않는다.
+  유사도가 기준보다 낮으면 LLM을 부르지 않고 바로 "자료에 없음"으로 끝내는 방법도 있다. 요금도 아낀다. 중급에서 한다.

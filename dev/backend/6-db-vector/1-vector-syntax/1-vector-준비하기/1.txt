@@ -1,0 +1,58 @@
+[pgvector 설치방법]
+
+1. 버전 : PostgreSQL 16 + pgvector 1.0
+  pgvector는 PostgreSQL에 vector 타입과 벡터 인덱스를 추가해 주는 확장이다.
+  확장이 미리 들어 있는 PostgreSQL 이미지를 docker로 띄워서 쓴다.
+
+1. app1/docker-compose.yml 생성
+  services:
+    db:
+      image: pgvector/pgvector:pg16-trixie
+      container_name: pgvector
+      environment:
+        POSTGRES_PASSWORD: secret
+      ports:
+        - "5433:5432"
+
+  - image 태그의 16이 PostgreSQL 버전이다.
+  - 포트를 5433으로 여는 이유 : PC에 이미 설치한 PostgreSQL(5432)과 겹치지 않게 하기 위함
+
+1. 실행
+  $ cd app1
+  $ docker compose up -d
+  $ docker compose ps
+  - 잠깐 끌 때 : $ docker compose stop (다시 켤 때 : $ docker compose start)
+  - 완전히 지울 때 : $ docker compose down -v (데이터도 같이 지워진다)
+
+1. 접속
+  $ psql postgresql://postgres:secret@localhost:5433/postgres
+  - PC에 psql이 없으면 컨테이너 안의 psql을 쓴다.
+    $ docker exec -it pgvector psql -U postgres
+  - 나갈 때 : \q
+
+1. app1/check.sql 생성 : 확장을 켜고 확인한다.
+  -- 1. 확장을 켠다. (DB마다 한 번)
+  CREATE EXTENSION IF NOT EXISTS vector;
+
+  -- 2. 확장이 켜졌는지 확인한다.
+  SELECT extname, extversion FROM pg_extension WHERE extname = 'vector';
+
+  -- 3. vector 타입이 동작하는지 확인한다.
+  SELECT '[1,2,3]'::vector AS v;
+
+  - 확장 이름은 pgvector가 아니라 vector 이다.
+
+1. 테스트
+  $ cd app1
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f check.sql
+  결과
+    extname | extversion
+    vector  | 1.0.0
+
+    v
+    [1,2,3]
+
+1. 보충 : 앞으로 모든 단계의 *.sql 파일은 위 명령에서 -f 뒤의 파일명만 바꿔서 실행한다.
+  PC에 psql이 없을 때의 파일 실행
+    $ docker exec -i pgvector psql -U postgres < check.sql
+    (PowerShell : $ Get-Content check.sql | docker exec -i pgvector psql -U postgres)

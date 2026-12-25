@@ -1,0 +1,106 @@
+[AWS 심화 3탄: Bedrock / Knowledge Bases (2탄 ECS/Lambda/RDS에 이어서)]
+참조 URL: https://docs.aws.amazon.com/bedrock/latest/userguide/
+
+1. Core Terms
+  Bedrock : 여러 회사의 LLM(Claude, Nova, Llama 등)을 AWS 계정·IAM·과금 그대로 API로 쓰는 서비스. ★
+  Foundation Model (FM) : Bedrock에서 골라 쓰는 기반 모델.
+  Converse API : 모델이 달라도 같은 형식으로 대화하는 공통 API.
+  Knowledge Bases : 관리형 RAG. 문서를 넣으면 청크·임베딩·저장·검색을 대신 해준다. ★
+  Managed Knowledge Base : 벡터 저장소까지 AWS가 관리하는 완전관리형 RAG (2026-06 GA).
+  AgentCore : 에이전트를 배포·운영하기 위한 서비스 묶음.
+
+
+
+[모델 액세스와 권한]
+
+1. 모델 액세스
+  예전에는 콘솔에서 모델마다 액세스를 신청해야 했다. 지금은 대부분 첫 호출 때 자동으로 켜진다.
+  서드파티 모델은 첫 호출 때 AWS Marketplace 구독이 자동으로 걸린다.
+    → IAM에 aws-marketplace 권한(Subscribe 등)이 있어야 한다. ★
+  일부 모델은 추가 절차(use case 양식 제출 등)가 있다.
+
+1. IAM
+  호출하는 주체(유저·Role)에 bedrock:InvokeModel 권한이 필요하다.
+  상세: 같은 aws 노트 1탄의 IAM 참조
+
+1. 리전
+  모델마다 제공되는 리전이 다르다. 콘솔 우측 상단의 리전부터 확인한다.
+
+
+
+[Converse API로 모델 호출]
+
+1. 설치
+  $ pip install boto3
+  자격 증명은 aws configure 또는 환경변수로 준다. 코드에 키를 적지 않는다. ★
+
+1. 호출
+  import boto3
+
+  client = boto3.client("bedrock-runtime", region_name="ap-northeast-1")
+  response = client.converse(
+      modelId="<모델 ID>",
+      messages=[{"role": "user", "content": [{"text": "S3가 뭐야? 한 줄로"}]}],
+  )
+  print(response["output"]["message"]["content"][0]["text"])
+
+1. 포인트
+  content는 문자열이 아니라 블록의 리스트다. [{"text": "..."}] ★
+  모델 ID는 콘솔의 모델 카탈로그에서 복사한다. 추론 프로파일(inference profile) ID를 요구하는 모델도 있다.
+  응답에 usage(토큰 수)와 stopReason이 같이 온다.
+
+
+
+[Knowledge Bases: 관리형 RAG]
+
+1. 하는 일
+  RAG의 인덱싱 단계를 AWS가 대신한다: S3 등의 문서 → 파싱 → 청크 → 임베딩 → 벡터 저장소에 기록.
+  상세: backend → ai-rag 노트(직접 구현편) 참조. 원리를 알아야 설정값이 읽힌다.
+
+1. 만드는 순서 (콘솔)
+  S3 Bucket에 문서 업로드
+  Bedrock 검색 -> Knowledge Bases -> 생성
+  데이터 소스: S3 Bucket 선택
+  임베딩 모델, 청크 방식 선택
+  벡터 저장소 선택
+  생성 후 Sync 실행. 문서를 바꾸면 다시 Sync 해야 반영된다. ★
+
+1. 벡터 저장소 선택지
+  OpenSearch Serverless, OpenSearch Managed Cluster, S3 Vectors, Aurora(PostgreSQL + pgvector),
+  Neptune Analytics(GraphRAG), Pinecone, Redis Enterprise Cloud, MongoDB Atlas
+  상세: backend → db-vector 노트 참조
+
+1. 질의 API 2가지 ★★
+  Retrieve : 관련 청크만 돌려준다. 생성은 내가 한다. (프롬프트를 직접 통제하고 싶을 때)
+  RetrieveAndGenerate : 검색 + 생성 + 출처(citations)까지 한 번에 한다.
+
+1. 호출
+  client = boto3.client("bedrock-agent-runtime", region_name="ap-northeast-1")
+  response = client.retrieve(
+      knowledgeBaseId="<KB ID>",
+      retrievalQuery={"text": "환불은 며칠 안에 되나요?"},
+  )
+  for r in response["retrievalResults"]:
+      print(r["score"], r["content"]["text"][:50])
+
+
+
+[과금 주의]
+
+1. 모델 호출은 토큰 단위 과금이다. 안 쓰면 0원.
+
+1. 벡터 저장소는 켜 두는 동안 과금되는 것이 있다. ★★
+  OpenSearch Serverless는 요청이 없어도 최소 용량만큼 시간당 과금된다.
+  학습용이면 S3 Vectors 쪽이 부담이 적다. 만들기 전에 요금표를 확인한다.
+
+1. 실습 후 삭제
+  Knowledge Base -> 벡터 저장소 -> S3 Bucket 순서로 지운다.
+  Knowledge Base만 지우면 벡터 저장소가 남아서 계속 과금된다. ★
+
+
+
+[직접 구현 vs Knowledge Bases]
+
+1. 직접 구현 : 청크와 검색을 마음대로 고칠 수 있다. 대신 파이프라인 운영이 내 일이 된다.
+1. Knowledge Bases : 빨리 만들고 운영을 맡긴다. 대신 고칠 수 있는 범위가 설정값까지다.
+1. 순서 : 직접 구현으로 원리를 익힌 뒤에, 관리형으로 옮길지 판단한다.

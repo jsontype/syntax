@@ -1,0 +1,160 @@
+[생성 - 조립한 프롬프트로 LLM에게 답을 받기]
+
+1. 생성하는 법 요약
+  프롬프트를 조립한다. → LLM API에 보낸다. → 응답에서 글(text)을 꺼낸다.
+
+
+
+1. 생성(generate) 정의
+  RAG의 G(Generation)다. LLM이 자료를 읽고 답을 쓰는 단계다.
+  검색은 "어느 청크가 가까운가"까지만 알려 준다. 질문에 맞는 문장으로 답하는 일은 LLM이 한다.
+  이 단계부터 답을 받으려면 API 키가 필요하고, 호출할 때마다 요금이 나온다.
+
+
+
+1. ★★ messages.create 의 인자
+  model      : 쓸 모델의 이름
+  max_tokens : 출력의 최대 길이(토큰). 넘으면 답이 중간에 잘린다. 요금은 실제로 나온 만큼만 나온다.
+  system     : 답하는 규칙 (4단계의 SYSTEM)
+  messages   : 대화 내용. 여기서는 user 한 건이다. (4단계의 build_prompt 결과)
+  응답의 content 는 블록의 목록이다. 그중 type 이 "text" 인 블록의 text 가 답이다.
+
+
+
+1. 설치
+  app1/requirements.txt 수정 : anthropic 을 추가한다.
+    fastembed
+    numpy
+    anthropic
+  $ cd app1
+  $ pip install -r requirements.txt
+  API 키를 환경변수에 넣는다. (준비하기 단계 참조)
+    mac / linux        : $ export ANTHROPIC_API_KEY="발급받은 키"
+    Windows PowerShell : $ $env:ANTHROPIC_API_KEY="발급받은 키"
+
+
+
+1. app1/rag.py 수정 : LLM 과 answer 를 추가하고, 출력하는 부분을 바꾼다.
+  import os
+  import sys
+
+  import anthropic
+  import numpy as np
+  from fastembed import TextEmbedding
+
+  # 생성 모델. 싸고 빠른 쪽이 필요하면 claude-haiku-5-5 로 바꾼다.
+  LLM = "claude-opus-5-5"
+
+  # 생성 모델에 줄 지시문. 답하는 규칙을 적는다.
+  SYSTEM = "[자료]에 있는 내용만으로 답한다. 자료에 없으면 '자료에 없음'이라고 답한다."
+
+  # 1. 청크 : 문서를 문단 단위로 자른다.
+  with open("doc.txt", encoding="utf-8") as f:
+      chunks = [c.strip() for c in f.read().split("\n\n") if c.strip()]
+
+  # 2. 임베딩 + 저장 : 청크를 벡터로 바꾼다. numpy 배열이 벡터DB 역할을 한다.
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+  vectors = np.array(list(model.embed(chunks)))
+
+
+  # 3. 검색 : 질문도 같은 모델로 임베딩해서, 코사인 유사도가 높은 순으로 k개를 고른다.
+  def retrieve(question, k=2):
+      q = next(iter(model.embed([question])))
+      scores = vectors @ q / (np.linalg.norm(vectors, axis=1) * np.linalg.norm(q))
+      top = np.argsort(scores)[::-1][:k]
+      return [(float(scores[i]), chunks[i]) for i in top]
+
+
+  # 4. 프롬프트 조립 : 찾은 청크는 [자료]로, 질문은 [질문]으로 구분해서 붙인다.
+  def build_prompt(question):
+      context = "\n---\n".join(chunk for score, chunk in retrieve(question))
+      return f"[자료]\n{context}\n\n[질문]\n{question}"
+
+
+  # 5. 생성 : 조립한 프롬프트를 LLM에 보내고 답을 받는다.
+  def answer(question):
+      client = anthropic.Anthropic()  # 환경변수 ANTHROPIC_API_KEY 를 읽는다. 코드에 키를 적지 않는다.
+      response = client.messages.create(
+          model=LLM,
+          max_tokens=16000,
+          system=SYSTEM,
+          messages=[{"role": "user", "content": build_prompt(question)}],
+      )
+      if response.stop_reason == "refusal":
+          return "모델이 답변을 거절했다."
+      return "".join(block.text for block in response.content if block.type == "text")
+
+
+  # 6. 질문을 받아 답을 출력한다. 키가 없으면 LLM에 보낼 내용까지만 보여 준다.
+  question = sys.argv[1] if len(sys.argv) > 1 else "물건 받고 나서 돈 돌려받을 수 있나요?"
+  print("질문:", question)
+  if os.environ.get("ANTHROPIC_API_KEY"):
+      print("답:", answer(question))
+  else:
+      print("답: (ANTHROPIC_API_KEY 가 없어서 생성은 건너뛴다. 아래가 LLM에 보낼 내용이다)")
+      print(build_prompt(question))
+
+
+
+1. 테스트 1 : 키를 넣지 않았을 때
+  $ cd app1
+  $ python rag.py
+  결과
+    질문: 물건 받고 나서 돈 돌려받을 수 있나요?
+    답: (ANTHROPIC_API_KEY 가 없어서 생성은 건너뛴다. 아래가 LLM에 보낼 내용이다)
+    [자료]
+    환불은 구매 후 7일 이내에만 가능하다. 개봉한 상품은 환불할 수 없다.
+    ---
+    배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+
+    [질문]
+    물건 받고 나서 돈 돌려받을 수 있나요?
+
+  - 키가 없으면 LLM을 부르지 않고 보낼 내용만 보여 준다. 요금이 나오지 않는다.
+
+
+
+1. 테스트 2 : 키를 넣었을 때
+  $ python rag.py
+  $ python rag.py "제주도인데 며칠 걸려요?"
+  결과 예 (모델의 답은 실행할 때마다 문장이 달라진다. 아래의 답은 직접 실행한 값이 아니라 형태를 보이기 위한 예다)
+    질문: 물건 받고 나서 돈 돌려받을 수 있나요?
+    답: 구매 후 7일 이내라면 환불받을 수 있습니다. 다만 개봉한 상품은 환불할 수 없습니다.
+
+    질문: 제주도인데 며칠 걸려요?
+    답: 결제 후 2~3일에 2일이 더 걸리므로 4~5일 정도 걸립니다.
+
+
+
+1. 결과 읽는 법
+  답은 doc.txt 의 문장을 그대로 베낀 것이 아니다. LLM이 자료를 읽고 질문에 맞게 새로 쓴다.
+  자료의 "2~3일"과 "2일이 더"를 합쳐서 답하는 것처럼, 자료 여러 곳을 엮는 일도 LLM이 한다.
+    검색만으로는 못 하는 일이다. 생성 단계가 있는 이유다.
+  프롬프트에는 관계없는 청크도 들어 있었지만, 답에는 필요한 내용만 쓰인다.
+
+
+
+1. ★★ 코드 읽는 법
+  anthropic.Anthropic() : 환경변수 ANTHROPIC_API_KEY 를 알아서 읽는다. 코드에 키를 적지 않는다.
+  response.content : 블록의 목록이다. 글이 아닌 블록이 섞여 올 수 있어서 type 이 "text" 인 것만 이어 붙인다.
+  response.stop_reason : 답이 끝난 이유다.
+    "end_turn"   : 정상으로 끝났다.
+    "max_tokens" : 길이 제한에 걸려서 잘렸다. max_tokens 를 올린다.
+    "refusal"    : 모델이 답을 거절했다. 이때는 content 에 답이 없을 수 있어서 먼저 확인한다.
+  LLM : claude-opus-5-5 는 성능이 높은 쪽, claude-haiku-5-5 는 싸고 빠른 쪽이다.
+    자료를 읽고 답하는 단순한 일은 작은 모델로 충분한 경우가 많다. 바꿔서 비교해 본다.
+  max_tokens=16000 : claude-opus-5-5 는 답하기 전에 생각하는 분량도 출력에 들어간다. 작게 잡으면 답이 나오기 전에 끊길 수 있다.
+
+
+
+1. 주의
+  키가 틀리면 AuthenticationError, 호출 한도를 넘으면 RateLimitError 가 난다.
+  같은 질문에도 답의 문장은 매번 조금씩 다르다. RAG의 답은 "문장이 같은가"가 아니라 "내용이 맞는가"로 확인한다.
+  요금은 입력(프롬프트)과 출력(답) 양쪽에 붙는다. 자료를 많이 넣으면 입력 요금이 늘어난다.
+
+
+
+1. 보충 : 개요 노트의 생성 코드와 다른 점
+  ai-rag 폴더 바로 아래 1.txt 의 생성 코드에는 인자가 더 붙어 있다. 없어도 돈다. 여기서는 꼭 필요한 것만 썼다.
+    output_config={"effort": "medium"} : 답하기 전에 얼마나 깊이 생각할지 정한다. claude-opus-5-5 는 기본값이 medium 이라 적지 않아도 같다.
+    fallbacks (베타) : 모델이 답을 거절했을 때 다른 모델로 자동 재시도한다. 이때는 client.beta.messages.create 로 부른다.

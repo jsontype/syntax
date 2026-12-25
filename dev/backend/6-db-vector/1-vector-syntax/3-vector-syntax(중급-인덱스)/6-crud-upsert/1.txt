@@ -1,0 +1,160 @@
+[CRUD - 문서를 고치면 벡터도 고친다]
+
+1. CRUD는 Create, Read, Update, Delete를 말한다.
+    벡터DB에서 Read는 검색이고, 나머지는 보통 테이블과 같다.
+    단 하나 다른 점 : 내용(content)을 고치면 임베딩(embedding)도 반드시 다시 만들어서 같이 고친다.
+    임베딩은 내용에서 계산한 값이기 때문이다. 내용만 고치면 검색은 옛 내용의 뜻으로 된다.
+
+
+
+1. upsert 정의
+    upsert란, update + insert의 합성어로서, 없으면 넣고 있으면 고치는 동작이다.
+    PostgreSQL에서는 INSERT ... ON CONFLICT (키) DO UPDATE 로 쓴다.
+    문서를 다시 색인할 때 "이 문서가 이미 있나?"를 따로 확인하지 않아도 된다.
+    그러려면 문서를 가리키는 고정 키가 필요하다. 여기서는 slug 컬럼이다.
+
+
+
+1. 다음 코드를 삭제
+    app1/seed.sql, app1/index.sql, app1/explain.sql
+
+
+
+1. app1/requirements.txt 생성 (초급 6단계와 같다)
+    fastembed
+    numpy
+    psycopg[binary]
+
+
+
+1. app1/schema.sql 생성
+    -- 다시 실행해도 되도록 먼저 지운다.
+    DROP TABLE IF EXISTS docs;
+
+    -- 1. slug : 문서를 가리키는 고정 키. 같은 slug가 다시 오면 "수정"으로 본다.
+    CREATE TABLE docs (
+      id bigserial PRIMARY KEY,
+      slug text NOT NULL UNIQUE,
+      category text NOT NULL,
+      content text NOT NULL,
+      embedding vector(384),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    );
+
+
+
+1. app1/crud.py 생성
+    import psycopg
+    from fastembed import TextEmbedding
+
+    DB_URL = "postgresql://postgres:secret@localhost:5433/postgres"
+
+    model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+
+
+    def embed(text):
+        return str(next(iter(model.embed([text]))).tolist())
+
+
+    # Create, Update : 없으면 넣고, 있으면 고친다. (upsert)
+    # 내용(content)과 임베딩(embedding)을 반드시 같이 바꾼다.
+    def upsert(conn, slug, category, content):
+        conn.execute(
+            """
+            INSERT INTO docs (slug, category, content, embedding)
+            VALUES (%s, %s, %s, %s::vector)
+            ON CONFLICT (slug) DO UPDATE
+            SET category = EXCLUDED.category,
+                content = EXCLUDED.content,
+                embedding = EXCLUDED.embedding,
+                updated_at = now()
+            """,
+            (slug, category, content, embed(content)),
+        )
+
+
+    # Delete
+    def delete(conn, slug):
+        conn.execute("DELETE FROM docs WHERE slug = %s", (slug,))
+
+
+    # Read
+    def search(conn, question, k=2):
+        vector = embed(question)
+        return conn.execute(
+            """
+            SELECT slug, content, 1 - (embedding <=> %s::vector) AS similarity
+            FROM docs
+            ORDER BY embedding <=> %s::vector
+            LIMIT %s
+            """,
+            (vector, vector, k),
+        ).fetchall()
+
+
+    def show(conn, title, question):
+        print(title, "/ 질문:", question)
+        for slug, content, similarity in search(conn, question):
+            print(f"  {similarity:.3f} {slug} : {content}")
+
+
+    with psycopg.connect(DB_URL) as conn:
+        # 1. 추가
+        upsert(conn, "refund-period", "환불", "환불은 구매 후 7일 이내에만 가능하다.")
+        upsert(conn, "shipping-period", "배송", "배송은 결제 후 2~3일이 걸린다.")
+        upsert(conn, "payment-method", "결제", "결제는 신용카드와 계좌이체를 지원한다.")
+        show(conn, "1. 추가", "환불 기간이 어떻게 되나요?")
+
+        # 2. 수정 : 같은 slug로 다시 넣는다. row 수는 그대로이고 내용과 임베딩이 바뀐다.
+        upsert(conn, "refund-period", "환불", "환불은 구매 후 14일 이내에만 가능하다.")
+        show(conn, "2. 수정", "환불 기간이 어떻게 되나요?")
+
+        # 3. 삭제
+        delete(conn, "refund-period")
+        show(conn, "3. 삭제", "환불 기간이 어떻게 되나요?")
+
+        # 4. 잘못된 수정 : content만 고치고 embedding을 그대로 두면, 옛 뜻으로 검색된다.
+        conn.execute(
+            "UPDATE docs SET content = %s WHERE slug = %s",
+            ("포인트는 구매 금액의 1%가 적립된다.", "shipping-period"),
+        )
+        show(conn, "4. content만 수정", "배송은 며칠 걸리나요?")
+
+        print("남은 문서 수 :", conn.execute("SELECT count(*) FROM docs").fetchone()[0])
+
+
+
+1. 테스트
+    $ cd app1
+    $ pip install -r requirements.txt
+    $ psql postgresql://postgres:secret@localhost:5433/postgres -f schema.sql
+    $ python crud.py
+    결과
+      1. 추가 / 질문: 환불 기간이 어떻게 되나요?
+        0.562 refund-period : 환불은 구매 후 7일 이내에만 가능하다.
+        0.431 shipping-period : 배송은 결제 후 2~3일이 걸린다.
+      2. 수정 / 질문: 환불 기간이 어떻게 되나요?
+        0.588 refund-period : 환불은 구매 후 14일 이내에만 가능하다.
+        0.431 shipping-period : 배송은 결제 후 2~3일이 걸린다.
+      3. 삭제 / 질문: 환불 기간이 어떻게 되나요?
+        0.431 shipping-period : 배송은 결제 후 2~3일이 걸린다.
+        0.306 payment-method : 결제는 신용카드와 계좌이체를 지원한다.
+      4. content만 수정 / 질문: 배송은 며칠 걸리나요?
+        0.756 shipping-period : 포인트는 구매 금액의 1%가 적립된다.
+        0.128 payment-method : 결제는 신용카드와 계좌이체를 지원한다.
+      남은 문서 수 : 2
+
+
+
+1. ★★ 결과 읽는 법
+    2번 : 내용이 14일로 바뀌었고 유사도도 0.562에서 0.588로 바뀌었다. 임베딩이 새 내용으로 다시 만들어졌다는 뜻이다.
+    3번 : 지운 문서는 검색에 나오지 않는다. 벡터 인덱스가 있어도 DELETE 한 줄이면 인덱스에서도 빠진다.
+    4번 : 배송을 물었는데 포인트 문서가 0.756으로 1위다.
+      화면에 보이는 내용은 포인트인데, 검색에 쓰인 임베딩은 옛 배송 문장의 것이기 때문이다.
+      에러가 나지 않으므로 운영 중에는 찾기 어렵다. content를 고치는 길을 upsert 함수 하나로 모아 두는 것이 대책이다.
+
+
+
+1. 보충
+    EXCLUDED : ON CONFLICT 에서 "넣으려다 충돌한 새 값"을 가리키는 이름이다.
+    문자열 안의 % 는 값(파라미터)으로 넘길 때는 그대로 써도 된다. SQL 문장 쪽에 직접 쓸 때만 %% 로 적는다.

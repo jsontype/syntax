@@ -1,0 +1,77 @@
+[k-NN 검색 - 가까운 것 k개 찾기]
+
+1. 벡터 검색하는 법 요약
+  질문 벡터를 정한다. → 거리로 정렬한다. → 위에서 k개를 자른다.
+
+
+
+1. ★★ 벡터 검색 문법
+  ORDER BY 벡터컬럼 <=> '질문벡터' LIMIT k
+  벡터 검색은 이 한 줄이 전부다. 새로운 명령이 아니라 ORDER BY에 거리 연산자를 넣은 것이다.
+  k-NN이란, k Nearest Neighbors의 약자로서, 가장 가까운 이웃 k개를 찾는다는 뜻이다.
+  거리를 유사도로 바꿔서 보려면 : 코사인 유사도 = 1 - 코사인 거리 (1에 가까울수록 비슷하다)
+
+
+
+1. app1/query.sql 수정
+  -- 1. 거리로 정렬한다. → 2. 위에서 k개를 자른다. (k-NN : k Nearest Neighbors)
+  --    "과일 같은 것" = [1,0,0] 에 가까운 순서로 3개
+  SELECT name, embedding FROM items ORDER BY embedding <=> '[1,0,0]' LIMIT 3;
+
+  -- 3. 거리를 유사도로 바꿔서 같이 본다. (코사인 유사도 = 1 - 코사인 거리)
+  SELECT name, round((1 - (embedding <=> '[1,0,0]'))::numeric, 3) AS similarity
+  FROM items
+  ORDER BY embedding <=> '[1,0,0]'
+  LIMIT 3;
+
+  -- 4. 질문 벡터를 바꿔 본다. "탈 수 있는 동물" = [0, 0.5, 0.5]
+  SELECT name, round((1 - (embedding <=> '[0,0.5,0.5]'))::numeric, 3) AS similarity
+  FROM items
+  ORDER BY embedding <=> '[0,0.5,0.5]'
+  LIMIT 3;
+
+  -- 5. 개수 대신 거리로 자른다. 충분히 가까운 것만 남긴다.
+  SELECT name FROM items
+  WHERE embedding <=> '[1,0,0]' < 0.1
+  ORDER BY embedding <=> '[1,0,0]';
+
+
+
+1. 테스트
+  $ cd app1
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f schema.sql
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f query.sql
+  결과
+    name   | embedding
+    사과   | [0.9,0.1,0]
+    바나나 | [0.8,0.2,0.1]
+    고양이 | [0.2,0.8,0]
+
+    name   | similarity
+    사과   | 0.994
+    바나나 | 0.963
+    고양이 | 0.243
+
+    name   | similarity
+    말     | 0.996
+    자전거 | 0.851
+    자동차 | 0.781
+
+    name
+    사과
+    바나나
+
+
+
+1. 결과 읽는 법
+  "과일 같은 것"의 3위가 고양이다. LIMIT 3은 가깝든 멀든 무조건 3개를 채운다.
+    유사도를 보면 사과 0.994, 바나나 0.963 다음에 고양이는 0.243으로 뚝 떨어진다.
+  그래서 5번처럼 거리 기준(< 0.1)으로 자르면 사과와 바나나만 남는다.
+  "탈 수 있는 동물"은 말이 1위다. 동물다움과 탈것다움이 둘 다 있는 것이 말뿐이기 때문이다.
+
+
+
+1. 주의
+  ORDER BY는 오름차순(가까운 순)으로 쓴다. DESC를 붙이면 먼 것부터 나온다.
+  유사도로 정렬하고 싶어도 ORDER BY에는 거리 연산자를 그대로 둔다. 유사도는 SELECT에서만 계산한다.
+    (이유는 중급의 ops-맞추기 단계에서 본다. 인덱스를 못 타게 된다.)

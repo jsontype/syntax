@@ -1,0 +1,115 @@
+[RAG: 검색해서 근거를 붙여 답하게 하기]
+참조: https://github.com/qdrant/fastembed (임베딩), https://platform.claude.com/docs (생성)
+
+[RAG란 ★★]
+1. Retrieval-Augmented Generation
+  검색(Retrieval)으로 찾은 자료를 프롬프트에 붙여서(Augmented) 답을 생성(Generation)한다
+1. 왜 쓰나
+  - 모델은 학습 이후의 일과 사내 문서를 모른다 → 필요한 자료를 그때그때 찾아서 넣어준다
+  - 모델을 다시 학습(fine-tuning)시키지 않아도 된다. 문서를 고치면 답도 바로 바뀐다
+  - 답의 출처를 보여줄 수 있다 → 환각(없는 말을 지어내는 것)이 줄고 검증이 된다
+1. 문서가 적으면 RAG가 필요 없다. 통째로 프롬프트에 넣는 쪽이 간단하고 대개 더 정확하다 ★
+  - RAG는 "전부 넣기에는 너무 많을 때" 쓰는 기법이다
+
+[두 단계 ★★]
+1. 인덱싱 (미리 한 번): 문서 → 청크로 자르기 → 임베딩 → 벡터DB에 저장
+1. 질의 (질문마다): 질문 임베딩 → 가까운 청크 k개 검색 → 프롬프트에 끼워넣기 → LLM이 답 생성
+1. 임베딩·거리·벡터DB 개념
+  상세: 같은 backend의 db-vector 노트 참조
+
+[설치]
+1. python 3.11 이상
+$ pip install fastembed numpy anthropic
+  - fastembed: 임베딩 모델을 내 PC에서 돌린다 (무료, API 키 불필요). 첫 실행 때 모델 약 220MB를 받는다
+  - anthropic: 답 생성용 Claude SDK. 환경변수 ANTHROPIC_API_KEY 필요 (유료)
+1. 임베딩 모델과 생성 모델은 별개다. 서로 다른 회사 것을 섞어 써도 된다 ★
+
+[최소 구현: DB 없이 한 파일로 (rag.py)]
+1. 청크 → 임베딩 → 검색
+  import numpy as np
+  from fastembed import TextEmbedding
+
+  DOC = """환불은 구매 후 7일 이내에만 가능하다. 개봉한 상품은 환불할 수 없다.
+
+  배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+
+  회원 등급은 실버, 골드, 플래티넘 세 가지다. 골드부터 배송비가 무료다."""
+
+  # 1) 청크: 빈 줄 기준으로 문단 단위로 자른다
+  chunks = [c.strip() for c in DOC.split("\n\n") if c.strip()]
+
+  # 2) 임베딩 + 저장: 여기서는 numpy 배열이 벡터DB 역할을 한다
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+  vectors = np.array(list(model.embed(chunks)))    # shape (3, 384) = 청크 3개, 384차원
+
+  # 3) 검색: 질문도 같은 모델로 임베딩 → 코사인 유사도가 높은 순으로 k개
+  def retrieve(question, k=2):
+      q = next(iter(model.embed([question])))
+      scores = vectors @ q / (np.linalg.norm(vectors, axis=1) * np.linalg.norm(q))
+      top = np.argsort(scores)[::-1][:k]
+      return [chunks[i] for i in top]
+
+1. 프롬프트 조립 → 생성
+  import anthropic
+
+  client = anthropic.Anthropic()    # ANTHROPIC_API_KEY를 읽는다. 코드에 키를 적지 않는다
+
+  def answer(question):
+      context = "\n---\n".join(retrieve(question))
+      response = client.beta.messages.create(
+          model="claude-opus-5-5",
+          max_tokens=16000,
+          output_config={"effort": "medium"},
+          betas=["server-side-fallback-2026-07-01"],
+          fallbacks="default",
+          system="[자료]에 있는 내용만으로 답한다. 자료에 없으면 '자료에 없음'이라고 답한다.",
+          messages=[{"role": "user", "content": f"[자료]\n{context}\n\n[질문]\n{question}"}],
+      )
+      if response.stop_reason == "refusal":
+          return "모델이 답변을 거절함"
+      return "".join(b.text for b in response.content if b.type == "text")
+
+  print(answer("물건 받고 나서 돈 돌려받을 수 있나요?"))
+  
+1. 읽는 법
+  - system의 "자료에 없으면 없다고 답한다"가 환각을 막는 핵심 문장이다 ★
+  - 자료와 질문을 [자료] / [질문]으로 구분해서 넣는다. 섞이면 모델이 자료를 지시로 착각할 수 있다
+  - fallbacks: 안전 분류기가 요청을 거절했을 때 다른 모델로 자동 재시도하는 옵션(베타). 없어도 RAG는 돈다
+
+[검색 결과 읽기 (위 코드를 돌린 실측값)]
+1. "물건 받고 나서 돈 돌려받을 수 있나요?" → 환불 문단 0.446 (1위)
+  - "환불"이라는 글자가 질문에 없어도 찾는다. 이것이 키워드 검색과의 차이
+1. "返品はできますか" (일본어) → 환불 문단 0.417 (1위)
+  - 다국어 임베딩 모델이라 질문과 문서의 언어가 달라도 찾는다
+1. "배송비 안 내려면?" → 배송 문단 0.245 (1위), 정답인 회원 등급 문단은 0.186 (2위) ★
+  - 글자가 겹치는 문단이 정답보다 위에 왔다. k=1이었으면 정답을 놓친다
+  - 그래서 k를 여유 있게 잡고, 필요하면 rerank로 순서를 다시 매긴다
+
+[품질을 좌우하는 것]
+1. 청크 크기: 크면 관계없는 내용이 섞이고, 작으면 문맥이 끊긴다. 문단·제목 단위로 자르는 것부터 시작한다
+1. overlap: 고정 길이로 자를 때 앞뒤 청크를 조금 겹쳐서, 경계에서 문장이 잘리는 것을 막는다
+1. k: 작으면 정답을 놓치고, 크면 잡음과 토큰 비용이 늘어난다
+1. hybrid search: 벡터 검색 + 키워드 검색(BM25)을 합친다
+  - 상품 코드·고유명사처럼 글자가 정확히 맞아야 하는 질문에 강하다
+1. rerank: 후보를 넉넉히 뽑은 뒤(예: 20개) 별도 모델로 다시 채점해서 상위 몇 개만 넘긴다
+1. 메타데이터 필터: 검색 전에 범위를 좁힌다 (이 유저의 문서만, 최신 버전만)
+
+[디버깅 순서 ★★]
+1. 답이 틀리면 먼저 retrieve()의 반환값을 출력해서 본다
+1. 정답 청크가 검색 결과에 없다 → 검색 문제. 청크·임베딩 모델·k·hybrid를 고친다
+1. 정답 청크가 있는데 답이 틀리다 → 생성 문제. 프롬프트를 고친다
+1. 대개는 검색 문제다. 검색이 틀리면 모델이 아무리 좋아도 답이 틀린다 ★
+
+[평가]
+1. 질문과 정답 청크의 쌍을 20~50개 만들어 두고, 설정을 바꿀 때마다 돌린다
+1. 검색 지표: 정답 청크가 상위 k개 안에 들어온 비율 (recall@k)
+1. 생성 지표: 답이 자료에 근거했는가(faithfulness), 질문에 답했는가
+1. 감으로 고치지 않고 숫자로 비교한다
+
+[다음 단계]
+1. numpy 배열을 pgvector 테이블로 바꾼다
+  상세: 같은 backend의 db-vector 노트 참조
+1. 검색이 부족할 때 질문을 고쳐서 다시 검색하는 루프를 만든다
+  상세: 같은 backend의 ai-langgraph 노트 참조
+1. 클라우드의 관리형 RAG를 써 본다
+  상세: knowledge → infra의 aws(3탄)·gcp·azure 노트 참조

@@ -1,0 +1,104 @@
+[임베딩 저장 - 문장과 벡터를 같이 넣기]
+
+1. 임베딩 저장하는 법 요약
+  테이블 만든다. → 내용을 임베딩한다. → 내용과 벡터를 같이 넣는다.
+
+
+
+1. 설치
+  app1/requirements.txt 수정 : psycopg 추가
+    fastembed
+    numpy
+    psycopg[binary]
+  $ cd app1
+  $ pip install -r requirements.txt
+  - psycopg : 파이썬에서 PostgreSQL에 접속하는 라이브러리
+
+
+
+1. 다음 코드를 삭제
+  app1/embed.py
+
+
+
+1. app1/schema.sql 생성 : 차원 수를 모델에 맞춘다.
+  -- 다시 실행해도 되도록 먼저 지운다.
+  DROP TABLE IF EXISTS docs;
+
+  -- 1. 테이블 만든다. 차원 수를 모델에 맞춘다. (이 모델은 384차원)
+  CREATE TABLE docs (
+    id bigserial PRIMARY KEY,
+    category text NOT NULL,
+    content text NOT NULL,
+    embedding vector(384)
+  );
+
+
+
+1. app1/insert.py 생성
+  import psycopg
+  from fastembed import TextEmbedding
+
+  DB_URL = "postgresql://postgres:secret@localhost:5433/postgres"
+
+  DOCS = [
+      ("환불", "환불은 구매 후 7일 이내에만 가능하다."),
+      ("환불", "개봉한 상품은 환불할 수 없다."),
+      ("배송", "배송은 결제 후 2~3일이 걸린다."),
+      ("배송", "제주와 도서 지역은 배송이 2일 더 걸린다."),
+      ("회원", "회원 등급은 실버, 골드, 플래티넘 세 가지다."),
+      ("회원", "골드 등급부터 배송비가 무료다."),
+  ]
+
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+
+  # 2. 내용을 임베딩한다. (여러 문장을 한꺼번에)
+  vectors = list(model.embed([content for category, content in DOCS]))
+
+  # 3. 벡터를 '[0.1, 0.2, ...]' 모양의 문자열로 바꿔서 넣는다.
+  with psycopg.connect(DB_URL) as conn:
+      for (category, content), vector in zip(DOCS, vectors):
+          conn.execute(
+              "INSERT INTO docs (category, content, embedding) VALUES (%s, %s, %s::vector)",
+              (category, content, str(vector.tolist())),
+          )
+
+  print(len(DOCS), "건 저장")
+
+
+
+1. app1/check.sql 생성
+  -- 4. 저장된 것을 확인한다. 벡터는 길어서 차원 수만 본다.
+  SELECT id, category, content, vector_dims(embedding) AS dims FROM docs ORDER BY id;
+
+
+
+1. 테스트
+  $ cd app1
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f schema.sql
+  $ python insert.py
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f check.sql
+  결과
+    6 건 저장
+
+    id | category | content                                     | dims
+    1  | 환불     | 환불은 구매 후 7일 이내에만 가능하다.       | 384
+    2  | 환불     | 개봉한 상품은 환불할 수 없다.               | 384
+    3  | 배송     | 배송은 결제 후 2~3일이 걸린다.              | 384
+    4  | 배송     | 제주와 도서 지역은 배송이 2일 더 걸린다.    | 384
+    5  | 회원     | 회원 등급은 실버, 골드, 플래티넘 세 가지다. | 384
+    6  | 회원     | 골드 등급부터 배송비가 무료다.              | 384
+
+
+
+1. ★★ 코드 읽는 법
+  %s : 값이 들어갈 자리다. SQL 문자열에 값을 직접 이어 붙이지 않고, 반드시 %s 와 튜플로 넘긴다. (SQL 인젝션 방지)
+  %s::vector : 문자열로 넘긴 '[0.1, 0.2, ...]' 를 DB가 vector 타입으로 바꾼다. 1단계에서 손으로 넣던 것과 같은 모양이다.
+  with psycopg.connect(...) : 블록이 정상적으로 끝나면 자동으로 commit 된다.
+  원문(content)과 벡터(embedding)를 한 row에 같이 둔다. 검색은 벡터로 하고, 보여주는 것은 원문이다.
+
+
+
+1. 보충
+  pgvector 파이썬 패키지(pip install pgvector)의 register_vector를 쓰면 문자열로 바꾸지 않고 numpy 배열을 그대로 넘길 수 있다.
+  여기서는 무엇이 DB로 가는지 보려고 문자열로 넘겼다.

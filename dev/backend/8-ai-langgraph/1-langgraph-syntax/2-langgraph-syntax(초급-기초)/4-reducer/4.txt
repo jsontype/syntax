@@ -1,0 +1,164 @@
+[reducer - 덮어쓰지 않고 합치기]
+
+1. reducer 쓰는 법 요약
+  State의 키에 Annotated로 합치는 함수를 붙인다. → 노드는 새로 생긴 부분만 돌려준다. → 기존 값에 합쳐진다.
+
+
+
+1. reducer 정의
+  reducer란, (기존 값, 새 값)을 받아서 합친 값을 돌려주는 함수다.
+  노드가 돌려준 값을 State에 어떻게 반영할지를 키마다 정한다.
+  reducer가 없는 키는 새 값으로 덮어쓴다. 지금까지 본 키는 전부 그랬다.
+
+
+
+1. ★★ reducer 특징
+  Annotated[타입, reducer 함수] 로 쓴다. 예 : logs: Annotated[list[str], operator.add]
+  operator.add는 파이썬의 + 다. 리스트 + 리스트는 이어 붙이기, 숫자 + 숫자는 더하기가 된다.
+  노드는 전체가 아니라 추가할 부분만 돌려준다. 한 개여도 {"logs": ["first 실행"]} 처럼 리스트로 감싼다.
+  같은 스텝에 두 노드가 같은 키에 쓰는 경우(병렬), reducer가 없는 키는 에러가 난다.
+
+
+
+1. 다음 코드를 삭제
+  app1/graph.py
+  app1/limit.py
+
+
+
+1. app1/reducer.py 생성
+  import operator
+  from typing import Annotated, TypedDict
+
+  from langgraph.graph import StateGraph, START, END
+
+
+  # 1. reducer : (기존 값, 새 값)을 받아서 합친 값을 돌려주는 함수. 직접 만들 수도 있다.
+  def keep_max(old: int, new: int):
+      return max(old, new)
+
+
+  # 2. Annotated[타입, reducer] 로 키마다 합치는 방법을 정한다.
+  class State(TypedDict):
+      last: str                                 # reducer 없음 : 새 값으로 덮어쓴다.
+      logs: Annotated[list[str], operator.add]  # 기존 리스트 + 새 리스트 : 뒤에 이어 붙인다.
+      count: Annotated[int, operator.add]       # 기존 숫자 + 새 숫자 : 더한다.
+      best: Annotated[int, keep_max]            # 직접 만든 reducer : 큰 값만 남긴다.
+
+
+  # 3. 두 노드가 같은 키 네 개에 값을 쓴다.
+  def first(state: State):
+      return {"last": "first", "logs": ["first 실행"], "count": 1, "best": 70}
+
+
+  def second(state: State):
+      return {"last": "second", "logs": ["second 실행"], "count": 1, "best": 30}
+
+
+  builder = StateGraph(State)
+  builder.add_node("first", first)
+  builder.add_node("second", second)
+  builder.add_edge(START, "first")
+  builder.add_edge("first", "second")
+  builder.add_edge("second", END)
+  graph = builder.compile()
+
+  # 4. 실행한다. 키마다 결과가 다르게 합쳐진다.
+  result = graph.invoke({"last": "", "logs": [], "count": 0, "best": 0})
+  for key, value in result.items():
+      print(key, ":", value)
+
+
+
+1. app1/parallel.py 생성 : 두 노드가 같은 스텝에 같은 키에 쓰는 경우
+  import operator
+  from typing import Annotated, TypedDict
+
+  from langgraph.errors import InvalidUpdateError
+  from langgraph.graph import StateGraph, START, END
+
+
+  # 1. 같은 키(found)에 쓰는 노드 두 개
+  def search_faq(state):
+      return {"found": ["FAQ: 환불은 구매 후 7일 이내"]}
+
+
+  def search_notice(state):
+      return {"found": ["공지: 연휴 기간 배송 지연"]}
+
+
+  # 2. START에서 두 노드로 화살표를 둘 다 긋는다. → 두 노드가 같은 스텝에 같이 실행된다. (병렬)
+  def build(state_type):
+      builder = StateGraph(state_type)
+      builder.add_node("search_faq", search_faq)
+      builder.add_node("search_notice", search_notice)
+      builder.add_edge(START, "search_faq")
+      builder.add_edge(START, "search_notice")
+      builder.add_edge("search_faq", END)
+      builder.add_edge("search_notice", END)
+      return builder.compile()
+
+
+  # 3. reducer가 없는 State : 한 스텝에 값이 두 개 오면 어느 쪽을 남길지 정할 수 없다. → 에러
+  class Overwrite(TypedDict):
+      found: list[str]
+
+
+  try:
+      build(Overwrite).invoke({"found": []})
+  except InvalidUpdateError as error:
+      print("InvalidUpdateError:", error)
+
+
+  # 4. reducer가 있는 State : 두 값을 이어 붙인다.
+  class Append(TypedDict):
+      found: Annotated[list[str], operator.add]
+
+
+  print(build(Append).invoke({"found": []}))
+
+
+
+1. 테스트 1 : 키마다 다르게 합쳐진다.
+  $ cd app1
+  $ python reducer.py
+  결과
+    last : second
+    logs : ['first 실행', 'second 실행']
+    count : 2
+    best : 70
+
+
+
+1. 결과 읽는 법
+  last  : reducer가 없다. first가 쓴 값을 second가 덮어썼다.
+  logs  : 두 노드가 돌려준 리스트가 실행된 순서대로 이어 붙었다.
+  count : 두 노드가 1씩 돌려줘서 2가 됐다.
+  best  : 70 다음에 30이 왔지만 keep_max가 큰 쪽을 남겼다.
+
+
+
+1. 테스트 2 : 병렬
+  $ python parallel.py
+  결과
+    InvalidUpdateError: At key 'found': Can receive only one value per step. Use an Annotated key to handle multiple values.
+    For troubleshooting, visit: https://docs.langchain.com/oss/python/langgraph/errors/INVALID_CONCURRENT_GRAPH_UPDATE
+    {'found': ['FAQ: 환불은 구매 후 7일 이내', '공지: 연휴 기간 배송 지연']}
+
+  - 첫 줄 : reducer가 없는 found에 한 스텝 동안 값이 두 개 와서 InvalidUpdateError가 났다.
+  - 마지막 줄 : reducer를 붙이자 두 노드의 결과가 한 리스트에 모였다.
+  - 여러 곳을 동시에 검색해서 결과를 모으는 흐름이 이 모양이다.
+
+
+
+1. 주의
+  reducer가 붙은 키에 리스트 전체를 돌려주면 안 된다. 기존 값에 또 더해져서 내용이 두 배가 된다.
+    return {"logs": state["logs"] + ["새 로그"]}     (잘못)
+    return {"logs": ["새 로그"]}                      (맞음)
+  reducer가 붙은 키는 노드에서 비울 수 없다. [] 를 돌려줘도 "기존 값 + []" 라서 그대로다.
+  invoke에 넣는 처음 값도 reducer를 거친다. reducer가 붙은 키는 처음 State에서 빼도 빈 값([] 이나 0)에서 시작한다.
+
+
+
+1. 보충 : 대화를 쌓는 것도 reducer다.
+  LLM과 주고받은 메시지를 리스트에 쌓는 것이 reducer의 가장 흔한 쓰임새다. 중급 1단계에서 한다.

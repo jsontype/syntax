@@ -1,0 +1,117 @@
+[State, Node, Edge - 그래프의 세 부품]
+
+1. 그래프 만드는 법 요약
+  State를 정한다. → Node를 만든다. → Edge로 잇는다. → compile 한다. → invoke 한다.
+
+
+
+1. LangGraph 정의
+  LangGraph란, LLM 앱의 흐름을 그래프(노드와 화살표)로 짜는 라이브러리다.
+  일직선 흐름(검색 → 생성)은 함수 두 개면 된다. LangGraph가 필요 없다.
+  분기(상황에 따라 다른 길)와 반복(될 때까지 다시)이 생기면 if 와 while 이 엉킨다. 그때 쓴다.
+  이번 단계는 일직선 그래프로 세 부품의 모양만 본다. 분기는 2단계, 반복은 3단계에서 한다.
+
+
+
+1. ★★ 세 부품
+  State : 그래프 전체가 공유하는 데이터. TypedDict로 키와 타입을 정한다.
+  Node  : State를 받아서 "바뀐 부분만" dict로 돌려주는 함수. 돌려주지 않은 키는 그대로 남는다.
+  Edge  : 노드와 노드를 잇는 화살표. 다음에 어느 노드를 실행할지 정한다.
+  START, END : 시작과 끝을 나타내는 특수 노드. 실행할 함수는 없다.
+
+
+
+1. 설치 (python 3.11 이상)
+  app1/requirements.txt 생성
+    langgraph
+  $ cd app1
+  $ pip install -r requirements.txt
+  - 준비하기 단계에서 이미 설치했으면 건너뛴다.
+  - 초급은 전부 langgraph 하나만 쓴다. API 키는 필요 없다.
+
+
+
+1. app1/graph.py 생성
+  from typing import TypedDict
+
+  from langgraph.graph import StateGraph, START, END
+
+
+  # 1. State : 그래프 전체가 공유하는 데이터. 모든 노드가 여기서 읽고 여기에 쓴다.
+  class State(TypedDict):
+      question: str
+      category: str
+      answer: str
+
+
+  # 2. Node : State를 받아서 "바뀐 부분만" dict로 돌려주는 함수
+  def classify(state: State):
+      category = "환불" if "환불" in state["question"] else "기타"
+      return {"category": category}
+
+
+  def reply(state: State):
+      return {"answer": f"{state['category']} 문의로 접수했습니다."}
+
+
+  # 3. 그래프를 조립한다. 노드를 등록하고 Edge(화살표)로 잇는다.
+  builder = StateGraph(State)
+  builder.add_node("classify", classify)
+  builder.add_node("reply", reply)
+  builder.add_edge(START, "classify")
+  builder.add_edge("classify", "reply")
+  builder.add_edge("reply", END)
+
+  # 4. compile 해야 실행할 수 있는 그래프가 된다.
+  graph = builder.compile()
+
+  # 5. 실행한다. 처음 State를 넣으면 마지막 State가 나온다.
+  print(graph.invoke({"question": "환불 되나요?"}))
+  print(graph.invoke({"question": "영업시간이 어떻게 되나요?"}))
+
+  # 6. 그래프의 모양을 확인한다. 화살표를 하나씩 출력한다.
+  for edge in graph.get_graph().edges:
+      print(edge.source, "→", edge.target)
+
+
+
+1. 테스트
+  $ cd app1
+  $ python graph.py
+  결과
+    {'question': '환불 되나요?', 'category': '환불', 'answer': '환불 문의로 접수했습니다.'}
+    {'question': '영업시간이 어떻게 되나요?', 'category': '기타', 'answer': '기타 문의로 접수했습니다.'}
+    __start__ → classify
+    classify → reply
+    reply → __end__
+
+
+
+1. 결과 읽는 법
+  첫 줄 : question 하나만 넣었는데 category와 answer가 채워져서 나왔다.
+    classify가 category를 쓰고, reply가 그 category를 읽어서 answer를 썼다. 노드끼리는 State로만 주고받는다.
+  classify는 {"category": ...} 만 돌려줬는데 question이 지워지지 않았다. 돌려준 키만 바뀌고 나머지는 남는다.
+  셋째 줄부터 : 화살표 목록이다. START와 END의 실제 이름이 __start__, __end__ 인 것이 보인다.
+
+
+
+1. ★★ 코드 읽는 법
+  StateGraph(State) : 이 State를 쓰는 그래프의 설계도를 만든다. 아직 실행할 수 없다.
+  add_node("이름", 함수) : 노드를 등록한다. 이름은 Edge에서 이 노드를 가리킬 때 쓴다.
+  add_edge("A", "B") : A가 끝나면 B를 실행한다.
+  compile() : 설계도를 검사해서 실행할 수 있는 그래프로 만든다. 없는 노드로 가는 Edge가 있으면 여기서 ValueError가 난다.
+  invoke(처음 State) : START부터 END까지 실행하고 마지막 State를 돌려준다.
+
+
+
+1. 주의 (전부 langgraph 1.3.6에서 확인한 동작이다)
+  노드가 State에 없는 키를 돌려주면 에러 없이 버려진다.
+    {"catgory": "환불"} 처럼 키 이름에 오타를 내면 아무 일도 일어나지 않아서 찾기 어렵다.
+  노드 안에서 state["category"] = "환불" 처럼 직접 고쳐도 State는 바뀌지 않는다. 바뀐 부분을 반드시 return 한다.
+  compile() 하기 전의 builder에는 invoke가 없다. AttributeError가 난다.
+
+
+
+1. 보충 : 그래프를 그림으로 볼 때
+  print(graph.get_graph().draw_mermaid()) 를 넣으면 mermaid 문법의 글자가 출력된다.
+  그 글자를 https://mermaid.live 에 붙여 넣으면 그림으로 보인다.

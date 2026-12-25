@@ -1,0 +1,233 @@
+[평가 - 검색을 숫자로 재기 (recall@k)]
+
+1. 평가하는 법 요약
+  질문과 정답 청크의 쌍을 모은다(평가셋). → 질문마다 검색해서 정답이 k위 안에 들어왔는지 센다. → 설정을 바꿀 때마다 다시 돌려서 숫자를 비교한다.
+
+
+
+1. recall@k 정의
+  정답 청크가 검색 결과의 k위 안에 들어온 질문의 비율이다.
+    질문 22개 중 18개가 3위 안에 들어왔으면 recall@3 = 18/22 = 0.82
+  RAG에서는 위에서 k개가 그대로 LLM에 간다. 그래서 "정답이 k개 안에 있는가"가 검색의 성적표다.
+
+
+
+1. ★★ 평가가 필요한 이유
+  검색을 고치면 어떤 질문은 좋아지고 어떤 질문은 나빠진다. 질문 한두 개만 보고 고치면 다른 질문이 망가진 것을 모른다.
+  감으로 고치지 않는다. 고칠 때마다 같은 평가셋을 돌려서 숫자로 비교한다.
+  검색 평가는 LLM을 부르지 않는다. 요금 없이 몇 번이든 돌릴 수 있다.
+
+
+
+1. 설치 (3단계와 같다)
+  app1/requirements.txt 생성
+    fastembed
+    numpy
+  $ cd app1
+  $ pip install -r requirements.txt
+
+
+
+1. 다음 코드를 삭제
+  app1/hybrid.py
+
+
+
+1. app1/docs.txt 생성 (3단계와 같다)
+  환불은 구매 후 7일 이내에만 가능하다. 개봉한 상품은 환불할 수 없다.
+
+  교환은 구매 후 14일 이내에 가능하다. 교환할 때 드는 배송비는 고객이 낸다.
+
+  배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+
+  회원 등급은 실버, 골드, 플래티넘 세 가지다. 골드부터 배송비가 무료다.
+
+  결제는 신용카드와 계좌이체를 지원한다. 할부는 5만 원 이상 결제할 때만 가능하다.
+
+  고객센터는 평일 오전 9시부터 오후 6시까지 운영한다. 주말과 공휴일은 쉰다.
+
+  무선 청소기 AX-200 은 무게가 1.2kg 이다. 한 번 충전하면 40분 동안 쓸 수 있다.
+
+  무선 청소기 AX-300 은 무게가 1.5kg 이다. 한 번 충전하면 60분 동안 쓸 수 있다.
+
+  공기청정기 PF-10 은 필터를 6개월마다 교체한다. 필터는 고객센터에서 살 수 있다.
+
+  쿠폰은 한 번 결제할 때 한 장만 쓸 수 있다. 쿠폰으로 할인받은 금액은 환불할 때 돌려주지 않는다.
+
+
+
+1. app1/search.py 생성 : 3단계의 hybrid.py 에서 출력하는 부분(7번)만 뺀 것이다. 다른 파일에서 불러다 쓴다.
+  import math
+  from collections import Counter
+
+  import numpy as np
+  from fastembed import TextEmbedding
+
+  # 1. 청크 : 빈 줄로 나눈 문단 하나가 청크 하나다.
+  with open("docs.txt", encoding="utf-8") as f:
+      chunks = [c.strip() for c in f.read().split("\n\n") if c.strip()]
+
+  # 2. 벡터 검색 준비 : 청크를 임베딩해 둔다.
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+  vectors = np.array(list(model.embed(chunks)))
+
+
+  # 3. 키워드 검색 준비 : 글을 두 글자씩 잘라서 토큰으로 쓴다. ("환불은" → "환불", "불은")
+  #    형태소 분석기가 없어도 "환불은"과 "환불하고"가 "환불"에서 만난다.
+  def tokenize(text):
+      tokens = []
+      for word in text.lower().split():
+          word = "".join(ch for ch in word if ch.isalnum())
+          tokens += [word[i : i + 2] for i in range(len(word) - 1)] or [word]
+      return [token for token in tokens if token]
+
+
+  chunk_tokens = [tokenize(chunk) for chunk in chunks]
+  df = Counter(token for tokens in chunk_tokens for token in set(tokens))  # 그 토큰이 나오는 청크 수
+  avg_len = sum(len(tokens) for tokens in chunk_tokens) / len(chunks)
+
+
+  # 4. 벡터 검색 : (점수, 청크 번호)를 점수가 높은 순으로 돌려준다.
+  def vector_search(question):
+      q = next(iter(model.embed([question])))
+      scores = vectors @ q / (np.linalg.norm(vectors, axis=1) * np.linalg.norm(q))
+      return sorted(((float(score), i) for i, score in enumerate(scores)), reverse=True)
+
+
+  # 5. 키워드 검색(BM25) : 질문의 토큰이 청크에 있으면 점수를 준다. 드문 토큰일수록 점수가 크다.
+  #    겹치는 토큰이 하나도 없는 청크는 결과에 넣지 않는다.
+  def keyword_search(question, k1=1.5, b=0.75):
+      results = []
+      for i, tokens in enumerate(chunk_tokens):
+          tf = Counter(tokens)
+          score = 0.0
+          for token in set(tokenize(question)):
+              if token in tf:
+                  idf = math.log(1 + (len(chunks) - df[token] + 0.5) / (df[token] + 0.5))
+                  score += idf * tf[token] * (k1 + 1) / (tf[token] + k1 * (1 - b + b * len(tokens) / avg_len))
+          if score > 0:
+              results.append((score, i))
+      return sorted(results, reverse=True)
+
+
+  # 6. hybrid(RRF) : 두 검색의 점수가 아니라 "순위"를 합친다. 청크마다 1/(60+순위)를 더한다.
+  def hybrid_search(question, c=60):
+      scores = Counter()
+      for results in (vector_search(question), keyword_search(question)):
+          for rank, (score, i) in enumerate(results, 1):
+              scores[i] += 1 / (c + rank)
+      return sorted(((score, i) for i, score in scores.items()), reverse=True)
+
+
+
+1. app1/evalset.txt 생성 : 한 줄이 "질문|정답 청크에 들어 있는 글"
+  물건 받고 나서 돈 돌려받을 수 있나요?|환불은 구매
+  돈 돌려받고 싶어요|환불은 구매
+  환불하고 싶어요|환불은 구매
+  환불 규정 알려줘|환불은 구매
+  뜯어 본 물건도 환불돼요?|환불은 구매
+  바꾸고 싶은데 언제까지 돼요?|교환은 구매
+  교환 배송비는 누가 내요?|교환은 구매
+  제주도인데 며칠 걸려요?|배송은 결제
+  배송 얼마나 걸려요?|배송은 결제
+  배송비 안 내려면?|회원 등급
+  골드 회원은 뭐가 좋아요?|회원 등급
+  카드로 낼 수 있어요?|결제는 신용
+  할부 되나요?|결제는 신용
+  토요일에 전화해도 돼요?|고객센터는 평일
+  고객센터 몇 시까지 해요?|고객센터는 평일
+  AX-300 은 몇 분 쓸 수 있어요?|AX-300
+  AX-200 무게가 얼마예요?|AX-200
+  청소기 중에 가벼운 건 뭐예요?|AX-200
+  PF-10 필터 언제 갈아요?|PF-10
+  필터는 어디서 사요?|PF-10
+  쿠폰 두 장 쓸 수 있어요?|쿠폰은 한
+  쿠폰 쓴 것도 환불하면 돌려받나요?|쿠폰은 한
+
+
+
+1. app1/eval.py 생성
+  from search import chunks, hybrid_search, keyword_search, vector_search
+
+  METHODS = [("벡터", vector_search), ("키워드", keyword_search), ("hybrid", hybrid_search)]
+
+  # 1. 평가셋을 읽는다. 한 줄이 "질문|정답 청크에 들어 있는 글"
+  with open("evalset.txt", encoding="utf-8") as f:
+      evalset = [line.strip().split("|") for line in f if line.strip()]
+
+
+  # 2. 정답 청크가 검색 결과의 몇 위에 있는지 찾는다. 결과에 없으면 None
+  def rank_of(search, question, key):
+      for rank, (score, i) in enumerate(search(question), 1):
+          if key in chunks[i]:
+              return rank
+      return None
+
+
+  ranks = {name: [rank_of(search, question, key) for question, key in evalset] for name, search in METHODS}
+
+  # 3. recall@k : 정답 청크가 k위 안에 들어온 질문의 비율
+  print(f"질문 {len(evalset)}개")
+  for name, search in METHODS:
+      cells = []
+      for k in (1, 2, 3):
+          hit = sum(1 for rank in ranks[name] if rank is not None and rank <= k)
+          cells.append(f"recall@{k} {hit / len(evalset):.2f} ({hit}개)")
+      print(f"  {name} : " + " / ".join(cells))
+
+  # 4. 3위 안에 못 넣은 질문을 검색 방식별로 출력한다. 고칠 곳이 여기서 보인다.
+  for name, search in METHODS:
+      print(f"[{name}] 3위 안에 못 넣은 질문")
+      for (question, key), rank in zip(evalset, ranks[name]):
+          if rank is None or rank > 3:
+              print(f"  {question} → {'결과에 없음' if rank is None else f'{rank}위'}")
+
+
+
+1. 테스트
+  $ cd app1
+  $ python eval.py
+  결과
+    질문 22개
+      벡터 : recall@1 0.64 (14개) / recall@2 0.77 (17개) / recall@3 0.82 (18개)
+      키워드 : recall@1 0.73 (16개) / recall@2 0.86 (19개) / recall@3 0.86 (19개)
+      hybrid : recall@1 0.68 (15개) / recall@2 0.95 (21개) / recall@3 0.95 (21개)
+    [벡터] 3위 안에 못 넣은 질문
+      물건 받고 나서 돈 돌려받을 수 있나요? → 4위
+      돈 돌려받고 싶어요 → 6위
+      환불 규정 알려줘 → 5위
+      할부 되나요? → 5위
+    [키워드] 3위 안에 못 넣은 질문
+      돈 돌려받고 싶어요 → 결과에 없음
+      바꾸고 싶은데 언제까지 돼요? → 결과에 없음
+      토요일에 전화해도 돼요? → 결과에 없음
+    [hybrid] 3위 안에 못 넣은 질문
+      돈 돌려받고 싶어요 → 6위
+
+
+
+1. ★★ 결과 읽는 법
+  recall@3 : 벡터 0.82 → hybrid 0.95. 3위 안에 못 넣은 질문이 4개에서 1개로 줄었다.
+    벡터가 놓친 4개 중 3개를 hybrid 가 살렸다. 키워드가 놓친 3개 중 2개도 hybrid 에서는 들어온다.
+  recall@1 은 hybrid(0.68)가 키워드(0.73)보다 낮다. 합치면 1위 자리는 오히려 흔들릴 수 있다.
+    RAG에서는 1위를 맞히는 것이 아니라 k개 안에 넣는 것이 목표다. 그래서 recall@2, recall@3 을 본다.
+  hybrid 는 recall@2 와 recall@3 이 같다(0.95). 이 문서와 이 질문에서는 k=2 로도 같은 성적이다. k를 줄이면 요금이 준다.
+  "물건 받고 나서 돈 돌려받을 수 있나요?" : 초급 3단계에서는 환불 청크가 1위였다. 여기서는 벡터 4위다.
+    쿠폰 청크(환불할 때 돌려주지 않는다)가 문서에 들어오면서 밀렸다. 문서를 더하면 잘 되던 질문이 나빠질 수 있다.
+    문서를 넣거나 고쳤을 때도 평가를 다시 돌리는 이유다.
+  "돈 돌려받고 싶어요" 는 셋 다 못 찾는다. 다음에 고칠 곳이 이 질문이다.
+
+
+
+1. 평가셋 만드는 법
+  실제 사용자 질문에서 모으는 것이 가장 좋다. 없으면 문서를 보고 "이 문단이 답인 질문"을 여러 말투로 만든다.
+  쉬운 질문만 넣지 않는다. 문서의 단어를 쓰지 않은 질문("돈 돌려받고 싶어요")이 약한 곳을 드러낸다.
+  20~50개면 시작할 수 있다. 틀린 답이 나올 때마다 그 질문을 평가셋에 더한다.
+
+
+
+1. 주의
+  이 평가는 검색만 본다. 정답 청크가 들어갔는데 답이 틀리는 것(생성 문제)은 잡지 못한다.
+    생성 평가는 답이 자료에 근거했는지, 질문에 답했는지를 본다. 사람이 읽거나 LLM에게 채점을 시킨다.
+  정답을 "청크에 들어 있는 글"로 적었다. 청크를 다시 자르면 그 글이 여전히 한 청크 안에 있는지 확인한다.
+  import 로 search.py 를 불러오면 app1 에 __pycache__ 폴더가 생긴다. 파이썬이 만드는 캐시다. 지워도 된다.

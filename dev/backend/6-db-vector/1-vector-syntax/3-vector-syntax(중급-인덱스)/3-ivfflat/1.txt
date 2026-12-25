@@ -1,0 +1,95 @@
+[IVFFlat 인덱스 - 묶음으로 나눠서 찾기]
+
+1. IVFFlat 인덱스 쓰는 법 요약
+  데이터를 먼저 넣는다. → 인덱스 만든다. → probes로 정확도와 속도를 조절한다.
+
+
+
+1. ★★ IVFFlat 특징
+  벡터를 lists개의 묶음으로 나눠 두고, 검색할 때는 질문 벡터와 가까운 묶음 몇 개만 뒤진다.
+  HNSW보다 만드는 시간이 짧고 메모리를 덜 쓴다. 대신 검색 성능(속도 대비 정확도)은 HNSW보다 낮다.
+  데이터를 넣은 뒤에 만들어야 한다. 묶음의 기준점을 들어 있는 데이터로 정하기 때문이다.
+    빈 테이블에 만들면 기준점이 엉터리가 된다.
+  lists 시작값 : row 100만 건 이하면 rows / 1000, 그 이상이면 sqrt(rows)
+
+
+
+1. app1/index.sql 수정
+  -- 다시 실행해도 되도록 먼저 지운다. HNSW 인덱스도 지워서 IVFFlat만 남긴다.
+  DROP INDEX IF EXISTS idx_big_hnsw;
+  DROP INDEX IF EXISTS idx_big_ivf;
+
+  -- 1. IVFFlat 인덱스를 만든다. lists = 묶음 개수 (row 1만 건 / 1000 = 10)
+  CREATE INDEX idx_big_ivf ON big_items USING ivfflat (embedding vector_l2_ops) WITH (lists = 10);
+
+
+
+1. app1/explain.sql 수정
+  -- 2. 실행 계획을 본다. Index Scan using idx_big_ivf 가 나온다.
+  EXPLAIN ANALYZE
+  SELECT id FROM big_items
+  ORDER BY embedding <-> (SELECT embedding FROM big_items WHERE id = 1)
+  LIMIT 5;
+
+  -- 3. probes : 묶음 10개 중 몇 개를 뒤질지. 기본 -1 은 sqrt(lists) 를 뜻한다.
+  SHOW ivfflat.probes;
+
+  SELECT array_agg(id) AS probes_default FROM (
+    SELECT id FROM big_items
+    ORDER BY embedding <-> (SELECT embedding FROM big_items WHERE id = 1)
+    LIMIT 10
+  ) AS t;
+
+  -- 4. probes = 1 : 가장 가까운 묶음 하나만 뒤진다. 빠르지만 많이 놓친다.
+  SET ivfflat.probes = 1;
+
+  SELECT array_agg(id) AS probes_1 FROM (
+    SELECT id FROM big_items
+    ORDER BY embedding <-> (SELECT embedding FROM big_items WHERE id = 1)
+    LIMIT 10
+  ) AS t;
+
+  -- 5. probes = lists : 묶음을 전부 뒤진다. 정확 검색과 같아진다. (인덱스를 쓰는 의미가 없어진다)
+  SET ivfflat.probes = 10;
+
+  SELECT array_agg(id) AS probes_10 FROM (
+    SELECT id FROM big_items
+    ORDER BY embedding <-> (SELECT embedding FROM big_items WHERE id = 1)
+    LIMIT 10
+  ) AS t;
+
+  RESET ivfflat.probes;
+
+
+
+1. 테스트 (앞 단계의 seed.sql을 먼저 실행해 둔다)
+  $ cd app1
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f index.sql
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f explain.sql
+  결과 (실행 계획은 핵심 줄만 옮겼다)
+    Limit
+      ->  Index Scan using idx_big_ivf on big_items  (actual ... rows=5 ...)
+            Order By: (embedding <-> ...)
+    Execution Time: 0.170 ms
+
+    ivfflat.probes : -1
+
+    정답(1단계)    : {1,2718,1182,4740,6841,177,325,6044,8864,2416}
+    probes_default : {1,2718,1182,4740,6841,8864,2416,7826,9182,9106}   → 10개 중 7개 일치
+    probes_1       : {1,1182,6841,8864,2416,7826,9106,6140,4872,5393}   → 10개 중 5개 일치
+    probes_10      : {1,2718,1182,4740,6841,177,325,6044,8864,2416}     → 10개 모두 일치
+
+
+
+1. 결과 읽는 법
+  HNSW 단계에서는 10개를 모두 찾았는데, IVFFlat은 기본 설정에서 3개를 놓쳤다.
+    정답 벡터가 뒤지지 않은 묶음에 들어 있었기 때문이다.
+  probes를 줄이면 더 놓치고(5개), lists와 같게 하면 전부 찾는다. 대신 전부 뒤지므로 느려진다.
+  이것이 근사 검색의 본질이다 : 덜 뒤질수록 빠르고, 덜 뒤질수록 놓친다.
+  인덱스를 만들 때마다 묶음이 다르게 나뉘므로, 일치하는 개수는 실행할 때마다 달라진다.
+
+
+
+1. 무엇을 고르나
+  기본은 HNSW다.
+  IVFFlat은 인덱스를 만드는 시간이나 메모리가 문제가 될 때 검토한다.

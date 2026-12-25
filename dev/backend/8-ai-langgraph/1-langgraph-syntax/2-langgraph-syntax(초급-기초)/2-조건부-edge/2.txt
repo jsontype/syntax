@@ -1,0 +1,132 @@
+[조건부 Edge - State를 보고 갈 길을 고르기]
+
+1. 분기 만드는 법 요약
+  판단할 재료를 State에 적는다. → route 함수가 다음 노드의 이름을 돌려준다. → add_conditional_edges로 잇는다.
+
+
+
+1. 조건부 Edge 정의
+  조건부 Edge(conditional edge)란, 실행할 때 State를 보고 다음 노드를 고르는 화살표다.
+  고정 Edge(add_edge)는 항상 같은 곳으로 간다. 조건부 Edge는 그때그때 갈 곳이 달라진다.
+  코드의 if 문에 해당한다.
+
+
+
+1. ★★ route 함수 특징
+  route는 노드가 아니다. add_node로 등록하지 않는다.
+  State를 받아서 "다음에 갈 노드의 이름"을 문자열로 돌려준다.
+  State를 바꾸지 않는다. 읽기만 한다. 판단에 필요한 값은 앞의 노드가 State에 미리 적어 둔다.
+  add_conditional_edges("출발 노드", route, [갈 수 있는 노드의 목록])
+
+
+
+1. app1/graph.py 수정
+  import sys
+  from typing import TypedDict
+
+  from langgraph.graph import StateGraph, START, END
+
+
+  class State(TypedDict):
+      question: str
+      category: str
+      answer: str
+
+
+  # 1. 질문을 분류해서 State에 적어 둔다.
+  def classify(state: State):
+      question = state["question"]
+      if "환불" in question:
+          return {"category": "refund"}
+      if "배송" in question:
+          return {"category": "shipping"}
+      return {"category": "etc"}
+
+
+  # 2. 분류마다 답하는 노드를 따로 둔다.
+  def refund(state: State):
+      return {"answer": "환불은 구매 후 7일 이내에만 가능합니다."}
+
+
+  def shipping(state: State):
+      return {"answer": "배송은 결제 후 2~3일이 걸립니다."}
+
+
+  def fallback(state: State):
+      return {"answer": "상담원에게 연결합니다."}
+
+
+  # 3. route : 노드가 아니다. State를 보고 "다음에 갈 노드의 이름"을 돌려주는 함수다.
+  def route(state: State):
+      if state["category"] == "refund":
+          return "refund"
+      if state["category"] == "shipping":
+          return "shipping"
+      return "fallback"
+
+
+  builder = StateGraph(State)
+  builder.add_node("classify", classify)
+  builder.add_node("refund", refund)
+  builder.add_node("shipping", shipping)
+  builder.add_node("fallback", fallback)
+  builder.add_edge(START, "classify")
+
+  # 4. 조건부 Edge : classify가 끝나면 route를 부르고, 돌려준 이름의 노드로 간다.
+  #    세 번째 인자는 갈 수 있는 노드의 목록이다.
+  builder.add_conditional_edges("classify", route, ["refund", "shipping", "fallback"])
+
+  builder.add_edge("refund", END)
+  builder.add_edge("shipping", END)
+  builder.add_edge("fallback", END)
+  graph = builder.compile()
+
+  # 5. 질문을 받아 실행한다.
+  question = sys.argv[1] if len(sys.argv) > 1 else "환불 되나요?"
+  result = graph.invoke({"question": question})
+  print("질문:", question)
+  print("분류:", result["category"])
+  print("답:", result["answer"])
+
+
+
+1. 테스트
+  $ cd app1
+  $ python graph.py
+  $ python graph.py "배송은 언제 오나요?"
+  $ python graph.py "영업시간이 어떻게 되나요?"
+  결과
+    질문: 환불 되나요?
+    분류: refund
+    답: 환불은 구매 후 7일 이내에만 가능합니다.
+
+    질문: 배송은 언제 오나요?
+    분류: shipping
+    답: 배송은 결제 후 2~3일이 걸립니다.
+
+    질문: 영업시간이 어떻게 되나요?
+    분류: etc
+    답: 상담원에게 연결합니다.
+
+
+
+1. 결과 읽는 법
+  질문마다 다른 노드가 실행됐다. refund, shipping, fallback 중 하나만 실행되고 나머지 둘은 건너뛴다.
+  classify가 State에 category를 적고, route가 그 category를 읽어서 갈 곳을 정했다.
+    판단(노드)과 길 고르기(route)를 나눠 두면, 판단 결과가 State에 남아서 나중에 확인할 수 있다.
+  어디에도 해당하지 않는 질문은 fallback으로 간다. 빠져나갈 길을 하나 만들어 두는 것이 안전하다.
+
+
+
+1. 주의 (전부 langgraph 1.3.6에서 확인한 동작이다)
+  route가 목록에 없는 이름을 돌려주면 실행 중에 KeyError가 난다. compile 할 때는 잡히지 않는다.
+  한 노드에서 고정 Edge와 조건부 Edge를 둘 다 그으면 양쪽이 다 실행된다.
+    갈 곳을 하나만 고르려면, 한 노드에서 나가는 길은 둘 중 한 가지만 쓴다.
+  세 번째 인자(목록)를 빼도 실행은 된다. 대신 그래프의 모양을 출력할 때 어디로 갈 수 있는지가 나오지 않는다.
+
+
+
+1. 보충 : 세 번째 인자를 dict로 줄 때
+  route가 돌려주는 값과 노드 이름을 다르게 쓰고 싶을 때 쓴다. {route가 돌려주는 값: 노드 이름}
+    builder.add_conditional_edges("classify", route, {"환불": "refund", "배송": "shipping", "기타": "fallback"})
+  이때 route는 "환불", "배송", "기타" 중 하나를 돌려준다.

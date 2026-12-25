@@ -1,0 +1,92 @@
+[Azure: Microsoft Azure 기초 (AWS와 대응시켜서 보기)]
+참조 URL: https://learn.microsoft.com/ko-kr/azure/
+
+1. AWS와 다른 점부터
+  관리 계층 4단 : Management Group > Subscription > Resource Group > Resource ★★
+    정책·권한·예산이 위에서 아래로 상속된다.
+  Subscription : 과금과 환경 분리의 단위. 개발/검증/운영을 구독으로 나눈다.
+  Resource Group : 수명주기가 같은 리소스를 묶는 폴더. 모든 리소스는 반드시 어느 한 그룹에 속한다. ★★
+    그룹을 지우면 안의 리소스가 전부 지워진다. → 실습 정리가 쉽다.
+  Microsoft Entra ID : 사용자·조직 인증. (구 Azure Active Directory, Azure AD) ★
+    사내 Microsoft 365 계정과 그대로 이어진다. 기업이 Azure를 고르는 큰 이유.
+  Region : 도쿄 japaneast, 오사카 japanwest, 서울 koreacentral.
+  용어 상세: knowledge → 교육의 IT용어 cloud(azure) 노트 참조
+
+1. Core Terms (AWS 대응)
+  Virtual Machines : VM. (= EC2)
+  App Service : 웹앱 PaaS. 코드를 올리면 실행해 준다. (≒ Elastic Beanstalk)
+  Container Apps : 컨테이너를 서버리스로 실행. (≒ ECS Fargate, GCP의 Cloud Run) ★
+  Azure Functions : 함수 단위 실행. (= Lambda)
+  AKS : 관리형 Kubernetes. (= EKS)
+  Blob Storage : 오브젝트 스토리지. Storage Account 안에 만든다. (= S3)
+  Azure Database for PostgreSQL : 관리형 PostgreSQL. (= RDS)
+  Container Registry (ACR) : 컨테이너 이미지 저장소. (= ECR)
+  RBAC / Managed Identity : 역할 기반 권한 / 앱·서버가 쓰는 신원. (= IAM / IAM Role에 해당)
+
+
+
+[az CLI 시작]
+
+1. 설치
+  https://learn.microsoft.com/ko-kr/cli/azure/install-azure-cli
+
+1. 로그인과 구독 확인
+  $ az login
+  $ az account show
+  $ az account set --subscription "<구독 이름 또는 ID>"
+
+1. Resource Group 만들기
+  $ az group create --name rg-app1 --location japaneast
+
+
+
+[Container Apps에 소스째로 배포]
+
+1. Dockerfile이 있는 앱 폴더에서
+  $ az containerapp up --name app1 --resource-group rg-app1 --location japaneast --source . --ingress external
+  자동으로 만들어지는 것 : Container Apps 환경, Log Analytics 워크스페이스, Container Registry. ★
+    Dockerfile로 이미지를 빌드해서 Registry에 push한 뒤 배포까지 한다.
+    --resource-group을 생략하면 Resource Group도 새로 만든다.
+  --ingress external : 외부에서 접속할 수 있는 URL을 연다.
+  앱이 듣는 포트가 안 맞으면 --target-port로 지정한다.
+  상세: 같은 infra의 docker(dockerfile) 노트 참조
+
+1. 삭제 : 그룹째 지운다
+  $ az group delete --name rg-app1
+
+
+
+[AI 쪽: Microsoft Foundry]
+
+1. 이름이 여러 번 바뀌었다 ★
+  Azure AI Studio -> Azure AI Foundry -> Microsoft Foundry (현재)
+  Azure AI Services -> Foundry Tools
+  Azure AI Search -> Foundry IQ (브랜드명. 문서에는 "Foundry IQ (Azure AI Search)"로 같이 쓴다)
+  구인 공고·기존 코드에는 예전 이름이 남아 있다. 둘 다 알아둔다.
+
+1. 하는 일 (AWS Bedrock에 대응)
+  Foundry 리소스 하나 아래에 프로젝트를 만들고, 그 안에서 모델 배포·에이전트·평가를 한다.
+  Azure OpenAI : OpenAI 모델(GPT 계열)을 Azure 계정·권한·과금으로 쓴다. Azure의 대표적인 강점. ★
+    기존 Azure OpenAI 리소스는 엔드포인트와 키를 유지한 채 Foundry 리소스로 업그레이드할 수 있다.
+  Foundry Models : OpenAI 외의 타사 모델도 고른다.
+  Foundry Agent Service : 에이전트 실행 서비스.
+
+1. RAG 관련
+  Foundry IQ (Azure AI Search) : 전문 검색·벡터 검색·하이브리드 검색을 지원하는 관리형 검색 서비스. ★
+    Azure에서 RAG를 만들 때의 기본 부품. Foundry IQ의 knowledge base를 쓰려면 Azure AI Search 리소스가 필요하다.
+  Azure Database for PostgreSQL : pgvector 확장을 지원한다.
+    확장을 allowlist에 추가한 뒤, DB마다 CREATE EXTENSION vector; 를 실행한다.
+    allowlist 확인 : SHOW azure.extensions;
+  상세: backend → db-vector, ai-rag 노트 참조
+
+
+
+[무료 범위와 과금 주의]
+
+1. 신규 가입 : $200 크레딧, 30일. 그 뒤에는 종량제로 전환해야 계속 쓸 수 있다.
+  인기 서비스 20여 종은 12개월간 매달 무료량이 있고, 65종 이상은 상시 무료량이 있다.
+  AI Search 상시 무료 : 저장 50MB, 인덱스 3개.
+
+1. 실습 후 정리 ★★
+  실습은 전용 Resource Group을 만들어서 하고, 끝나면 그룹째 지운다.
+  Azure Portal의 Cost Management에서 예산 알림을 걸어 둔다.

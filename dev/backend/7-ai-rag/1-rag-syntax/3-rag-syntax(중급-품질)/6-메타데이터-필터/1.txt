@@ -1,0 +1,286 @@
+[메타데이터 필터 - 출처를 같이 저장하고 범위를 좁혀서 찾기]
+
+1. 메타데이터 쓰는 법 요약
+  청크를 저장할 때 출처(어느 문서인가)를 같이 넣는다. → 검색할 때 WHERE 로 범위를 좁힌다. → 프롬프트와 근거에 출처를 같이 보여 준다.
+
+
+
+1. 메타데이터 정의
+  청크의 내용이 아니라 청크에 "대한" 정보다. 출처(문서 이름), 제품, 작성일, 버전, 볼 수 있는 사람 같은 것이다.
+  벡터 옆의 일반 컬럼에 넣는다. pgvector 는 PostgreSQL 이라서 평범한 컬럼과 WHERE 를 그대로 쓴다.
+
+
+
+1. ★★ 메타데이터가 필요한 이유
+  문서를 청크로 자르면, 청크는 자기가 어느 문서에서 왔는지를 잃는다.
+    제품 설명서의 "보증 기간은 구매한 날부터 2년이다." 에는 제품 이름이 없다. 어느 제품의 보증인지는 문서 이름만 안다.
+  출처를 같이 저장해 두면 세 가지를 할 수 있다.
+    범위를 좁힌다       : 이 제품의 문서만, 이 사용자가 볼 수 있는 문서만, 최신 버전만
+    LLM에게 알려 준다   : 프롬프트의 자료마다 출처를 붙이면, LLM이 어느 문서의 내용인지 구분한다.
+    사람에게 보여 준다 : 답의 근거가 어느 문서인지 표시한다.
+
+
+
+1. 설치 (5단계와 같다)
+  app1/requirements.txt 생성
+    fastembed
+    psycopg[binary]
+    anthropic
+  $ cd app1
+  $ pip install -r requirements.txt
+  $ docker compose up -d
+  - docker-compose.yml 은 5단계와 같다. 컨테이너가 이미 켜져 있으면 다시 띄우지 않는다.
+
+
+
+1. 다음 코드를 삭제
+  app1/docs.txt
+  app1/check.sql
+
+
+
+1. app1/docs 폴더 생성 : 문서를 파일 5개로 나눈다. 파일 이름이 출처가 된다.
+  app1/docs/order.txt
+    환불은 구매 후 7일 이내에만 가능하다. 개봉한 상품은 환불할 수 없다.
+
+    교환은 구매 후 14일 이내에 가능하다. 교환할 때 드는 배송비는 고객이 낸다.
+
+    배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+
+    결제는 신용카드와 계좌이체를 지원한다. 할부는 5만 원 이상 결제할 때만 가능하다.
+
+    쿠폰은 한 번 결제할 때 한 장만 쓸 수 있다. 쿠폰으로 할인받은 금액은 환불할 때 돌려주지 않는다.
+
+  app1/docs/member.txt
+    회원 등급은 실버, 골드, 플래티넘 세 가지다. 골드부터 배송비가 무료다.
+
+    고객센터는 평일 오전 9시부터 오후 6시까지 운영한다. 주말과 공휴일은 쉰다.
+
+  app1/docs/ax-200.txt
+    무선 청소기 AX-200 은 무게가 1.2kg 이다. 한 번 충전하면 40분 동안 쓸 수 있다.
+
+    먼지통은 물로 씻을 수 있다. 필터는 3개월마다 교체한다.
+
+    보증 기간은 구매한 날부터 1년이다. 배터리는 6개월이다.
+
+  app1/docs/ax-300.txt
+    무선 청소기 AX-300 은 무게가 1.5kg 이다. 한 번 충전하면 60분 동안 쓸 수 있다.
+
+    먼지통은 물로 씻을 수 있다. 필터는 6개월마다 교체한다.
+
+    보증 기간은 구매한 날부터 2년이다. 배터리는 1년이다.
+
+  app1/docs/pf-10.txt
+    공기청정기 PF-10 은 필터를 6개월마다 교체한다. 필터는 고객센터에서 살 수 있다.
+
+    보증 기간은 구매한 날부터 1년이다.
+
+  - 제품 문서의 둘째, 셋째 문단에는 제품 이름이 없다. 실제 설명서도 문단마다 제품 이름을 다시 적지 않는다.
+
+
+
+1. app1/schema.sql 수정 : source 컬럼과 그 인덱스를 추가한다.
+  -- 1. 확장을 켠다. (DB마다 한 번)
+  CREATE EXTENSION IF NOT EXISTS vector;
+
+  -- 2. 다시 실행해도 되도록 먼저 지운다.
+  DROP TABLE IF EXISTS chunks;
+
+  -- 3. 청크 테이블에 source(출처) 컬럼을 둔다. 청크가 어느 문서에서 왔는지 적는다.
+  CREATE TABLE chunks (
+    id bigserial PRIMARY KEY,
+    source text NOT NULL,
+    content text NOT NULL,
+    embedding vector(384) NOT NULL
+  );
+
+  -- 4. 필터에 쓰는 컬럼에는 일반 인덱스(B-tree)를 건다.
+  CREATE INDEX chunks_source_idx ON chunks (source);
+
+
+
+1. app1/index.py 수정 : docs 폴더의 파일을 읽고, 청크마다 출처를 같이 넣는다.
+  import os
+
+  import psycopg
+  from fastembed import TextEmbedding
+
+  DB_URL = "postgresql://postgres:secret@localhost:5433/postgres"
+
+  # 1. 청크 : docs 폴더의 파일을 하나씩 읽어서 문단 단위로 자른다.
+  #    청크마다 출처(파일 이름에서 .txt 를 뗀 것)를 같이 적어 둔다.
+  rows = []
+  for name in sorted(os.listdir("docs")):
+      source = name.removesuffix(".txt")
+      with open(os.path.join("docs", name), encoding="utf-8") as f:
+          for chunk in f.read().split("\n\n"):
+              if chunk.strip():
+                  rows.append((source, chunk.strip()))
+
+  # 2. 임베딩 : 청크의 내용을 벡터로 바꾼다.
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+  vectors = list(model.embed([content for source, content in rows]))
+
+  # 3. 저장 : 출처, 내용, 벡터를 같이 넣는다.
+  with psycopg.connect(DB_URL) as conn:
+      conn.execute("TRUNCATE chunks RESTART IDENTITY")
+      for (source, content), vector in zip(rows, vectors):
+          conn.execute(
+              "INSERT INTO chunks (source, content, embedding) VALUES (%s, %s, %s::vector)",
+              (source, content, str(vector.tolist())),
+          )
+
+  print(len(rows), "건 색인")
+
+
+
+1. app1/rag.py 수정 : 출처로 범위를 좁히고, 프롬프트와 근거에 출처를 붙인다.
+  import os
+  import sys
+
+  import anthropic
+  import psycopg
+  from fastembed import TextEmbedding
+
+  DB_URL = "postgresql://postgres:secret@localhost:5433/postgres"
+
+  # 생성 모델. 싸고 빠른 쪽이 필요하면 claude-haiku-5-5 로 바꾼다.
+  LLM = "claude-opus-5-5"
+
+  SYSTEM = """[자료]에 있는 내용만으로 답한다.
+  자료마다 번호와 (출처)가 붙어 있다. 출처는 그 자료가 어느 문서에서 왔는지를 뜻한다.
+  자료에 없는 것은 추측하지 말고 '자료에 없음'이라고만 답한다.
+  답한 문장 끝에는 근거가 된 자료 번호를 [1]처럼 적는다."""
+
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+
+
+  # 1. 검색 : source 를 주면 WHERE 로 그 문서 안에서만 찾는다. (메타데이터 필터)
+  def retrieve(conn, question, k=3, source=None):
+      vector = str(next(iter(model.embed([question]))).tolist())
+      where = "WHERE source = %s" if source else ""
+      params = [vector] + ([source] if source else []) + [vector, k]
+      return conn.execute(
+          f"""
+          SELECT 1 - (embedding <=> %s::vector) AS similarity, source, content
+          FROM chunks
+          {where}
+          ORDER BY embedding <=> %s::vector
+          LIMIT %s
+          """,
+          params,
+      ).fetchall()
+
+
+  # 2. 프롬프트 조립 : 자료마다 번호와 출처를 붙인다.
+  def build_prompt(question, found):
+      context = "\n".join(f"[{n}] ({source}) {content}" for n, (score, source, content) in enumerate(found, 1))
+      return f"[자료]\n{context}\n\n[질문]\n{question}"
+
+
+  # 3. 생성
+  def answer(question, found):
+      client = anthropic.Anthropic()
+      response = client.messages.create(
+          model=LLM,
+          max_tokens=16000,
+          system=SYSTEM,
+          messages=[{"role": "user", "content": build_prompt(question, found)}],
+      )
+      if response.stop_reason == "refusal":
+          return "모델이 답변을 거절했다."
+      return "".join(block.text for block in response.content if block.type == "text")
+
+
+  # 4. 질문과 출처(선택)를 받아 답과 근거를 출력한다.
+  #    $ python rag.py "질문"          → 전체에서 찾는다.
+  #    $ python rag.py "질문" ax-300   → ax-300 문서 안에서만 찾는다.
+  question = sys.argv[1] if len(sys.argv) > 1 else "보증 기간이 얼마예요?"
+  source = sys.argv[2] if len(sys.argv) > 2 else None
+  with psycopg.connect(DB_URL) as conn:
+      found = retrieve(conn, question, source=source)
+  print(f"질문: {question} (출처 필터: {source or '없음'})")
+  if os.environ.get("ANTHROPIC_API_KEY"):
+      print("답:", answer(question, found))
+  else:
+      print("답: (ANTHROPIC_API_KEY 가 없어서 생성은 건너뛴다)")
+  print("근거:")
+  for n, (score, src, content) in enumerate(found, 1):
+      print(f"  [{n}] {score:.3f} ({src}) {content}")
+
+
+
+1. 테스트 1 : 색인
+  $ cd app1
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f schema.sql
+  $ python index.py
+  결과
+    15 건 색인
+
+
+
+1. 테스트 2 : 필터 (키를 넣지 않았을 때)
+  $ python rag.py
+  $ python rag.py "보증 기간이 얼마예요?" ax-300
+  결과
+    질문: 보증 기간이 얼마예요? (출처 필터: 없음)
+    답: (ANTHROPIC_API_KEY 가 없어서 생성은 건너뛴다)
+    근거:
+      [1] 0.614 (pf-10) 보증 기간은 구매한 날부터 1년이다.
+      [2] 0.521 (ax-200) 보증 기간은 구매한 날부터 1년이다. 배터리는 6개월이다.
+      [3] 0.503 (ax-300) 보증 기간은 구매한 날부터 2년이다. 배터리는 1년이다.
+
+    질문: 보증 기간이 얼마예요? (출처 필터: ax-300)
+    답: (ANTHROPIC_API_KEY 가 없어서 생성은 건너뛴다)
+    근거:
+      [1] 0.503 (ax-300) 보증 기간은 구매한 날부터 2년이다. 배터리는 1년이다.
+      [2] 0.345 (ax-300) 무선 청소기 AX-300 은 무게가 1.5kg 이다. 한 번 충전하면 60분 동안 쓸 수 있다.
+      [3] 0.214 (ax-300) 먼지통은 물로 씻을 수 있다. 필터는 6개월마다 교체한다.
+
+
+
+1. ★★ 결과 읽는 법 1
+  필터 없음 : 세 제품의 보증 문단이 나란히 뽑혔다. [1] 과 [2] 는 내용만 보면 같은 말이다.
+    출처가 없으면 어느 제품의 보증인지 알 수 없다. 괄호 안의 출처가 프롬프트에도 들어가서 LLM이 제품별로 구분할 수 있다.
+  필터 ax-300 : ax-300 문서의 청크만 남았다. 다른 제품의 보증이 섞일 일이 없다.
+    사용자가 AX-300 상품 페이지에서 질문했다면, 질문에 제품 이름이 없어도 앱이 알아서 필터를 걸 수 있다.
+
+
+
+1. 테스트 3 : 질문에 제품 이름을 넣으면
+  $ python rag.py "AX-300 보증 기간이 얼마예요?"
+  결과
+    질문: AX-300 보증 기간이 얼마예요? (출처 필터: 없음)
+    답: (ANTHROPIC_API_KEY 가 없어서 생성은 건너뛴다)
+    근거:
+      [1] 0.720 (ax-300) 무선 청소기 AX-300 은 무게가 1.5kg 이다. 한 번 충전하면 60분 동안 쓸 수 있다.
+      [2] 0.618 (ax-200) 무선 청소기 AX-200 은 무게가 1.2kg 이다. 한 번 충전하면 40분 동안 쓸 수 있다.
+      [3] 0.391 (pf-10) 보증 기간은 구매한 날부터 1년이다.
+
+
+
+1. ★★ 결과 읽는 법 2
+  질문에 "AX-300" 을 넣었는데도 AX-300 의 보증 문단이 3위 안에 없다. [3] 에는 pf-10 의 보증이 들어왔다.
+    "AX-300" 이라는 글자가 있는 문단들이 위로 올라왔다. 정작 보증 문단에는 제품 이름이 없어서 밀렸다.
+  출처가 없으면 [3] 이 어느 제품의 보증인지 알 수 없다. [3] 을 보고 "1년"이라고 답하면 틀린다. AX-300 의 보증은 2년이다.
+    출처가 붙어 있으면 [3] 이 다른 제품의 것임이 보인다.
+  고치는 방법은 두 가지다.
+    필터를 건다. (테스트 2)
+    색인할 때 내용 앞에 출처를 붙여서 임베딩한다. 다음 단계의 앱에서 한다.
+
+
+
+1. ★★ 코드 읽는 법
+  WHERE source = %s : 그 문서의 청크 안에서만 가까운 것을 찾는다. source 가 없으면 WHERE 줄을 넣지 않는다.
+  params : SQL 안의 %s 순서대로 값을 넣는다. (유사도 계산용 벡터, 출처, 정렬용 벡터, k)
+  f-string 으로 SQL 에 끼워 넣는 것은 "WHERE source = %s" 라는 고정된 글자뿐이다.
+    사용자가 준 값(source)은 반드시 %s 로 넘긴다. 값을 SQL 문자열에 직접 붙이면 SQL injection 이 된다.
+  CREATE INDEX ... (source) : 필터 컬럼의 인덱스다. 문서가 많을 때 범위를 빨리 좁힌다.
+
+
+
+1. 주의
+  "이 사용자가 볼 수 있는 문서만" 같은 권한 필터는 반드시 서버 코드에서 건다. 사용자가 보낸 값을 그대로 필터에 쓰지 않는다.
+  출처를 저장해 두지 않으면, 나중에는 청크가 어느 문서의 것인지 알아낼 수 없다. 처음부터 넣어 둔다.
+  벡터 인덱스(HNSW)와 필터를 같이 쓸 때의 주의점은 벡터DB 노트에 있다.
+    상세: 같은 backend의 db-vector 노트 참조

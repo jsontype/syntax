@@ -1,0 +1,133 @@
+[checkpointer - State를 저장하고 이어서 하기]
+
+1. checkpointer 쓰는 법 요약
+  compile 할 때 checkpointer를 준다. → 부를 때 thread_id를 준다. → 같은 thread_id로 다시 부르면 이어진다.
+
+
+
+1. checkpointer 정의
+  checkpointer란, 스텝이 끝날 때마다 State를 저장해 두는 부품이다.
+  checkpointer가 없으면 invoke가 끝나는 순간 State가 사라진다. 다음 invoke는 아무것도 모르는 채로 처음부터 시작한다.
+  checkpointer가 있으면 지난번 State에서 이어서 시작한다. 여러 번에 걸친 대화를 기억하는 방법이다.
+
+
+
+1. ★★ checkpointer 특징
+  graph = builder.compile(checkpointer=InMemorySaver())
+  config = {"configurable": {"thread_id": "아무 문자열"}}     → invoke의 두 번째 인자로 준다.
+  thread_id는 대화방 번호다. 같은 번호면 이어지고, 다른 번호면 서로 모른다.
+  다시 부를 때 넣는 입력은 저장된 State에 합쳐진다. reducer가 있는 키는 쌓이고, 없는 키는 덮어쓴다.
+  InMemorySaver는 메모리에 저장한다. 프로그램이 끝나면 사라진다. (학습과 테스트용)
+    운영에서는 DB에 저장하는 checkpointer를 쓴다. PostgreSQL용은 langgraph-checkpoint-postgres
+
+
+
+1. 다음 코드를 삭제
+  app1/stream.py
+
+
+
+1. app1/memory.py 생성
+  import operator
+  from typing import Annotated, TypedDict
+
+  from langgraph.checkpoint.memory import InMemorySaver
+  from langgraph.graph import StateGraph, START, END
+
+
+  class State(TypedDict):
+      question: str
+      history: Annotated[list[str], operator.add]
+
+
+  # 받은 질문을 history에 쌓는다.
+  def remember(state: State):
+      return {"history": [state["question"]]}
+
+
+  builder = StateGraph(State)
+  builder.add_node("remember", remember)
+  builder.add_edge(START, "remember")
+  builder.add_edge("remember", END)
+
+  # 1. checkpointer 없이 compile : 실행이 끝나면 State가 사라진다. 부를 때마다 처음부터다.
+  plain = builder.compile()
+  print("[checkpointer 없음]")
+  print(plain.invoke({"question": "환불 되나요?"})["history"])
+  print(plain.invoke({"question": "며칠 걸려요?"})["history"])
+
+  # 2. checkpointer를 주고 compile : 스텝이 끝날 때마다 State가 저장된다.
+  graph = builder.compile(checkpointer=InMemorySaver())
+
+  # 3. thread_id : 대화방 번호. 같은 번호로 부르면 저장된 State에서 이어진다.
+  room_a = {"configurable": {"thread_id": "room-a"}}
+  room_b = {"configurable": {"thread_id": "room-b"}}
+
+  print("[checkpointer 있음]")
+  print("a:", graph.invoke({"question": "환불 되나요?"}, room_a)["history"])
+  print("a:", graph.invoke({"question": "며칠 걸려요?"}, room_a)["history"])
+  print("b:", graph.invoke({"question": "배송비는요?"}, room_b)["history"])
+
+  # 4. get_state : 저장된 State를 꺼내 본다. next는 다음에 실행할 노드다. 비어 있으면 끝까지 갔다는 뜻이다.
+  snapshot = graph.get_state(room_a)
+  print("[get_state]")
+  print("values:", snapshot.values)
+  print("next:", snapshot.next)
+
+  # 5. get_state_history : 저장된 기록 전체. 최신 것부터 나온다.
+  print("[get_state_history]")
+  for snapshot in graph.get_state_history(room_a):
+      print(snapshot.metadata["step"], snapshot.next, snapshot.values.get("history"))
+
+  # 6. checkpointer가 있는데 thread_id 없이 부르면 에러가 난다.
+  print("[thread_id 없음]")
+  try:
+      graph.invoke({"question": "배송비는요?"})
+  except ValueError as error:
+      print("ValueError:", error)
+
+
+
+1. 테스트
+  $ cd app1
+  $ python memory.py
+  결과
+    [checkpointer 없음]
+    ['환불 되나요?']
+    ['며칠 걸려요?']
+    [checkpointer 있음]
+    a: ['환불 되나요?']
+    a: ['환불 되나요?', '며칠 걸려요?']
+    b: ['배송비는요?']
+    [get_state]
+    values: {'question': '며칠 걸려요?', 'history': ['환불 되나요?', '며칠 걸려요?']}
+    next: ()
+    [get_state_history]
+    4 () ['환불 되나요?', '며칠 걸려요?']
+    3 ('remember',) ['환불 되나요?']
+    2 ('__start__',) ['환불 되나요?']
+    1 () ['환불 되나요?']
+    0 ('remember',) []
+    -1 ('__start__',) []
+    [thread_id 없음]
+    ValueError: Checkpointer requires one or more of the following 'configurable' keys: thread_id, checkpoint_ns, checkpoint_id
+
+
+
+1. 결과 읽는 법
+  [checkpointer 없음] : 두 번째 실행이 첫 번째 질문을 모른다.
+  [checkpointer 있음] : room-a의 두 번째 실행에 첫 번째 질문이 남아 있다. room-b는 room-a의 질문을 모른다.
+    두 번째 invoke에는 question 하나만 넣었다. history는 저장돼 있던 값에 reducer로 이어 붙었다.
+  [get_state] : values가 저장된 State다. next가 () 로 비어 있으면 그래프가 끝까지 갔다는 뜻이다.
+  [get_state_history] : 맨 앞의 숫자가 스텝 번호다. 아래에서 위로 읽는다.
+    -1 : 첫 입력이 들어오기 전 → 0 : 입력을 받았고 다음 차례는 remember → 1 : remember가 끝났다. (첫 번째 invoke 끝)
+    2 : 두 번째 입력이 들어오기 전 → 3 : 다음 차례는 remember → 4 : 끝 (두 번째 invoke 끝)
+    스텝마다 저장하기 때문에, 중간에 멈춘 그래프를 그 자리에서 이어서 실행할 수 있다. (다음 단계의 interrupt)
+  [thread_id 없음] : checkpointer를 줬는데 thread_id를 빼면 ValueError가 난다.
+
+
+
+1. 주의
+  thread_id를 사용자마다, 대화마다 다르게 주지 않으면 여러 사람의 대화가 한 방에 섞인다.
+  같은 thread에는 앞 실행의 State가 전부 남아 있다. 실행할 때마다 새로 시작해야 하는 값(retry 같은 횟수)은 입력에 다시 넣어서 덮어쓴다.
+  저장된 State는 저절로 줄지 않는다. reducer로 쌓는 리스트는 대화가 길어질수록 계속 커진다.

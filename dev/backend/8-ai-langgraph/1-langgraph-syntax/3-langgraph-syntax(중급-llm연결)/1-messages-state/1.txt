@@ -1,0 +1,187 @@
+[messages State - 대화를 State에 쌓기]
+
+1. 대화를 기억하게 하는 법 요약
+  State에 messages 리스트를 둔다. → reducer로 쌓는다. → checkpointer로 저장한다. → 턴마다 새 메시지 하나만 넣는다.
+
+
+
+1. messages 정의
+  messages란, 지금까지의 대화를 순서대로 담은 리스트다.
+  LLM은 기억이 없다. 앞에서 한 말을 알게 하려면, 부를 때마다 지금까지의 대화 전체를 다시 보내야 한다.
+  그 "대화 전체"를 State에 쌓아 둔 것이 messages다. 중급의 LLM 노드는 이 모양을 쓴다.
+  새로 배우는 문법은 없다. 초급 4단계의 reducer와 6단계의 checkpointer를 합친 것이다.
+
+
+
+1. ★★ messages 특징
+  메시지 하나의 모양 : {"role": "user" 또는 "assistant", "content": 내용}
+    user는 사람이 한 말, assistant는 모델이 한 말이다. Claude API가 받는 모양 그대로다.
+  reducer로 쌓는다 : messages: Annotated[list[dict], operator.add]
+  노드는 새 메시지 하나만 돌려준다 : return {"messages": [{"role": "assistant", "content": 답}]}
+  부르는 쪽도 새 user 메시지 하나만 넣는다. checkpointer가 저장해 둔 대화의 뒤에 붙는다.
+
+
+
+1. 설치
+  app1/requirements.txt 생성 (초급과 같다)
+    langgraph
+  $ cd app1
+  $ pip install -r requirements.txt
+  - 이번 단계까지는 LLM을 부르지 않는다. API 키가 필요 없다.
+
+
+
+1. 다음 코드를 삭제 (초급에서 쓰던 파일)
+  app1/app.py
+
+
+
+1. app1/chat.py 생성 : LLM 자리에 가짜 봇을 넣고, 대화가 쌓이는 것만 본다.
+  import operator
+  from typing import Annotated, TypedDict
+
+  from langgraph.checkpoint.memory import InMemorySaver
+  from langgraph.graph import StateGraph, START, END
+
+
+  # 1. messages : 대화 기록. {"role": "user" 또는 "assistant", "content": 내용} 을 순서대로 쌓는다.
+  #    LLM API가 받는 모양 그대로다. reducer를 붙여서, 덮어쓰지 않고 뒤에 이어 붙인다.
+  class State(TypedDict):
+      messages: Annotated[list[dict], operator.add]
+
+
+  # 2. LLM 자리에 넣은 가짜 봇. 마지막 질문만이 아니라 대화 전체(state["messages"])를 보고 답한다.
+  def bot(state: State):
+      asked = [m["content"] for m in state["messages"] if m["role"] == "user"]
+      text = f"{len(asked)}번째 질문 '{asked[-1]}' 을 받았습니다."
+      if len(asked) > 1:
+          text += f" 바로 앞 질문은 '{asked[-2]}' 였습니다."
+      return {"messages": [{"role": "assistant", "content": text}]}
+
+
+  builder = StateGraph(State)
+  builder.add_node("bot", bot)
+  builder.add_edge(START, "bot")
+  builder.add_edge("bot", END)
+
+  # 3. checkpointer가 대화를 기억한다. thread_id가 대화방 번호다.
+  graph = builder.compile(checkpointer=InMemorySaver())
+  config = {"configurable": {"thread_id": "chat-1"}}
+
+  # 4. 한 턴마다 새 user 메시지 하나만 넣는다. 앞의 대화는 checkpointer가 꺼내서 붙여 준다.
+  for text in ["환불 되나요?", "며칠 걸려요?", "배송비는요?"]:
+      result = graph.invoke({"messages": [{"role": "user", "content": text}]}, config)
+      print("나:", text)
+      print("봇:", result["messages"][-1]["content"])
+
+  # 5. State에 쌓인 대화 전체를 본다.
+  print("[messages]")
+  for message in graph.get_state(config).values["messages"]:
+      print(message)
+
+
+
+1. app1/add_messages.py 생성 : LangGraph가 준비해 둔 대화용 reducer를 써 본다.
+  from typing import Annotated, TypedDict
+
+  from langgraph.graph import StateGraph, START, END
+  from langgraph.graph.message import add_messages
+
+
+  # 1. add_messages : LangGraph가 준비해 둔 대화용 reducer
+  class State(TypedDict):
+      messages: Annotated[list, add_messages]
+
+
+  def bot(state: State):
+      last = state["messages"][-1]
+      return {"messages": [{"role": "assistant", "content": f"'{last.content}' 을 받았습니다."}]}
+
+
+  builder = StateGraph(State)
+  builder.add_node("bot", bot)
+  builder.add_edge(START, "bot")
+  builder.add_edge("bot", END)
+  graph = builder.compile()
+
+  result = graph.invoke({"messages": [{"role": "user", "content": "환불 되나요?"}]})
+
+  # 2. dict로 넣었는데 Message 객체로 바뀌어 있다. role 대신 type, 내용은 .content 로 읽는다.
+  print("[객체로 바뀐다]")
+  for message in result["messages"]:
+      print(type(message).__name__, "|", message.type, "|", message.content)
+
+  # 3. 메시지마다 id가 붙는다. 같은 id의 메시지를 넣으면 뒤에 붙지 않고 그 자리의 메시지를 바꾼다.
+  print("[같은 id는 교체한다]")
+  first = result["messages"][0]
+  merged = add_messages(result["messages"], [{"role": "user", "content": "배송은 언제 와요?", "id": first.id}])
+  for message in merged:
+      print(type(message).__name__, "|", message.type, "|", message.content)
+
+
+
+1. 테스트 1 : 대화가 쌓인다.
+  $ cd app1
+  $ python chat.py
+  결과
+    나: 환불 되나요?
+    봇: 1번째 질문 '환불 되나요?' 을 받았습니다.
+    나: 며칠 걸려요?
+    봇: 2번째 질문 '며칠 걸려요?' 을 받았습니다. 바로 앞 질문은 '환불 되나요?' 였습니다.
+    나: 배송비는요?
+    봇: 3번째 질문 '배송비는요?' 을 받았습니다. 바로 앞 질문은 '며칠 걸려요?' 였습니다.
+    [messages]
+    {'role': 'user', 'content': '환불 되나요?'}
+    {'role': 'assistant', 'content': "1번째 질문 '환불 되나요?' 을 받았습니다."}
+    {'role': 'user', 'content': '며칠 걸려요?'}
+    {'role': 'assistant', 'content': "2번째 질문 '며칠 걸려요?' 을 받았습니다. 바로 앞 질문은 '환불 되나요?' 였습니다."}
+    {'role': 'user', 'content': '배송비는요?'}
+    {'role': 'assistant', 'content': "3번째 질문 '배송비는요?' 을 받았습니다. 바로 앞 질문은 '며칠 걸려요?' 였습니다."}
+
+
+
+1. 결과 읽는 법
+  두 번째 답부터 "바로 앞 질문"을 말한다. 봇이 앞의 대화를 보고 있다는 뜻이다.
+  invoke에는 매번 user 메시지 하나만 넣었다. 그런데 [messages]에는 6개가 쌓여 있다.
+    user → assistant → user → assistant 로 번갈아 쌓인다. LLM API가 기대하는 순서다.
+  봇은 기억을 따로 갖고 있지 않다. 매번 state["messages"] 전체를 읽어서 답을 만든다. LLM도 똑같이 동작한다.
+
+
+
+1. 테스트 2 : add_messages
+  $ python add_messages.py
+  결과
+    [객체로 바뀐다]
+    HumanMessage | human | 환불 되나요?
+    AIMessage | ai | '환불 되나요?' 을 받았습니다.
+    [같은 id는 교체한다]
+    HumanMessage | human | 배송은 언제 와요?
+    AIMessage | ai | '환불 되나요?' 을 받았습니다.
+
+
+
+1. ★★ operator.add 와 add_messages 의 차이
+  operator.add : 리스트를 이어 붙이기만 한다. 넣은 dict가 그대로 쌓인다.
+  add_messages : 두 가지를 더 한다.
+    dict를 LangChain의 Message 객체로 바꾼다. user는 HumanMessage(type은 human), assistant는 AIMessage(type은 ai)가 된다.
+    메시지마다 id를 붙이고, 같은 id의 메시지가 오면 뒤에 붙이지 않고 그 자리의 메시지를 바꾼다. (이미 쌓인 메시지를 고칠 때 쓴다)
+  어느 쪽을 쓰나
+    LangChain의 모델 클래스(ChatAnthropic 등)로 LLM을 부를 때 : add_messages. 그 클래스들이 Message 객체를 주고받는다.
+    LLM 회사의 SDK를 직접 부를 때 : operator.add. SDK가 받는 dict 모양 그대로 쌓으면 바꿔 줄 것이 없다.
+  이 노트의 중급은 Claude의 공식 SDK(anthropic)를 직접 부른다. 그래서 operator.add 쪽을 쓴다.
+
+
+
+1. 보충 : MessagesState
+  add_messages가 붙은 messages 키 하나를 가진 State가 미리 만들어져 있다.
+    from langgraph.graph import MessagesState
+  키를 더 넣을 때는 상속한다.
+    class State(MessagesState):
+        retry: int
+
+
+
+1. 주의
+  대화가 길어질수록 messages가 커지고, LLM에 보내는 양도 같이 늘어난다. 턴이 쌓일수록 요금과 응답 시간이 늘어난다.
+  messages에는 reducer가 붙어 있다. 노드에서 대화 전체를 다시 돌려주면 대화가 두 배로 쌓인다. 새 메시지만 돌려준다. (초급 4단계의 주의)
+  InMemorySaver는 프로그램이 끝나면 사라진다. 대화를 남기려면 DB에 저장하는 checkpointer로 바꾼다. (초급 6단계)

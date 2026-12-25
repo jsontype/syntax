@@ -1,0 +1,261 @@
+[승인 후 실행 - 위험한 도구는 사람에게 묻고 실행하기]
+
+1. 승인 후 실행 만드는 법 요약
+  모델이 위험한 도구를 부르려고 한다. → 승인 노드에서 멈추고 사람에게 묻는다. → y면 실행하고, 아니면 거절했다고 모델에게 알린다.
+
+
+
+1. 왜 필요한가
+  tool 호출에서는 무엇을 실행할지를 모델이 정한다. 조회는 틀려도 다시 하면 되지만, 환불이나 결제나 메일 발송은 되돌릴 수 없다.
+  모델은 틀릴 수 있다. 주문번호를 잘못 읽을 수도 있고, 지나가는 말을 요청으로 받아들일 수도 있다.
+  그래서 되돌릴 수 없는 도구만 골라서, 실행하기 직전에 사람이 한 번 본다.
+  새로 배우는 문법은 없다. 초급 7단계의 interrupt와 앞 단계의 tool 루프를 합친 것이다.
+
+
+
+1. ★★ 승인 노드의 규칙
+  llm과 tools 사이에 approve 노드를 따로 둔다. tools 노드 안에서 interrupt()를 부르지 않는다.
+    재개하면 노드가 처음부터 다시 실행되기 때문이다. tools 안에서 멈추면, 그 앞에서 이미 실행한 다른 도구가 한 번 더 실행된다.
+  approve 노드에는 부수효과를 두지 않는다. 물어보고, 답을 State에 적는 일만 한다.
+  거절해도 tool_result는 돌려준다. "거절했다"는 내용에 "is_error": True 를 붙인다.
+    tool_use에는 반드시 tool_result가 짝으로 있어야 하고, 모델도 거절당한 것을 알아야 사용자에게 설명할 수 있다.
+  조회처럼 안전한 도구는 묻지 않고 바로 실행한다. 전부 물어보면 사람이 내용을 읽지 않고 y만 누르게 된다.
+
+
+
+1. 그래프의 모양
+  START → llm
+  llm → approve 또는 tools 또는 END      (조건부 : 위험한 도구가 섞여 있으면 approve)
+  approve → tools
+  tools → llm                            (루프)
+
+
+
+1. app1/agent.py 수정 : refund_order 도구, approve 노드, checkpointer를 추가한다. (requirements.txt는 그대로 둔다)
+  import json
+  import operator
+  import os
+  import sys
+  from typing import Annotated, TypedDict
+
+  import anthropic
+  from langgraph.checkpoint.memory import InMemorySaver
+  from langgraph.graph import StateGraph, START, END
+  from langgraph.types import Command, interrupt
+
+  # 생성 모델. 싸고 빠른 쪽이 필요하면 claude-haiku-5-5 로 바꾼다.
+  MODEL = "claude-opus-5-5"
+
+  # 모델에 줄 지시문. 대화 도중에 바꾸지 않는다.
+  SYSTEM = "너는 쇼핑몰 고객센터 상담원이다. 주문에 관한 것은 추측하지 말고 도구로 조회해서 답한다. 한두 문장으로 짧게 답한다."
+
+  ORDER_ID = {"type": "string", "description": "주문번호. 예: 1001"}
+
+  # 1. 도구 정의 : 조회(get_order)와 실행(refund_order). 도구 목록도 대화 도중에 바꾸지 않는다.
+  TOOLS = [
+      {
+          "name": "get_order",
+          "description": "주문번호로 주문 한 건을 조회한다. 상품, 금액, 배송 상태, 구매 후 지난 날 수를 돌려준다.",
+          "input_schema": {"type": "object", "properties": {"order_id": ORDER_ID}, "required": ["order_id"]},
+      },
+      {
+          "name": "refund_order",
+          "description": "주문 한 건을 환불 처리한다. 실제로 돈이 나가는 작업이다. 사용자가 환불을 분명히 요청했을 때만 쓴다.",
+          "input_schema": {"type": "object", "properties": {"order_id": ORDER_ID}, "required": ["order_id"]},
+      },
+  ]
+
+  # 2. 사람의 승인을 받아야 실행하는 도구. 되돌릴 수 없는 일을 하는 도구를 여기에 적는다.
+  NEEDS_APPROVAL = {"refund_order"}
+
+  ORDERS = {
+      "1001": {"item": "무선 키보드", "price": 59000, "status": "배송 완료", "days_since_purchase": 3},
+      "1002": {"item": "모니터 받침대", "price": 32000, "status": "배송 완료", "days_since_purchase": 12},
+      "1003": {"item": "마우스 패드", "price": 9000, "status": "배송 중", "days_since_purchase": 1},
+  }
+
+
+  def get_order(order_id):
+      order = ORDERS.get(order_id)
+      if order is None:
+          return "주문을 찾을 수 없다."
+      return json.dumps(order, ensure_ascii=False)
+
+
+  def refund_order(order_id):
+      order = ORDERS.get(order_id)
+      if order is None:
+          return "주문을 찾을 수 없다."
+      order["status"] = "환불 완료"  # 부수효과 : 실제로는 여기서 결제 취소 API를 부른다.
+      return f"주문 {order_id} 을 환불 처리했다. 환불 금액 {order['price']}원"
+
+
+  TOOL_FUNCTIONS = {"get_order": get_order, "refund_order": refund_order}
+
+  # 3. API 키를 확인한다. 없으면 넣는 방법을 알려 주고 끝낸다.
+  if not os.environ.get("ANTHROPIC_API_KEY"):
+      sys.exit(
+          "ANTHROPIC_API_KEY 가 없다. 환경변수에 키를 넣고 다시 실행한다.\n"
+          '  mac / linux        : export ANTHROPIC_API_KEY="발급받은 키"\n'
+          '  Windows PowerShell : $env:ANTHROPIC_API_KEY="발급받은 키"'
+      )
+
+  client = anthropic.Anthropic()  # 환경변수 ANTHROPIC_API_KEY 를 읽는다. 코드에 키를 적지 않는다.
+
+
+  class State(TypedDict):
+      messages: Annotated[list[dict], operator.add]
+      stop_reason: str
+      approved: bool  # 사람이 승인했는가. approve 노드가 적고, tools 노드가 쓰고 나서 지운다.
+
+
+  def llm(state: State):
+      response = client.messages.create(
+          model=MODEL,
+          max_tokens=16000,
+          system=SYSTEM,
+          tools=TOOLS,
+          messages=state["messages"],
+      )
+      if response.stop_reason in ("end_turn", "tool_use") and response.content:
+          content = response.to_dict()["content"]
+      else:
+          content = f"답을 만들지 못했다. (stop_reason: {response.stop_reason})"
+      return {"messages": [{"role": "assistant", "content": content}], "stop_reason": response.stop_reason}
+
+
+  # 4. 승인 노드 : 실행하려는 위험한 도구를 사람에게 보여 주고 멈춘다.
+  #    재개하면 이 노드는 처음부터 다시 실행된다. 그래서 여기에는 부수효과를 두지 않는다.
+  def approve(state: State):
+      calls = [
+          f"{block['name']}({block['input']})"
+          for block in state["messages"][-1]["content"]
+          if block["type"] == "tool_use" and block["name"] in NEEDS_APPROVAL
+      ]
+      answer = interrupt(f"{', '.join(calls)} 을 실행할까요? (y/n)")
+      return {"approved": answer == "y"}
+
+
+  # 5. 도구 노드 : 승인이 필요한 도구는 승인됐을 때만 실행한다.
+  def tools(state: State):
+      results = []
+      for block in state["messages"][-1]["content"]:
+          if block["type"] != "tool_use":
+              continue
+          result = {"type": "tool_result", "tool_use_id": block["id"]}
+          if block["name"] in NEEDS_APPROVAL and not state.get("approved"):
+              # 거절해도 tool_result는 꼭 돌려준다. tool_use마다 짝이 되는 tool_result가 있어야 다음 요청이 통과한다.
+              result["content"] = "관리자가 실행을 거절했다."
+              result["is_error"] = True
+          else:
+              try:
+                  result["content"] = TOOL_FUNCTIONS[block["name"]](**block["input"])
+              except Exception as error:
+                  result["content"] = f"도구 실행 실패: {error!r}"
+                  result["is_error"] = True
+          print(f"  도구 : {block['name']}({block['input']}) → {result['content']}")
+          results.append(result)
+      # 승인은 한 번만 쓴다. 다음에 또 위험한 도구를 부르면 다시 물어봐야 한다.
+      return {"messages": [{"role": "user", "content": results}], "approved": False}
+
+
+  # 6. 분기 : 도구 호출이 없으면 끝, 위험한 도구가 섞여 있으면 approve, 아니면 바로 tools
+  def route(state: State):
+      if state["stop_reason"] != "tool_use":
+          return END
+      names = {block["name"] for block in state["messages"][-1]["content"] if block["type"] == "tool_use"}
+      return "approve" if names & NEEDS_APPROVAL else "tools"
+
+
+  def text_of(message):
+      content = message["content"]
+      if isinstance(content, str):
+          return content
+      return "".join(block["text"] for block in content if block["type"] == "text")
+
+
+  builder = StateGraph(State)
+  builder.add_node("llm", llm)
+  builder.add_node("approve", approve)
+  builder.add_node("tools", tools)
+  builder.add_edge(START, "llm")
+  builder.add_conditional_edges("llm", route, ["approve", "tools", END])
+  builder.add_edge("approve", "tools")
+  builder.add_edge("tools", "llm")
+
+  # 7. interrupt를 쓰므로 checkpointer와 thread_id가 필요하다.
+  graph = builder.compile(checkpointer=InMemorySaver())
+  config = {"configurable": {"thread_id": "refund-1"}, "recursion_limit": 20}
+
+
+  # 8. 그래프를 실행한다. interrupt로 멈추면 물어본 말을 돌려주고, 끝까지 가면 None을 돌려준다.
+  def run(graph_input):
+      for chunk in graph.stream(graph_input, config, stream_mode="updates"):
+          if "__interrupt__" in chunk:
+              return chunk["__interrupt__"][0].value
+      return None
+
+
+  # 9. 질문을 받아 실행한다. 멈추면 사람에게 물어보고, 그 답으로 이어서 실행한다.
+  question = sys.argv[1] if len(sys.argv) > 1 else "주문 1001 환불해 주세요."
+  print("질문:", question)
+  asked = run({"messages": [{"role": "user", "content": question}]})
+  while asked:
+      asked = run(Command(resume=input(f"  {asked} ").strip()))
+
+  print("답:", text_of(graph.get_state(config).values["messages"][-1]))
+  print("주문 1001 상태:", ORDERS["1001"]["status"])
+
+
+
+1. 테스트 (키가 필요하다)
+  $ cd app1
+  $ python agent.py
+  결과 예 1 : y라고 답했을 때 (모델의 답은 실행할 때마다 문장이 달라진다. 아래는 직접 실행한 값이 아니라 형태를 보이기 위한 예다)
+    질문: 주문 1001 환불해 주세요.
+      도구 : get_order({'order_id': '1001'}) → {"item": "무선 키보드", "price": 59000, "status": "배송 완료", "days_since_purchase": 3}
+      refund_order({'order_id': '1001'}) 을 실행할까요? (y/n) y
+      도구 : refund_order({'order_id': '1001'}) → 주문 1001 을 환불 처리했다. 환불 금액 59000원
+    답: 주문 1001(무선 키보드) 환불을 처리했습니다. 59,000원이 환불됩니다.
+    주문 1001 상태: 환불 완료
+
+  결과 예 2 : n이라고 답했을 때 (위와 같이 형태를 보이기 위한 예다)
+    질문: 주문 1001 환불해 주세요.
+      도구 : get_order({'order_id': '1001'}) → {"item": "무선 키보드", "price": 59000, "status": "배송 완료", "days_since_purchase": 3}
+      refund_order({'order_id': '1001'}) 을 실행할까요? (y/n) n
+      도구 : refund_order({'order_id': '1001'}) → 관리자가 실행을 거절했다.
+    답: 환불이 승인되지 않아 처리하지 못했습니다. 주문 1001은 그대로 유지됩니다.
+    주문 1001 상태: 배송 완료
+
+  - "(y/n) " 뒤가 직접 입력하는 부분이다.
+  - 키를 넣지 않고 실행하면 넣는 방법을 알려 주고 끝난다.
+
+
+
+1. 결과 읽는 법
+  get_order는 묻지 않고 바로 실행됐다. refund_order 앞에서만 멈췄다.
+  "(y/n)" 줄에서 프로그램이 입력을 기다린다. 그동안 그래프는 approve 노드에서 멈춘 채로 checkpointer에 저장돼 있다.
+  y : refund_order가 실행되고 주문 상태가 "환불 완료"로 바뀌었다.
+  n : refund_order의 결과 자리에 "관리자가 실행을 거절했다."가 들어갔다. 함수는 실행되지 않아서 주문 상태가 그대로다.
+    모델은 그 결과를 읽고, 처리하지 못했다고 사용자에게 답한다.
+  모델이 get_order를 먼저 부를지, 바로 refund_order를 부를지는 모델이 정한다. 실행할 때마다 다를 수 있다.
+    어느 쪽이든 refund_order는 approve를 거치지 않고는 실행되지 않는다. 이것은 모델이 아니라 그래프가 보장한다.
+
+
+
+1. ★★ 코드 읽는 법
+  NEEDS_APPROVAL : 승인이 필요한 도구의 이름을 모아 둔 집합이다. 위험한 도구가 늘어나면 여기에 이름만 추가한다.
+  route : tool_use 블록의 이름 중에 NEEDS_APPROVAL에 있는 것이 하나라도 있으면 approve로 보낸다.
+  approve : 실행하려는 도구의 이름과 인자를 그대로 보여 준다. 사람은 모델의 설명이 아니라 실제로 실행될 값을 보고 판단한다.
+  tools : 승인이 필요한 도구인데 approved가 True가 아니면, 실행하지 않고 거절 결과를 만든다.
+    끝나면 approved를 False로 되돌린다. 승인 한 번으로 실행은 한 번만 한다.
+  run() : 초급 8단계의 run()에서 노드 이름을 찍는 부분만 뺐다. 멈추면 물어본 말을 돌려주고, 끝까지 가면 None을 돌려준다.
+
+
+
+1. 주의
+  "y"가 아니면 전부 거절로 처리한다. 빈 입력이나 오타가 승인이 되면 안 된다. 헷갈릴 때는 안전한 쪽이 기본값이다.
+  실제 서비스는 input()으로 기다리지 않는다. 멈추면 요청을 끝내고, 승인 화면에서 답이 오면 같은 thread_id로 Command(resume=답)을 보낸다.
+    그 사이에 프로그램이 꺼져도 이어지려면 InMemorySaver 대신 DB에 저장하는 checkpointer를 쓴다.
+  재개할 때 llm 노드는 다시 실행되지 않는다. 다시 실행되는 것은 멈췄던 approve 노드뿐이다. LLM 요금이 두 번 나가지 않는다.
+    (가짜 응답을 돌려주는 서버로 확인했다. 요청은 승인 전에 2번, 승인 후에 1번, 모두 3번이었다)

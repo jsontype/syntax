@@ -1,0 +1,270 @@
+[pgvector 연결 - numpy 배열을 벡터DB로 바꾸기]
+
+1. pgvector 로 바꾸는 법 요약
+  청크 테이블을 만든다. → 색인할 때 청크와 벡터를 INSERT 한다. → 검색할 때 ORDER BY embedding <=> 질문벡터 LIMIT k 로 찾는다.
+
+
+
+1. 벡터DB로 바꾸는 이유
+  지금까지는 실행할 때마다 청크를 전부 임베딩해서 numpy 배열에 올렸다. 문서가 많아지면 느리고, 메모리에 다 올릴 수도 없다.
+  벡터DB에 넣어 두면 청크의 임베딩은 색인할 때 한 번만 한다. 검색할 때는 질문 하나만 임베딩한다.
+  유사도 계산과 정렬도 DB가 한다. 문서가 늘어나면 벡터 인덱스(HNSW)로 빨리 찾는다.
+    상세: 같은 backend의 db-vector 노트 참조
+
+
+
+1. ★★ 바뀌는 곳과 그대로인 곳
+  바뀌는 곳   : 저장(numpy 배열 → chunks 테이블), 검색(numpy 계산 → SQL)
+  그대로인 곳 : 청크, 임베딩 모델, 프롬프트 조립, 생성
+  RAG의 흐름은 같다. 검색이라는 부품 하나만 갈아 끼운다.
+
+
+
+1. 설치
+  app1/requirements.txt 생성
+    fastembed
+    psycopg[binary]
+    anthropic
+  $ cd app1
+  $ pip install -r requirements.txt
+  - psycopg : 파이썬에서 PostgreSQL에 접속하는 라이브러리
+
+
+
+1. 다음 코드를 삭제
+  app1/search.py
+  app1/eval.py
+  app1/evalset.txt
+
+
+
+1. app1/docker-compose.yml 생성 : pgvector 가 들어 있는 PostgreSQL 을 띄운다. (벡터DB 노트의 준비하기와 같다)
+  services:
+    db:
+      image: pgvector/pgvector:pg16-trixie
+      container_name: pgvector
+      environment:
+        POSTGRES_PASSWORD: secret
+      ports:
+        - "5433:5432"
+  $ docker compose up -d
+  - 벡터DB 노트에서 띄운 컨테이너(pgvector)가 켜져 있으면 그대로 쓴다. 다시 띄우지 않는다.
+
+
+
+1. app1/schema.sql 생성
+  -- 1. 확장을 켠다. (DB마다 한 번)
+  CREATE EXTENSION IF NOT EXISTS vector;
+
+  -- 2. 다시 실행해도 되도록 먼저 지운다.
+  DROP TABLE IF EXISTS chunks;
+
+  -- 3. 청크 테이블을 만든다. 차원 수를 임베딩 모델에 맞춘다. (이 모델은 384차원)
+  CREATE TABLE chunks (
+    id bigserial PRIMARY KEY,
+    content text NOT NULL,
+    embedding vector(384) NOT NULL
+  );
+
+
+
+1. app1/docs.txt 생성 (4단계와 같다)
+  환불은 구매 후 7일 이내에만 가능하다. 개봉한 상품은 환불할 수 없다.
+
+  교환은 구매 후 14일 이내에 가능하다. 교환할 때 드는 배송비는 고객이 낸다.
+
+  배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+
+  회원 등급은 실버, 골드, 플래티넘 세 가지다. 골드부터 배송비가 무료다.
+
+  결제는 신용카드와 계좌이체를 지원한다. 할부는 5만 원 이상 결제할 때만 가능하다.
+
+  고객센터는 평일 오전 9시부터 오후 6시까지 운영한다. 주말과 공휴일은 쉰다.
+
+  무선 청소기 AX-200 은 무게가 1.2kg 이다. 한 번 충전하면 40분 동안 쓸 수 있다.
+
+  무선 청소기 AX-300 은 무게가 1.5kg 이다. 한 번 충전하면 60분 동안 쓸 수 있다.
+
+  공기청정기 PF-10 은 필터를 6개월마다 교체한다. 필터는 고객센터에서 살 수 있다.
+
+  쿠폰은 한 번 결제할 때 한 장만 쓸 수 있다. 쿠폰으로 할인받은 금액은 환불할 때 돌려주지 않는다.
+
+
+
+1. app1/index.py 생성 : 청크와 벡터를 DB에 넣는다. (색인)
+  import psycopg
+  from fastembed import TextEmbedding
+
+  DB_URL = "postgresql://postgres:secret@localhost:5433/postgres"
+
+  # 1. 청크 : docs.txt를 문단 단위로 자른다.
+  with open("docs.txt", encoding="utf-8") as f:
+      chunks = [c.strip() for c in f.read().split("\n\n") if c.strip()]
+
+  # 2. 임베딩 : 청크를 벡터로 바꾼다.
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+  vectors = list(model.embed(chunks))
+
+  # 3. 저장 : 테이블을 비우고 청크와 벡터를 같이 넣는다. numpy 배열이 하던 일을 DB가 맡는다.
+  with psycopg.connect(DB_URL) as conn:
+      conn.execute("TRUNCATE chunks RESTART IDENTITY")
+      for chunk, vector in zip(chunks, vectors):
+          conn.execute(
+              "INSERT INTO chunks (content, embedding) VALUES (%s, %s::vector)",
+              (chunk, str(vector.tolist())),
+          )
+
+  print(len(chunks), "건 색인")
+
+
+
+1. app1/rag.py 생성 : DB에서 검색해서 답한다.
+  import os
+  import sys
+
+  import anthropic
+  import psycopg
+  from fastembed import TextEmbedding
+
+  DB_URL = "postgresql://postgres:secret@localhost:5433/postgres"
+
+  # 생성 모델. 싸고 빠른 쪽이 필요하면 claude-haiku-5-5 로 바꾼다.
+  LLM = "claude-opus-5-5"
+
+  SYSTEM = """[자료]에 있는 내용만으로 답한다.
+  자료에 없는 것은 추측하지 말고 '자료에 없음'이라고만 답한다.
+  답한 문장 끝에는 근거가 된 자료 번호를 [1]처럼 적는다."""
+
+  # 1. 질문을 임베딩할 모델. 색인할 때(index.py)와 같은 모델이어야 한다.
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+
+
+  # 2. 검색 : 유사도 계산과 정렬을 DB가 한다. <=> 는 코사인 거리이고, 1 - 거리가 유사도다.
+  def retrieve(conn, question, k=3):
+      vector = str(next(iter(model.embed([question]))).tolist())
+      rows = conn.execute(
+          """
+          SELECT content, 1 - (embedding <=> %s::vector) AS similarity
+          FROM chunks
+          ORDER BY embedding <=> %s::vector
+          LIMIT %s
+          """,
+          (vector, vector, k),
+      ).fetchall()
+      return [(similarity, content) for content, similarity in rows]
+
+
+  # 3. 프롬프트 조립 (초급과 같다)
+  def build_prompt(question, found):
+      context = "\n".join(f"[{n}] {chunk}" for n, (score, chunk) in enumerate(found, 1))
+      return f"[자료]\n{context}\n\n[질문]\n{question}"
+
+
+  # 4. 생성 (초급과 같다)
+  def answer(question, found):
+      client = anthropic.Anthropic()
+      response = client.messages.create(
+          model=LLM,
+          max_tokens=16000,
+          system=SYSTEM,
+          messages=[{"role": "user", "content": build_prompt(question, found)}],
+      )
+      if response.stop_reason == "refusal":
+          return "모델이 답변을 거절했다."
+      return "".join(block.text for block in response.content if block.type == "text")
+
+
+  # 5. 질문을 받아 답과 근거를 출력한다. DB에는 검색할 때만 붙는다.
+  question = sys.argv[1] if len(sys.argv) > 1 else "카드로 낼 수 있어요?"
+  with psycopg.connect(DB_URL) as conn:
+      found = retrieve(conn, question)
+  print("질문:", question)
+  if os.environ.get("ANTHROPIC_API_KEY"):
+      print("답:", answer(question, found))
+  else:
+      print("답: (ANTHROPIC_API_KEY 가 없어서 생성은 건너뛴다)")
+  print("근거:")
+  for n, (score, chunk) in enumerate(found, 1):
+      print(f"  [{n}] {score:.3f} {chunk}")
+
+
+
+1. app1/check.sql 생성
+  -- 색인이 들어갔는지 확인한다. 청크의 앞 12글자와 벡터의 차원 수를 본다.
+  SELECT id, left(content, 12) AS content, vector_dims(embedding) AS dims FROM chunks ORDER BY id;
+
+
+
+1. 테스트 1 : 색인
+  $ cd app1
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f schema.sql
+  $ python index.py
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f check.sql
+  결과
+    10 건 색인
+
+    id | content | dims
+    1 | 환불은 구매 후 7일  | 384
+    2 | 교환은 구매 후 14일 | 384
+    3 | 배송은 결제 후 2~3 | 384
+    4 | 회원 등급은 실버, 골 | 384
+    5 | 결제는 신용카드와 계좌 | 384
+    6 | 고객센터는 평일 오전  | 384
+    7 | 무선 청소기 AX-20 | 384
+    8 | 무선 청소기 AX-30 | 384
+    9 | 공기청정기 PF-10  | 384
+    10 | 쿠폰은 한 번 결제할  | 384
+
+  - PC에 psql이 없으면 컨테이너 안의 psql을 쓴다.
+    $ docker exec -i pgvector psql -U postgres < schema.sql
+    (PowerShell : $ Get-Content schema.sql | docker exec -i pgvector psql -U postgres)
+
+
+
+1. 테스트 2 : 검색 (키를 넣지 않았을 때)
+  $ python rag.py
+  $ python rag.py "할부 되나요?"
+  결과
+    질문: 카드로 낼 수 있어요?
+    답: (ANTHROPIC_API_KEY 가 없어서 생성은 건너뛴다)
+    근거:
+      [1] 0.494 결제는 신용카드와 계좌이체를 지원한다. 할부는 5만 원 이상 결제할 때만 가능하다.
+      [2] 0.355 회원 등급은 실버, 골드, 플래티넘 세 가지다. 골드부터 배송비가 무료다.
+      [3] 0.339 쿠폰은 한 번 결제할 때 한 장만 쓸 수 있다. 쿠폰으로 할인받은 금액은 환불할 때 돌려주지 않는다.
+
+    질문: 할부 되나요?
+    답: (ANTHROPIC_API_KEY 가 없어서 생성은 건너뛴다)
+    근거:
+      [1] 0.147 쿠폰은 한 번 결제할 때 한 장만 쓸 수 있다. 쿠폰으로 할인받은 금액은 환불할 때 돌려주지 않는다.
+      [2] 0.090 환불은 구매 후 7일 이내에만 가능하다. 개봉한 상품은 환불할 수 없다.
+      [3] 0.090 교환은 구매 후 14일 이내에 가능하다. 교환할 때 드는 배송비는 고객이 낸다.
+
+
+
+1. ★★ 결과 읽는 법
+  유사도와 순위가 numpy 로 계산하던 2단계와 같다. ("할부 되나요?" → 0.147, 0.090, 0.090)
+    저장하는 곳과 계산하는 곳이 바뀌었을 뿐, 결과는 같다.
+  rag.py 는 청크를 임베딩하지 않는다. 문서가 늘어도 검색할 때 임베딩하는 것은 질문 하나뿐이다.
+  "할부 되나요?" 는 여전히 정답(결제 청크)이 3위 안에 없다. DB로 옮겨도 검색 품질은 그대로다.
+    벡터DB는 "빨리 찾는 일"을 맡는다. "무엇이 가까운가"는 임베딩 모델과 청크가 정한다.
+
+
+
+1. ★★ 코드 읽는 법
+  %s::vector : 벡터를 '[0.1, 0.2, ...]' 모양의 문자열로 넘기고, DB에서 vector 타입으로 바꾼다.
+  embedding <=> %s::vector : 코사인 거리다. 작을수록 가깝다. 그래서 ORDER BY 는 오름차순이다.
+  1 - (embedding <=> %s::vector) : 코사인 유사도다. numpy 로 계산하던 값과 같다.
+  with psycopg.connect(DB_URL) as conn : 블록을 나갈 때 commit 하고 연결을 닫는다.
+
+
+
+1. 주의
+  색인할 때와 검색할 때 같은 임베딩 모델을 쓴다. 모델을 바꾸면 schema.sql 의 차원 수를 맞추고 index.py 를 다시 돌린다.
+  docs.txt 를 고쳤으면 index.py 를 다시 돌린다. 여기서는 TRUNCATE 로 전부 지우고 다시 넣는다.
+    바뀐 것만 다시 넣는 방법은 벡터DB 노트의 중급(crud-upsert, searchapp-중급)에 있다.
+
+
+
+1. 보충 : 키를 넣으면 답까지 나온다. 생성 부분은 초급과 같다.
+  $ export ANTHROPIC_API_KEY="발급받은 키"
+  $ python rag.py
