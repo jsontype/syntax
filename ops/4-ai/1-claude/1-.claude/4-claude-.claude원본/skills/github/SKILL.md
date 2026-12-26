@@ -6,9 +6,9 @@ allowed-tools: Bash(gh:*)
 
 # GitHub操作スキル
 
-このSkillは、ilink リポジトリにおけるGitHub issue・PRの操作手順を提供します。
+このSkillは、wing リポジトリにおけるGitHub issue・PRの操作手順を提供します。
 
 ## リポジトリ情報
 
-- **リポジトリ**: `jsontyper/ilink`
+- **リポジトリ**: `jsontyper/wing`
 - **プロジェクトボード**: `https://github.com/orgs/jsontyper/projects/88`

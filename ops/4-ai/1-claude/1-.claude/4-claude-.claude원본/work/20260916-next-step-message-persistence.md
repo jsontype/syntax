@@ -24,7 +24,7 @@
 
 読み手を全て確認し、衝突が無いことを確認した。
 
-| 読み手（ilink-frontend） | 絞り込み | 衝突 |
+| 読み手（wing-frontend） | 絞り込み | 衝突 |
 |---|---|---|
 | `getEndingStepBodyText` | `flowStepType='ending'` | なし |
 | `getMovieSeminarMessages` | `jobRouteUrlId` 一致 | なし |
@@ -49,13 +49,13 @@
 - `user_additional_info_group_master_id` を入れ、`user_additional_info_master_id` は null（両方 nullable・FK あり）
 - `remarks` = 案内文 / `is_enabled` = 表示 / 非表示
 - 既存の読み出しはほぼ全て `userAdditionalInfoMasterId: { not: null }` で絞っており混ざらない
-- 例外は ilink-frontend `src/libs/jobs.server.ts` の `enableCandidateAdditionalInfo` 判定。同じ絞りを足す必要がある
+- 例外は wing-frontend `src/libs/jobs.server.ts` の `enableCandidateAdditionalInfo` 判定。同じ絞りを足す必要がある
 - 書き込みは `syncAdditionalInfoConfigs` が masterId キーでしか upsert しないため分岐追加が必要
 
 **グループ行案は不採用。カラム追加（新テーブル）で進める。**
 
 理由: 項目テーブルの読み手には `userAdditionalInfoMasterId` で絞っていないクエリが
-**既に 1 つ見つかっている**（ilink-frontend `src/libs/jobs.server.ts` の `enableCandidateAdditionalInfo`）。
+**既に 1 つ見つかっている**（wing-frontend `src/libs/jobs.server.ts` の `enableCandidateAdditionalInfo`）。
 1 つ見つかるなら、BI や手書き SQL を含めて追いきれていないものがある前提で考えるべき。
 「絞り込み不足のクエリが想定外の行を拾う」構造の不具合を直した直後に、同じ罠を新設しない。
 
@@ -65,13 +65,13 @@
 
 ### スキーマの状態（重要）
 
-**ilink-frontend #5528 はマージ済み。ただし DB へは未適用。**
+**wing-frontend #5528 はマージ済み。ただし DB へは未適用。**
 
 - `release/20260929` にはマイグレーションが入っている
 - `release/20261027` には未到達
 - **どの環境の DB にもテーブルは存在しない**
 
-適用前に実装 PR（ilink #2615 / ilink-frontend #5532）をマージすると、モデルはあるのにテーブルが無い
+適用前に実装 PR（wing #2615 / wing-frontend #5532）をマージすると、モデルはあるのにテーブルが無い
 状態になり落ちる。
 
 **マージ済みになったことで、適用漏れに気づきにくくなっている。** PR が open のうちは「未適用」が
@@ -163,8 +163,8 @@
 
 ### 対応
 
-- ilink #2624: 企業側。`MOVIE_SEMINAR` 分岐へ `isLastStep` を渡し、最終ステップではブロックを非表示
-- ilink-frontend #5534: 応募者側。後続ステップ有無の判定を `hasNextStep` に切り出し、
+- wing #2624: 企業側。`MOVIE_SEMINAR` 分岐へ `isLastStep` を渡し、最終ステップではブロックを非表示
+- wing-frontend #5534: 応募者側。後続ステップ有無の判定を `hasNextStep` に切り出し、
   `getMovieSeminarMessages` の `next` も同じ判定を通す。案内文（`guide`）は動画の見方の説明なので
   最終ステップでもそのまま出す
 
@@ -245,23 +245,23 @@
 
 | PR | repo | base | 内容 |
 |---|---|---|---|
-| #2603 | ilink | `release/20260929` | 文言カードを採用フロー共通へ切り出す（**マージ済み**） |
-| #2604 | ilink | #2603 にスタック | 「次へ進む」文言の永続化＋最終ステップ非表示（**マージ済み**） |
-| #2610 | ilink | `release/20260929` | AI面接の締めのあいさつを表示のみにする（**未マージ**） |
-| #2624 | ilink | `release/20260929` | 動画説明会にも最終ステップ判定を渡す（**未マージ**） |
-| #2607 | ilink | `main` | 本作業記録（**未マージ**） |
-| ilink-frontend #5527 | ilink-frontend | `release/20260929` | 応募者側で保存値を描画（**マージ済み**） |
-| #2615 | ilink | `release/20260929` | 企業側のセクション案内文の永続化（**DB 適用後にマージ**） |
-| ilink-frontend #5528 | ilink-frontend | `release/20260929` | グループ案内文のスキーマ追加（**マージ済み・DB 未適用**） |
-| ilink-frontend #5532 | ilink-frontend | `release/20260929` | 応募者側でセクション案内文を DB から出す（**DB 適用後にマージ**） |
-| ilink-frontend #5534 | ilink-frontend | `release/20260929` | 動画説明会も最終ステップでは文言を出さない（**未マージ**） |
+| #2603 | wing | `release/20260929` | 文言カードを採用フロー共通へ切り出す（**マージ済み**） |
+| #2604 | wing | #2603 にスタック | 「次へ進む」文言の永続化＋最終ステップ非表示（**マージ済み**） |
+| #2610 | wing | `release/20260929` | AI面接の締めのあいさつを表示のみにする（**未マージ**） |
+| #2624 | wing | `release/20260929` | 動画説明会にも最終ステップ判定を渡す（**未マージ**） |
+| #2607 | wing | `main` | 本作業記録（**未マージ**） |
+| wing-frontend #5527 | wing-frontend | `release/20260929` | 応募者側で保存値を描画（**マージ済み**） |
+| #2615 | wing | `release/20260929` | 企業側のセクション案内文の永続化（**DB 適用後にマージ**） |
+| wing-frontend #5528 | wing-frontend | `release/20260929` | グループ案内文のスキーマ追加（**マージ済み・DB 未適用**） |
+| wing-frontend #5532 | wing-frontend | `release/20260929` | 応募者側でセクション案内文を DB から出す（**DB 適用後にマージ**） |
+| wing-frontend #5534 | wing-frontend | `release/20260929` | 動画説明会も最終ステップでは文言を出さない（**未マージ**） |
 
 残りのマージ順: #2610 と #2607 はいつでも可。#2615 / #5532 は **DB 適用後**。
 
 ## TODO管理
 
 ### Phase 1: 「次へ進む」文言（完了）
-- [x] 動画説明会の最終ステップ判定の漏れを修正（#2624 / ilink-frontend #5534）
+- [x] 動画説明会の最終ステップ判定の漏れを修正（#2624 / wing-frontend #5534）
 - [x] 保存先の調査と衝突確認
 - [x] MessageCard の共通化
 - [x] チャット / フォーム / 応募者情報の永続化
@@ -270,9 +270,9 @@
 
 ### Phase 2: 応募者情報の案内文（DB 適用待ち）
 - [x] 保存先の決定（新テーブル `job_applicant_additional_info_group_configs`）
-- [x] スキーマ定義（ilink-frontend #5528・マージ済み）
+- [x] スキーマ定義（wing-frontend #5528・マージ済み）
 - [x] 企業側エディタの案内文カードの永続化（#2615）
-- [x] 応募者側で `SECTION_DESCRIPTION` を DB 由来へ（ilink-frontend #5532）
+- [x] 応募者側で `SECTION_DESCRIPTION` を DB 由来へ（wing-frontend #5532）
 - [ ] **DB への適用（ユーザー判断待ち）。適用まで #2615 / #5532 はマージしない**
 
 ### Phase 3: AI面接（完了・デザイン確認待ち）
@@ -293,7 +293,7 @@ node_modules/.bin/tsc --noEmit -p tsconfig.json
 node_modules/.bin/vitest run src/components/features/agenda src/components/contents/recruitment-flow
 bash .claude/skills/pr/sh/quality-gate.sh
 
-# ilink-frontend（Node 22.23.2）
+# wing-frontend（Node 22.23.2）
 node scripts/run-prettier-on-tracked.mjs --write
 node_modules/.bin/eslint src --max-warnings=0
 node_modules/.bin/tsc --noEmit -p tsconfig.test.json

@@ -19,10 +19,10 @@ ENV="${4:-production}"
 # Determine service name based on environment
 if [ "$ENV" = "production" ]; then
   SERVICE_NAME="api-entry-interview-production"
-  PROJECT="terras-entry-interview-prod"
+  PROJECT="nest-entry-interview-prod"
 elif [ "$ENV" = "development" ]; then
-  SERVICE_NAME="api-terras-development"
-  PROJECT="terras-development"
+  SERVICE_NAME="api-nest-development"
+  PROJECT="nest-development"
 else
   echo "Error: ENV must be 'production' or 'development'"
   exit 1

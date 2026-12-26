@@ -1,6 +1,6 @@
 # 解析バージョン（analysis_version）の記録と再解析での参照
 
-作成: 2026-08-25 / 起点: https://jsontyper.slack.com/archives/C07SHA0DY87/p1787094997612819
+作成: 2026-08-25 / 起点: https://example.com/internal-link
 
 ## 背景 / 目的
 
@@ -18,19 +18,19 @@ PR #2130 はクローズし、本対応で置き換える。#2130 の解決ロ�
 
 | 順 | リポジトリ | 変更 |
 |---|---|---|
-| 1 | ilink-frontend（schema 真実源） | migration: カラム追加 + 既存行バックフィル |
-| 2 | ilink-ai-backend | 解析時に解決後バージョンを書き込み |
-| 3 | ilink（company-web） | schema 同期・記録値を読んで再解析に使用 |
+| 1 | wing-frontend（schema 真実源） | migration: カラム追加 + 既存行バックフィル |
+| 2 | wing-ai-backend | 解析時に解決後バージョンを書き込み |
+| 3 | wing（company-web） | schema 同期・記録値を読んで再解析に使用 |
 
-## 1. ilink-frontend: schema + migration
+## 1. wing-frontend: schema + migration
 
 ### schema.prisma（真実源）
 
-- `model FeedbackReport` に追加: `analysisVersion String? @map("analysis_version") @db.VarChar(64)`
-- `model InterviewReport` に追加: `analysisVersion String? @map("analysis_version") @db.VarChar(64)`
+- `model FeedbackReport` に追加: `analysisVersion String? @member-12("analysis_version") @member-11VarChar(64)`
+- `model InterviewReport` に追加: `analysisVersion String? @member-12("analysis_version") @member-11VarChar(64)`
 
 意味: **ai-backend が実際に読んだ解析設定 YAML のディレクトリ名**。
-- feedback_reports.analysis_version → `app/yaml/feedback/{analysis_version}/config.yaml`（例: v1, skylark_v2, nishimatsuya）
+- feedback_reports.analysis_version → `app/yaml/feedback/{analysis_version}/config.yaml`（例: v1, skylark_v2, customer-a）
 - interview_reports.analysis_version → `app/yaml/interview_summary/custom/{analysis_version}` または `app/yaml/interview_summary/{analysis_version}`（例: v1, tokyocentury_v2）
 
 ### migration（1本。既存の `prisma/migrations/<timestamp>_add_report_analysis_version/migration.sql` 形式）
@@ -47,7 +47,7 @@ PR #2130 はクローズし、本対応で置き換える。#2130 の解決ロ�
 - このリポジトリが schema 真実源。migration の発行・実行はここでのみ行う
 - **dual DB（MySQL legacy）は現行構成には無い**。`prisma/schema.prisma`（postgresql）のみ変更する
 
-## 2. ilink-ai-backend: 書き込み
+## 2. wing-ai-backend: 書き込み
 
 ### モデル
 
@@ -71,12 +71,12 @@ PR #2130 はクローズし、本対応で置き換える。#2130 の解決ロ�
 - 既存のテスト方式に合わせる（pytest。LLM 依存を避け、`--env=test` で通る範囲でモデル/サービスの書き込みを検証）
 - 少なくとも: (a) generate で analysis_version が入る、(b) update/再実行で上書き更新される、の 2 点を feedback / summary それぞれで
 
-## 3. ilink（company-web）: 読み取り
+## 3. wing（company-web）: 読み取り
 
 ### schema 同期
 
-- `services/company-web/prisma/schema.prisma` は ilink-frontend からの同期コピー。**このリポジトリで migration は書かない**
-- ilink-frontend 側と同一のカラム定義（`analysisVersion String? @map("analysis_version") @db.VarChar(64)`）を `FeedbackReport` / `InterviewReport` に追加し、`npx prisma generate` を通す（後で db:setup 同期しても差分が出ない状態にする）
+- `services/company-web/prisma/schema.prisma` は wing-frontend からの同期コピー。**このリポジトリで migration は書かない**
+- wing-frontend 側と同一のカラム定義（`analysisVersion String? @member-12("analysis_version") @member-11VarChar(64)`）を `FeedbackReport` / `InterviewReport` に追加し、`npx prisma generate` を通す（後で db:setup 同期しても差分が出ない状態にする）
 
 ### API（BFF）
 
@@ -98,7 +98,7 @@ PR #2130 はクローズし、本対応で置き換える。#2130 の解決ロ�
 
 ### PR #2130 の扱い
 
-- https://github.com/jsontyper/ilink/pull/2130 はクローズ（本対応で置き換え）。`resolveAnalysisPromptVersion` / page.tsx の job フェッチ拡張は取り込まない
+- https://github.com/jsontyper/wing/pull/2130 はクローズ（本対応で置き換え）。`resolveAnalysisPromptVersion` / page.tsx の job フェッチ拡張は取り込まない
 
 ## 受け入れ条件
 

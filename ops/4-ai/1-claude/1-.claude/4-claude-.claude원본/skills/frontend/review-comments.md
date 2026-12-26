@@ -297,7 +297,7 @@ TextInputは `Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'className'>`
 - アクセシビリティが担保される
 - 手動Tailwindスタイリングが不要になり、lint/Prettierエラーを防止
 - デザイントークンが自動適用される
-- ilink-frontendでもこのパターンで実装されている（参考: `InterviewFormsDateInput`）
+- wing-frontendでもこのパターンで実装されている（参考: `InterviewFormsDateInput`）
 
 ---
 

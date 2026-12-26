@@ -27,7 +27,7 @@
 #   0  読めた（0 件のときは何も出さない）
 #   1  会話の記録が見つからない・jq が無い（Claude Code 以外で実行した場合など）
 
-# ilink・ilink-frontend・ilink-ai-backend の .claude/skills/qa-review/sh/ に同じファイルを置いている。直すときは 3 つとも同じ内容にする。
+# wing・wing-frontend・wing-ai-backend の .claude/skills/qa-review/sh/ に同じファイルを置いている。直すときは 3 つとも同じ内容にする。
 set -uo pipefail
 
 err() { printf '\033[1;31m[slack-links:error]\033[0m %s\n' "$*" >&2; }
@@ -72,7 +72,7 @@ jq -r --arg re "$URL_RE" '
   | (.captures[1].string | sub("[.?&]+$"; "")) as $url
   | [($url | sub("\\?.*$"; "") | sub("^https://[^/]+"; "")), $url, $src, $date,
      (.captures[0].string + "⟨URL⟩" + (.captures[2].string // ""))]
-  | @tsv
+  | @member-9
 ' "$TRANSCRIPT" | awk -F'\t' '
   {
     key = $1

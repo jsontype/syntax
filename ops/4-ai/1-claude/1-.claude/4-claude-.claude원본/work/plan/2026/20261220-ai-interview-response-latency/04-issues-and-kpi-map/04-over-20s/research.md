@@ -1,8 +1,8 @@
 # 20 秒超のケースの原因の調査
 
 - 調査日: 2026-12-20。対象: 2026-12-07 の週と 2026-12-14 の週（12/20 途中まで）、v2/stt の画面
-- 区間: `user_speech_end` → `vh_speaking_start`（③〜⑥）。週次スクリプトと同じ数え方（120 秒超は除外）
-- 実装: ilink-frontend origin/main `d9880b0e4`、ilink-ai-backend origin/main `4e017c97a`
+- 区間: `user_speech_end` → `ai_speaking_start`（③〜⑥）。週次スクリプトと同じ数え方（120 秒超は除外）
+- 実装: wing-frontend origin/main `d9880b0e4`、wing-ai-backend origin/main `4e017c97a`
 - 「実測」はログの集計値、「推定」はログとコードからの読み取り
 - 10〜20 秒は [../03-over-10s/research.md](../03-over-10s/research.md)
 
@@ -24,7 +24,7 @@
 
 ### 所要時間の山
 
-`vh_processing_start` → `vh_speaking_start` の長さ（20 秒超の 78 件）:
+`ai_processing_start` → `ai_speaking_start` の長さ（20 秒超の 78 件）:
 
 | 帯 | 件数 | 主な中身 |
 |---|---|---|
@@ -72,11 +72,11 @@
 
 | # | 根拠（ログ） | 根拠（実装） |
 |---|---|---|
-| A | バックエンドの所要は通常（中央値 3.3 秒）。中継サーバー側の音声合成・形態素解析も通常（99.9% 点 1.1〜1.7 秒）。画面では生成以外が 3〜40 秒以上 | 画面の HTTP にタイムアウトなし: `ilink-frontend: .../hooks/use-get-dialogue-request.hook.ts:147`。音声合成は 20 秒で打ち切って 1 回やり直す: `src/hooks/audio-hooks/use-voice-synthesis.hook.ts:50,58` |
-| B | 突き合わせた `Response time of interview_response` が 19.6〜33.9 秒。`invoke=` の分布は 17.5〜20 秒が 4 回だけで、20.5〜23.5 秒に 43 回の山。同じ期間に警告 `LLM invoke failed (attempt 1/2), retrying in 1.0s: 504 DEADLINE_EXCEEDED` が 123 回 | `ilink-ai-backend: app/utils/llm_invoke.py:54`（`LLM_INVOKE_TIMEOUT_SECONDS = 20`）、`:65`（再試行 1 回）、`:68`（待ち 1.0 秒）、`:119-140` |
-| C | 画面が生成を始めてから、成功した生成が始まるまでに 16〜87 秒。同じ期間にバックエンドの 500 が 78 回（うち 30 秒超 52 回）、エラー `LLM invoke failed after 2 attempts` が 51 回 | 画面の再送: `ilink-frontend: .../hooks/use-get-dialogue-request.hook.ts:23-24,129,216`（最大 3 回、1 秒あけて）。バックエンドは 500 のとき状態を保存しないので、再送で最初からやり直す: `ilink-ai-backend: app/api/v1/interview_response.py:201-231` |
-| D | `page_visibility_change(hidden)` がターンの中か直前にある | 画面が裏だと、うなづきの動きが終わらず返答の再生に進めない: `ilink-frontend: src/components/shared/v2/vrm-viewer/hooks/use-vrm-viewer-controller.hook.ts:101-120` |
-| E | `user_speech_check_start` → `complete` が 15〜56 秒 | 形態素解析を最大 8 回、順に往復する（タイムアウトなし）: `ilink-frontend: .../hooks/use-speech-sufficiency-check.hook.ts:20,47-63` |
+| A | バックエンドの所要は通常（中央値 3.3 秒）。中継サーバー側の音声合成・形態素解析も通常（99.9% 点 1.1〜1.7 秒）。画面では生成以外が 3〜40 秒以上 | 画面の HTTP にタイムアウトなし: `wing-frontend: .../hooks/use-get-dialogue-request.hook.ts:147`。音声合成は 20 秒で打ち切って 1 回やり直す: `src/hooks/audio-hooks/use-voice-synthesis.hook.ts:50,58` |
+| B | 突き合わせた `Response time of interview_response` が 19.6〜33.9 秒。`invoke=` の分布は 17.5〜20 秒が 4 回だけで、20.5〜23.5 秒に 43 回の山。同じ期間に警告 `LLM invoke failed (attempt 1/2), retrying in 1.0s: 504 DEADLINE_EXCEEDED` が 123 回 | `wing-ai-backend: app/utils/llm_invoke.py:54`（`LLM_INVOKE_TIMEOUT_SECONDS = 20`）、`:65`（再試行 1 回）、`:68`（待ち 1.0 秒）、`:119-140` |
+| C | 画面が生成を始めてから、成功した生成が始まるまでに 16〜87 秒。同じ期間にバックエンドの 500 が 78 回（うち 30 秒超 52 回）、エラー `LLM invoke failed after 2 attempts` が 51 回 | 画面の再送: `wing-frontend: .../hooks/use-get-dialogue-request.hook.ts:23-24,129,216`（最大 3 回、1 秒あけて）。バックエンドは 500 のとき状態を保存しないので、再送で最初からやり直す: `wing-ai-backend: app/api/v1/interview_response.py:201-231` |
+| D | `page_visibility_change(hidden)` がターンの中か直前にある | 画面が裏だと、うなづきの動きが終わらず返答の再生に進めない: `wing-frontend: src/components/shared/v2/vrm-viewer/hooks/use-vrm-viewer-controller.hook.ts:101-120` |
+| E | `user_speech_check_start` → `complete` が 15〜56 秒 | 形態素解析を最大 8 回、順に往復する（タイムアウトなし）: `wing-frontend: .../hooks/use-speech-sufficiency-check.hook.ts:20,47-63` |
 
 ### LLM の打ち切りと再試行（実測。2 週間・バックエンド全体）
 
@@ -147,17 +147,17 @@ sequenceDiagram
 |---|---|---|
 | 画面が裏に回っていた（D） | 4 | 返答の待ちではない。集計から外すのが妥当 |
 | 120 秒超で「長すぎる」として外しているターンの中に、LLM の失敗 3 回（約 125 秒〜）が入っている可能性 | バックエンドの 500 は 78 回。20 秒超の中で 500 と対応が付いたのは 7 件 | 残りは「長すぎる」「終点なし」に入っているか、応募者の発話が無いターン（挨拶など）と推定。**いまの 20 秒超の件数は、最悪のケースを数え落としている** |
-| `vh_speaking_start` は「再生の列から取り出した時刻」で、音が出た時刻ではない | — | 音が出るのはさらに 0〜1.2 秒後（⑦） |
+| `ai_speaking_start` は「再生の列から取り出した時刻」で、音が出た時刻ではない | — | 音が出るのはさらに 0〜1.2 秒後（⑦） |
 | 端末の時計のずれ | — | 始点・終点とも同じ端末の時計なので、区間の長さには影響しない。バックエンドとの突き合わせは ±1 秒ほどの誤差がある |
 
 ## 対応案
 
 | 優先 | 対象 | 変更箇所 | 内容 | 見込める効果（2 週の件数） | リスク |
 |---|---|---|---|---|---|
-| 1 | B・C | `ilink-ai-backend: app/utils/llm_invoke.py:119-140` | 20 秒の打ち切りを待たず、一定時間（例: 8 秒）返らなければ同じ入力で 2 本目を並行に出し、先に返ったほうを使う。その後、5 秒で同じモデルに 2 本目を出すと決めた。効果と呼び出しの増加（0.06% → 0.71%。許容する）の見込みは [../07-llm-timeout-retry/README.md](../07-llm-timeout-retry/README.md) が新しい | B の 25 件が 10 秒前後に。C の 7 件も大半が解消（2 本とも返らない場合だけ残る）。10〜20 秒の「LLM の 1 回が遅い」62 件にも効く | LLM の費用が約 0.2% 増える（8 秒超は 238 / 105,115 回）。同期の呼び出しをスレッドで並行にする実装が要る |
-| 2 | C | `ilink-frontend: .../hooks/use-get-dialogue-request.hook.ts:129-216`、`.../v2/stt/interview-screen-client.tsx` | 画面側に「考えています」の表示か短いつなぎの発話を入れる（例: 8 秒で出す）。再送の前に応募者へ知らせる | 件数は減らないが、無反応の時間を無くす | つなぎの発話の文言と声の用意が要る |
-| 3 | A・E | `ilink-frontend: .../hooks/use-speech-sufficiency-check.hook.ts:47-63` | 形態素解析の 8 往復を 1 回にまとめ、タイムアウト（例: 1 秒で「十分」とみなす）を付ける | A の 37 件のうち 15 件が 20 秒未満に。E の 3 件が解消 | 小さい |
-| 4 | A | `ilink-frontend: src/hooks/audio-hooks/use-voice-synthesis.hook.ts:50,58`、`src/types/tts-version.ts:45-46` | 音声を分割して流す方式（`v2-streaming`）へ切り替える。v1 のままなら打ち切りを 20 秒より短くする。課題 1 では同じ方式（手段 E）を対応しない案に入れている（[../01-response-prefetch/roadmap.md](../01-response-prefetch/roadmap.md#対応しない案)）。ここで進めるかは未決 | A のうち音声の受信で遅れている分（内訳は未計測） | 声が変わる。先に計測を足して、どの往復が遅いかを確かめる |
+| 1 | B・C | `wing-ai-backend: app/utils/llm_invoke.py:119-140` | 20 秒の打ち切りを待たず、一定時間（例: 8 秒）返らなければ同じ入力で 2 本目を並行に出し、先に返ったほうを使う。その後、5 秒で同じモデルに 2 本目を出すと決めた。効果と呼び出しの増加（0.06% → 0.71%。許容する）の見込みは [../07-llm-timeout-retry/README.md](../07-llm-timeout-retry/README.md) が新しい | B の 25 件が 10 秒前後に。C の 7 件も大半が解消（2 本とも返らない場合だけ残る）。10〜20 秒の「LLM の 1 回が遅い」62 件にも効く | LLM の費用が約 0.2% 増える（8 秒超は 238 / 105,115 回）。同期の呼び出しをスレッドで並行にする実装が要る |
+| 2 | C | `wing-frontend: .../hooks/use-get-dialogue-request.hook.ts:129-216`、`.../v2/stt/interview-screen-client.tsx` | 画面側に「考えています」の表示か短いつなぎの発話を入れる（例: 8 秒で出す）。再送の前に応募者へ知らせる | 件数は減らないが、無反応の時間を無くす | つなぎの発話の文言と声の用意が要る |
+| 3 | A・E | `wing-frontend: .../hooks/use-speech-sufficiency-check.hook.ts:47-63` | 形態素解析の 8 往復を 1 回にまとめ、タイムアウト（例: 1 秒で「十分」とみなす）を付ける | A の 37 件のうち 15 件が 20 秒未満に。E の 3 件が解消 | 小さい |
+| 4 | A | `wing-frontend: src/hooks/audio-hooks/use-voice-synthesis.hook.ts:50,58`、`src/types/tts-version.ts:45-46` | 音声を分割して流す方式（`v2-streaming`）へ切り替える。v1 のままなら打ち切りを 20 秒より短くする。課題 1 では同じ方式（手段 E）を対応しない案に入れている（[../01-response-prefetch/roadmap.md](../01-response-prefetch/roadmap.md#対応しない案)）。ここで進めるかは未決 | A のうち音声の受信で遅れている分（内訳は未計測） | 声が変わる。先に計測を足して、どの往復が遅いかを確かめる |
 | 5 | D | [weekly-latency-report.sh](../../02-measurement/weekly-latency-report.sh) | 始点と終点の間に `page_visibility_change(hidden)` があるターンを「数えないターン」に足す | 4 件（10〜20 秒では 8 件）が集計から外れる | このイベントは操作ログの時刻（`metadata.timestamp`）を持たない。受信時刻で突き合わせる |
 | 6 | 計測 | 同上 | 「長すぎる」（120 秒超）を捨てずに、別の列で件数を出す | 最悪のケース（LLM の失敗 3 回）が見えるようになる | — |
 
@@ -165,7 +165,7 @@ sequenceDiagram
 
 | 分からないこと | 足す計測 |
 |---|---|
-| A が通信か画面の中か。どの往復か | [../03-over-10s/research.md](../03-over-10s/research.md) と同じ（`vh_api_request` / `vh_api_response` / `vh_tts_start` / `vh_tts_complete` を出す、回線の情報を載せる） |
+| A が通信か画面の中か。どの往復か | [../03-over-10s/research.md](../03-over-10s/research.md) と同じ（`ai_api_request` / `ai_api_response` / `ai_tts_start` / `ai_tts_complete` を出す、回線の情報を載せる） |
 | LLM が 20 秒返らない理由（モデル側の遅れか、特定の入力か） | 再試行の警告に、プロンプトの種類・入力トークン数・モデル・リージョンを載せる。いまは例外の文だけ |
 | 500 になったターンが、画面でどう終わったか | 画面の `dialogue-request-error` が BigQuery に無い（標準エラー側と推定）。エクスポートの対象を確かめる。バックエンドの 500 のログに面接 ID を付ける |
 | 12/08・12/09・12/11・12/18 に LLM の打ち切りが寄る理由 | Vertex AI 側の遅延の指標（Cloud Monitoring）と突き合わせる。今回は BigQuery だけで、見ていない |

@@ -29,17 +29,17 @@
 
 ### 1. ドロアーと単独ページでレポート実装が食い違っている（要修正）
 
-同じ `nishimatsuya-ap` のセッションでも、開く場所で別コンポーネントが描画される。
+同じ `customer-a-ap` のセッションでも、開く場所で別コンポーネントが描画される。
 
 | 経路 | 解決結果 | 中身 |
 |---|---|---|
-| ドロアー | `CustomReportNishimatsuyaAp` | 基本情報 / 学歴 / 職歴 / 勤務条件確認 / 勤務情報 |
+| ドロアー | `CustomReportcustomer-aAp` | 基本情報 / 学歴 / 職歴 / 勤務条件確認 / 勤務情報 |
 | 単独ページ `/company-report/[sessionId]` | `CompanyReport`（default） | `CompanySectionReport` の面接セクション評価 |
 
-- ドロアー: `session-detail-tabs.tsx:56` → `resolveReportComponentKeyForPlan()` が `'nishimatsuya-ap'` を返す
+- ドロアー: `session-detail-tabs.tsx:56` → `resolveReportComponentKeyForPlan()` が `'customer-a-ap'` を返す
   → `features/company-report/get-company-component.ts:27` でカスタムに解決
 - 単独ページ: `app/(entry)/company-report/[sessionId]/page.tsx:12` が無条件に default を描画
-- `CUSTOM_COMPANIES_CONFIG['nishimatsuya-ap']['company-report']` は `false`（`utils/company-custom-helper.ts:45`）なので
+- `CUSTOM_COMPANIES_CONFIG['customer-a-ap']['company-report']` は `false`（`utils/company-custom-helper.ts:45`）なので
   `generateCompanyReportPath()` は `/company-report/{sessionId}` を返す。**アプリが生成するURLは default 側**
 
 → ドロアー側を default に揃えることで、応募者レポートと各種詳細の内容重複も同時に解消する（下記ステップ 11）。
@@ -68,7 +68,7 @@
 
 ### 5. 応募者レポートの実体は4経路で共有されている
 
-`CustomReportNishimatsuyaAp` / `CompanyReport` はドロアー専用ではない。
+`CustomReportcustomer-aAp` / `CompanyReport` はドロアー専用ではない。
 
 | 経路 | パス |
 |---|---|
@@ -114,7 +114,7 @@
       - サマリー: `isFeatureAccessible` で非表示
       - 各種詳細: `agendaVersion === 'v2'` のみ
       - 表示タブが1つのときはタブバーごと隠す
-- [x] **S11** AI面接 > レポートを default の `CompanyReport` に揃える（PR #2516 / draft・nishimatsuya-ap のみ）
+- [x] **S11** AI面接 > レポートを default の `CompanyReport` に揃える（PR #2516 / draft・customer-a-ap のみ）
 
 ### Phase 2: 各種詳細の中身（並列レーン B → 結線）
 
@@ -135,7 +135,7 @@
 ### Phase 4: サマリー
 
 - [x] **S13** サマリーの機構（default / custom）＋結線（PR #2520 / マージ済み）
-- [x] **S14** 西松屋AP custom サマリー（動画のチャプターのみ）（PR #2510 / draft・未結線）
+- [x] **S14** サンプル社87AP custom サマリー（動画のチャプターのみ）（PR #2510 / draft・未結線）
 
 ## 依存グラフとベースブランチ
 
@@ -184,7 +184,7 @@ S14 では **先頭の大見出し（通常「要約」）の項目をプレビ�
 
 ## PR 一覧
 
-45本すべてマージ済み（2026-09-12 時点）。`ci/` は ilink-frontend 側と揃えたもの。
+45本すべてマージ済み（2026-09-12 時点）。`ci/` は wing-frontend 側と揃えたもの。
 
 ### ドロアー骨格（スタック: #2505 → #2506 → #2507 → #2508 → #2511）
 
@@ -212,12 +212,12 @@ S14 では **先頭の大見出し（通常「要約」）の項目をプレビ�
 
 | PR | 内容 |
 |---|---|
-| #2510 | サマリー 西松屋AP「動画のチャプター」（未結線） |
+| #2510 | サマリー サンプル社87AP「動画のチャプター」（未結線） |
 | #2516 | S11 ドロアーのAI面接レポートを default に揃える |
-| #2520 | サマリーを企業別に切り替える機構＋西松屋AP結線 |
-| #2521 | 未使用になった西松屋AP専用レポートを削除 |
+| #2520 | サマリーを企業別に切り替える機構＋サンプル社87AP結線 |
+| #2521 | 未使用になったサンプル社87AP専用レポートを削除 |
 | #2523 | S12 旧タブ実装3つを削除 |
-| #2526 | 西松屋APのチャプターを2セクション（志望動機 / 過去の職歴）に絞る |
+| #2526 | サンプル社87APのチャプターを2セクション（志望動機 / 過去の職歴）に絞る |
 | #2536 | レポート削除で未参照になったセクション群を削除 |
 | #2544 | チャプターモーダルに見出し＋シーク位置が戻る不具合の修正 |
 
@@ -248,9 +248,9 @@ S14 では **先頭の大見出し（通常「要約」）の項目をプレビ�
 | #2524 | ドロワー README を現構成に更新（未整形でマージ → #2529 で修正） |
 | #2529 | README を Prettier で整形 |
 | #2538 | PR時に型チェックを実行（既存の型エラー9件の修正込み） |
-| #2539 | `actions/checkout` を `@main` から `v6` へ固定 |
+| #2539 | `actions/checkout` を `@member-15` から `v6` へ固定 |
 | #2547 | `actions/cache` を v4 → v5（node20 ランタイム廃止対応） |
-| ilink-frontend #5478 / #5480 | 同じ CI 是正を ilink-frontend 側にも適用 |
+| wing-frontend #5478 / #5480 | 同じ CI 是正を wing-frontend 側にも適用 |
 
 ### 本作業から派生した別件（base=`main`）
 
@@ -283,7 +283,7 @@ format フックの `stage_fixed: true` は `services/company-web/**` の glob �
 
 並列 worktree 作業中に lefthook 経由の `pnpm install` が発火し、
 本体の `services/company-web/node_modules` の top-level symlink 53本が worktree のストアを向いた。
-`happy-dom` / `@jsontyper-inc` はリンクごと消失。`tsc --noEmit` の件数が 10 → 218 に増えるのも同じ原因
+`happy-dom` / `@member-16` はリンクごと消失。`tsc --noEmit` の件数が 10 → 218 に増えるのも同じ原因
 （共有 Prisma Client の陳腐化）。
 
 復旧順序（順序を守ること）:
@@ -312,7 +312,7 @@ format フックの `stage_fixed: true` は `services/company-web/**` の glob �
 
 ## 学習事項: チャットとフォームで分岐の扱いが非対称な理由
 
-応募者側（ilink-frontend）の実装差に由来する。
+応募者側（wing-frontend）の実装差に由来する。
 
 | | チャット | フォーム |
 |---|---|---|
@@ -332,11 +332,11 @@ format フックの `stage_fixed: true` は `services/company-web/**` の glob �
 - `skylark`（`'company-report': false`）
 - `jsontyper-ai-intv`（`'company-report': false`）
 
-#2516 は `nishimatsuya-ap` だけを対象にしたため、この3社は手つかず。揃えるか放置するか要判断。
+#2516 は `customer-a-ap` だけを対象にしたため、この3社は手つかず。揃えるか放置するか要判断。
 
 ### 2. default に揃えるとドロアーの見た目が3点変わる
 
-カスタム（`CustomReportNishimatsuyaAp`）と default（`CompanyReport`）でヘッダー構成が違う。
+カスタム（`CustomReportcustomer-aAp`）と default（`CompanyReport`）でヘッダー構成が違う。
 
 | | カスタム（従来） | default（#2516 後） |
 |---|---|---|
@@ -349,9 +349,9 @@ format フックの `stage_fixed: true` は `services/company-web/**` の glob �
 
 ## 検討が要る点（S9 で発生）
 
-### 分岐判定ロジックを ilink-frontend から移植した
+### 分岐判定ロジックを wing-frontend から移植した
 
-`services/company-web/src/utils/entry-movie-branching.ts` は、ilink-frontend の
+`services/company-web/src/utils/entry-movie-branching.ts` は、wing-frontend の
 `resolveVisibleSections`（`src/components/contents/recruitment-flow/entry-movie/hooks/use-work-info-form.hook.ts`）
 と同じ規則を company-web 側へ移植したもの。**2リポジトリに同じ分岐規則が並ぶ**ため、
 片方だけ変わると表示対象の判定がずれる。どちらを正にするか、将来の同期方法を決める必要がある。
@@ -370,13 +370,13 @@ format フックの `stage_fixed: true` は `services/company-web/**` の glob �
 | 上位タブの位置 | 動画の**上**へ（PR #2518） |
 | 上位タブの初期選択 | `aiInterview` のまま。サマリーが一般公開されるときに再検討 |
 | 各種詳細のデータソース | 案1（回答突合系。チャットのみ会話ログを併置） |
-| 分岐ロジックの ilink-frontend との二重化 | **対応しない。** リポジトリが分かれている以上共有できない。ilink-frontend 側の分岐規則が変わったら company-web も直す |
+| 分岐ロジックの wing-frontend との二重化 | **対応しない。** リポジトリが分かれている以上共有できない。wing-frontend 側の分岐規則が変わったら company-web も直す |
 | `sonar-ats` / `skylark` / `jsontyper-ai-intv` の同種レポート不整合 | **対応しない。** ドロワーだけカスタム、単独ページ / PDF / 共有URL は default という食い違いは残る |
 | チャプターのサムネイル画像 | **対応しない。** 動画からフレームを切り出す仕組みが無いため、薄グレー地＋再生ボタン＋時刻のプレースホルダーのままとする |
 
 ### 残っている判断待ち（2026-09-12 時点・未着手）
 
-- **ilink-frontend の `silent.png` / `speaking.png`**: ilink 側は #2546 で削除済み。ilink-frontend の `public/images/`
+- **wing-frontend の `silent.png` / `speaking.png`**: wing 側は #2546 で削除済み。wing-frontend の `public/images/`
   に同一ファイルが未参照のまま残っており、middleware の `matcher` が `/images/` を除外しているため公開状態にある
 - **`typography-*` / `Heading` が不正な `font-size` を出す**: 単位なしの `14` が emit され CSS として捨てられる
   （リポジトリ全体で91箇所）。直す場所は `component-config` 側なので issue 起票が要る
@@ -402,7 +402,7 @@ format フックの `stage_fixed: true` は `services/company-web/**` の glob �
 | 変更 | ドロアー | 単独ページ | 共有URL | PDF |
 |---|---|---|---|---|
 | S1〜S5, S7〜S10 | 影響あり | 影響なし | 影響なし | 影響なし |
-| S11（レポート差し替え） | 影響あり | 影響なし（元から default） | 要確認 | 要確認（`company` が `nishimatsuya-ap` → `default` へ変わる） |
+| S11（レポート差し替え） | 影響あり | 影響なし（元から default） | 要確認 | 要確認（`company` が `customer-a-ap` → `default` へ変わる） |
 | S12（旧タブ削除） | 影響あり | 影響なし | 影響なし | 影響なし |
 
 ## テスト・確認事項

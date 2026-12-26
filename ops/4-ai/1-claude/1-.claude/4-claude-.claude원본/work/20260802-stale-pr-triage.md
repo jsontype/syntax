@@ -56,7 +56,7 @@
 
 ### #1373 確認後削除：Tailwind v4→v3 ダウングレード共有資料
 - 作者/状態: quqjp / draft / 最終更新 2026-06-01
-- 裏取り: main は v4 のまま（`tailwindcss: ^4`＋`@config` で v3 形式 config を橋渡し）8ヶ月安定稼働。ダウングレード方針自体が採られなかった。
+- 裏取り: main は v4 のまま（`tailwindcss: ^4`＋`@member-14` で v3 形式 config を橋渡し）8ヶ月安定稼働。ダウングレード方針自体が採られなかった。
 - **判定: close推奨**（作者に一報のうえ）
 
 ### #1397 docs: AI面接募集IDの数値対応 仕様確認・設計提案
@@ -70,7 +70,7 @@
 
 ### #1278 sonar 連携テストユーザ「青空 太郎」除外フィルタ
 - 作者/状態: masanari9256 / open / CONFLICTING / 最終更新 2026-05-12
-- 裏取り: 問題は未解決だが、`user-email-filter.server.ts` はその後4回改修され raw SQL 版 `getFilteredEmailDomainConditionSql`（面談ログ一覧で使用）が追加。Prisma 条件しか触らない本 PR の差分では面談ログ側が素通り。対の ilink-frontend #3976 も未マージ。
+- 裏取り: 問題は未解決だが、`user-email-filter.server.ts` はその後4回改修され raw SQL 版 `getFilteredEmailDomainConditionSql`（面談ログ一覧で使用）が追加。Prisma 条件しか触らない本 PR の差分では面談ログ側が素通り。対の wing-frontend #3976 も未マージ。
 - **判定: 要リベース/再着手**（raw SQL 経路への追随が必須）
 
 ### #1292 応募者一覧の ATS ID ソート
@@ -95,7 +95,7 @@
 
 ### #1609 docs: 募集作成を jobs.json に寄せ切る要件定義
 - 作者/状態: Orust / open / MERGEABLE / 最終更新 2026-07-03
-- 裏取り: A-1 は #1650 マージ＋#2081 進行中、A-2 スコープアウト、A-3 対応済み、A-6 は方針逆転（ilink-frontend #4700 で showPeriod 除去、#2083 が任意入力へ）。生きているのは A-1 の applicant-id と A-5（interviewLimit 100）のみ。
+- 裏取り: A-1 は #1650 マージ＋#2081 進行中、A-2 スコープアウト、A-3 対応済み、A-6 は方針逆転（wing-frontend #4700 で showPeriod 除去、#2083 が任意入力へ）。生きているのは A-1 の applicant-id と A-5（interviewLimit 100）のみ。
 - **判定: 要リベース/再着手**（残項目だけに書き直さないと陳腐化した計画が正典化する）
 
 ### #1646 docs(security): 脆弱性調査レポート
@@ -119,7 +119,7 @@
 
 ### #1705 面談ログUIの中途ブランチ
 - 作者/状態: en-donghwayang / open / CONFLICTING / 最終更新 2026-07-28
-- 裏取り: 分割先 #1929〜#1934 は全てマージ済み。実差分は14ファイルまで縮小したが空ではない: (1) エラー検知列＋qualityMonitor 集計（#1790 が feature ブランチにしかマージされず main 未着地。issue #1771 はクローズ済み）、(2) session-scope hook の select 拡張、(3) 西松屋APレポート微修正、(4) drawer スクロールバー調整。625行の stories は #2003 の方針（features 配下 stories 削除）に反するため持ち込まない。
+- 裏取り: 分割先 #1929〜#1934 は全てマージ済み。実差分は14ファイルまで縮小したが空ではない: (1) エラー検知列＋qualityMonitor 集計（#1790 が feature ブランチにしかマージされず main 未着地。issue #1771 はクローズ済み）、(2) session-scope hook の select 拡張、(3) サンプル社87APレポート微修正、(4) drawer スクロールバー調整。625行の stories は #2003 の方針（features 配下 stories 削除）に反するため持ち込まない。
 - **判定: 要リベース/再着手**（残差分を main 基点の小PRに切り出して回収→本体 close）
 
 ### #1728 応募者向けレポート token 閲覧API（SMB #1659）
@@ -129,18 +129,18 @@
 
 ### #1798 unknowns スキル追加
 - 作者/状態: Orust / draft / MERGEABLE / 最終更新 2026-07-12
-- 裏取り: ilink に同等スキルは無いが、移植元の ilink-frontend #4716 は未マージ close され、代わりに `discovering-unknowns`（#4717）が採用された。見送られた版の移植になっている。
+- 裏取り: wing に同等スキルは無いが、移植元の wing-frontend #4716 は未マージ close され、代わりに `discovering-unknowns`（#4717）が採用された。見送られた版の移植になっている。
 - **判定: 要作者確認**（このまま入れるか `discovering-unknowns` を移植し直すか）
 
 ### #1851 YAMLベース既存募集のアジェンダバックフィル基盤
 - 作者/状態: Orust / draft / MERGEABLE / 最終更新 2026-07-16
-- 裏取り: バックフィル本体は未実装で価値が残るが、西松屋マスター upsert は seed CSV 側（#2078/#2079、v2/v3 整理）で解消済み。依存 CSV が7月末に大きく変わったため定義の作り直しが必要。
+- 裏取り: バックフィル本体は未実装で価値が残るが、サンプル社87マスター upsert は seed CSV 側（#2078/#2079、v2/v3 整理）で解消済み。依存 CSV が7月末に大きく変わったため定義の作り直しが必要。
 - **判定: 要リベース/再着手**
 
 ### #1866 allowReedit 永続化（#1782）
 - 作者/状態: hirokist06 / draft / MERGEABLE / 最終更新 2026-07-17
-- 裏取り: issue #1782 は open のまま、`JobRouteUrl` に `allow_reedit` カラム無し・未永続化のまま。依存する ilink-frontend #4954（migration＋schema）が draft で停止中。
-- **判定: 要リベース/再着手**（先に ilink-frontend #4954 → schema 同期 → 本 PR リベースの順）
+- 裏取り: issue #1782 は open のまま、`JobRouteUrl` に `allow_reedit` カラム無し・未永続化のまま。依存する wing-frontend #4954（migration＋schema）が draft で停止中。
+- **判定: 要リベース/再着手**（先に wing-frontend #4954 → schema 同期 → 本 PR リベースの順）
 
 ---
 

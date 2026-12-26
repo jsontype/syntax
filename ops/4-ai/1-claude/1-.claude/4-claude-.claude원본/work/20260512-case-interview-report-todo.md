@@ -12,41 +12,41 @@
 
 | リポジトリ | 役割 | URL ホスト |
 | --- | --- | --- |
-| `ilink` | 企業向け Web（`services/company-web`）+ 外部 API（`services/external-api`） | `company.*` |
-| `../ilink-frontend` | 応募者向け Web（Next.js 14）、3D アバター、応募者向け feedback-report | `app.*` |
-| `../ilink-ai-backend` | AI 評価・発言抜粋生成・AI フィードバック生成・深掘り生成（FastAPI） | — |
+| `wing` | 企業向け Web（`services/company-web`）+ 外部 API（`services/external-api`） | `company.*` |
+| `../wing-frontend` | 応募者向け Web（Next.js 14）、3D アバター、応募者向け feedback-report | `app.*` |
+| `../wing-ai-backend` | AI 評価・発言抜粋生成・AI フィードバック生成・深掘り生成（FastAPI） | — |
 
 凡例（各タスクに付与する **関連リポジトリ** タグ）:
-- `ilink` = 企業向け Web 側の修正が必要
-- `ilink-frontend` = 応募者向け Web 側の修正が必要
-- `ilink-ai-backend` = AI バックエンド側（データ生成・整形）の修正が必要
+- `wing` = 企業向け Web 側の修正が必要
+- `wing-frontend` = 応募者向け Web 側の修正が必要
+- `wing-ai-backend` = AI バックエンド側（データ生成・整形）の修正が必要
 
 ## 参考 URL
 
 ### セッション1（事象詳細の起点）
 
-- 応募者向けレポート: https://app.development.terras.harutaka-dev.jp/feedback-report/custom/br-campus/369456b6-92e9-4961-9d04-58d14c5dfd7e?company_code=br-campus&job_code=br-campus&questionGroupId=br-campus-case-interview-v1&applicantSummaryId=e5770d96-369b-4342-957c-e95007b8ef37
+- 応募者向けレポート: https://app.development.nest.tsubasa-dev.example/feedback-report/custom/br-campus/369456b6-92e9-4961-9d04-58d14c5dfd7e?company_code=br-campus&job_code=br-campus&questionGroupId=br-campus-case-interview-v1&applicantSummaryId=e5770d96-369b-4342-957c-e95007b8ef37
 
-- 企業向けレポート: https://company.development.terras.harutaka-dev.jp/company-report/custom/br-campus/369456b6-92e9-4961-9d04-58d14c5dfd7e?company_code=br-campus&job_code=br-campus
+- 企業向けレポート: https://company.development.nest.tsubasa-dev.example/company-report/custom/br-campus/369456b6-92e9-4961-9d04-58d14c5dfd7e?company_code=br-campus&job_code=br-campus
 
 ### セッション2（別個体での参考）
 
-- 応募者向けレポート: https://app.entry-interview.harutaka.jp/feedback-report/custom/br-campus/75e400c5-34fc-42a1-be36-4b132bd18638?company_code=br-campus&job_code=br-campus-1783ce8a-723d-4bdf-8c05-37f735fd0ea3&status=passwordChangeSuccessful&questionGroupId=br-campus-case-interview-v1&applicantSummaryId=80de315b-b7a9-457b-9d6e-d60cca2b6804
-- 企業向けレポート: https://company.entry-interview.harutaka.ai/company-report/custom/br-campus/75e400c5-34fc-42a1-be36-4b132bd18638?company_code=br-campus&job_code=br-campus-1783ce8a-723d-4bdf-8c05-37f735fd0ea3
+- 応募者向けレポート: https://app.entry-interview.tsubasa.example/feedback-report/custom/br-campus/75e400c5-34fc-42a1-be36-4b132bd18638?company_code=br-campus&job_code=tenant-0002&status=passwordChangeSuccessful&questionGroupId=br-campus-case-interview-v1&applicantSummaryId=80de315b-b7a9-457b-9d6e-d60cca2b6804
+- 企業向けレポート: https://company.entry-interview.tsubasa.example/company-report/custom/br-campus/75e400c5-34fc-42a1-be36-4b132bd18638?company_code=br-campus&job_code=tenant-0002
 
 ## TODO 一覧
 
 ### 1. [応募者向けレポート] レイアウトの修正 ✅ 完了
 
-- **対応 PR**: [jsontyper/ilink-frontend#3972](https://github.com/jsontyper/ilink-frontend/pull/3972)（MERGED 2026-05-12）
-- **変更ファイル**: `src/components/features/mirai/axis-section/axis-section.tsx`, `src/components/shared/mirai/axis-card/axis-card.tsx`
+- **対応 PR**: [jsontyper/wing-frontend#3972](https://github.com/jsontyper/wing-frontend/pull/3972)（MERGED 2026-05-12）
+- **変更ファイル**: `src/components/features/partner-b/axis-section/axis-section.tsx`, `src/components/shared/partner-b/axis-card/axis-card.tsx`
 - **事象**: ケース面接の応募者向けレポートのレイアウトが、想定（未来就活レポート）のコンポーネント仕様になっていない
 - **対象パス**: `/feedback-report/custom/br-campus/[sessionId]`
 - **想定対応先**: `services/company-web/src/app/(entry)/feedback-report/custom/br-campus/` 配下のページ / コンテンツコンポーネント
 
 #### 参考にすべきレポート（未来就活）
 
-- https://app.interview-practice.mirai.harutaka.jp/v2/feedback-report/e2a66ca0-e788-4dc5-a3aa-a0dc3c4dcac3
+- https://app.interview-practice.partner-b.tsubasa.example/v2/feedback-report/e2a66ca0-e788-4dc5-a3aa-a0dc3c4dcac3
 
 #### ずれているポイント
 
@@ -78,8 +78,8 @@
 
 ### 2. [応募者向けレポート] 不足項目の追加 ✅ 再解析で 5 軸復活を確認
 
-- **関連リポジトリ**: `ilink-frontend`（表示側） + `ilink-ai-backend`（評価軸データ生成側・**主因がここにあった**）
-- **対応 PR（backend）**: [jsontyper/ilink-ai-backend#1610](https://github.com/jsontyper/ilink-ai-backend/pull/1610)（MERGED 2026-05-12T06:38:07Z）
+- **関連リポジトリ**: `wing-frontend`（表示側） + `wing-ai-backend`（評価軸データ生成側・**主因がここにあった**）
+- **対応 PR（backend）**: [jsontyper/wing-ai-backend#1610](https://github.com/jsontyper/wing-ai-backend/pull/1610)（MERGED 2026-05-12T06:38:07Z）
 - **事象**: 応募者向けレポートで表示すべき評価軸が、企業向けレポートと比べて欠落している／データが入っていない
 - **対象パス**: `/feedback-report/custom/br-campus/[sessionId]`
 - **判明した根本原因（PR #1610 調査結果）**:
@@ -96,8 +96,8 @@
   - 並列 except の `print` → `logging.error` で `session_id` / `section` / `competency` / `exc_info` を出力（欠落軸の運用検知が可能に）
   - リグレッションテスト 13 ケース追加
 - **想定対応先**:
-  - `ilink-ai-backend` 側: ✅ 対応済み（PR #1610）
-  - `ilink-frontend` 側: 再解析後、表示側で受け取れているかの再現確認
+  - `wing-ai-backend` 側: ✅ 対応済み（PR #1610）
+  - `wing-frontend` 側: 再解析後、表示側で受け取れているかの再現確認
 - **再解析結果（2026-05-12, dev `369456b6-...`）**:
   - `docs/operations/recover_feedback_report.sh` 実行: `report_id: 9417`, `status: completed` (24.12 秒)
   - GCS `result_example_answers.json`: **「想像力」エントリ復活**、5 軸すべて存在
@@ -139,10 +139,10 @@
 
 ### 3. [評価付き文字起こしタブ] セクションと AI フィードバックのズレ ✅ 解消確認
 
-- **関連リポジトリ**: `ilink-ai-backend`（紐付けデータ生成側・**主因がここにあった**） + `ilink-frontend`（応募者向け表示側、現状は変更不要）
+- **関連リポジトリ**: `wing-ai-backend`（紐付けデータ生成側・**主因がここにあった**） + `wing-frontend`（応募者向け表示側、現状は変更不要）
 - **対応 PR（backend）**:
-  - [ilink-ai-backend#1612](https://github.com/jsontyper/ilink-ai-backend/pull/1612) **MERGED** — プロンプト側 contract 明示（br-campus 限定）
-  - [ilink-ai-backend#1613](https://github.com/jsontyper/ilink-ai-backend/pull/1613) **OPEN** — postprocessor 側の position-based 安全フォールバック
+  - [wing-ai-backend#1612](https://github.com/jsontyper/wing-ai-backend/pull/1612) **MERGED** — プロンプト側 contract 明示（br-campus 限定）
+  - [wing-ai-backend#1613](https://github.com/jsontyper/wing-ai-backend/pull/1613) **OPEN** — postprocessor 側の position-based 安全フォールバック
 - **事象**: 評価付き文字起こしタブで、セクションごとの文字起こしと AI フィードバックが **1 つ後ろにずれている**（あるセクションの質問・回答に対して、**次のセクションの回答に対するフィードバック** が表示されている）
 - **判明した根本原因（PR 調査結果）**:
   - LLM（Gemini 2.5 Flash）が response_relevance の `question_index` に
@@ -161,8 +161,8 @@
   - `_get_valid_sections` を `set()` → config の `sections` 順保持リストに変更（フォールバックの順序保証に必須、PR #1610 で revert されていた変更の再追加）
   - 15 ケースのリグレッションテスト追加
 - **想定対応先**:
-  - `ilink-ai-backend`: ✅ PR #1612 MERGED、🟡 PR #1613 OPEN
-  - `ilink-frontend` / `ilink`: 変更不要見込み（API・DB 形状とも変わらない）
+  - `wing-ai-backend`: ✅ PR #1612 MERGED、🟡 PR #1613 OPEN
+  - `wing-frontend` / `wing`: 変更不要見込み（API・DB 形状とも変わらない）
 - **次のアクション**: PR #1612 だけでの再解析結果をユーザー側で確認 → 効果不足なら #1613 マージ後に再検証
 
 #### 再解析（2026-05-12, dev `369456b6-...`）で発覚した副作用
@@ -182,7 +182,7 @@ KeyError: 'N'
   - **PR #1612 の本来の意図（contract 明示）が機能しないどころか response_relevance 出力自体が落ちる**ため、現在の再解析セッションでは Task 3 の検証ができない
 - **検知できた理由**: PR #1610 で `_analyze_target` の except に `session_id` 付き `logging.error` を追加していたため、サイレント失敗にならず Cloud Logging で拾えた
 - **取るべきアクション**:
-  1. ilink-ai-backend で `feedback_response_relevance.yaml` 内の `{N}` を `{{N}}` にエスケープする follow-up PR を作る
+  1. wing-ai-backend で `feedback_response_relevance.yaml` 内の `{N}` を `{{N}}` にエスケープする follow-up PR を作る
   2. その PR をマージ後、再度 dev セッションで再解析して response_relevance が成功することを確認
   3. その後に Task 3 本体（フィードバックずれ）の検証を実施
 
@@ -220,14 +220,14 @@ backend 側の follow-up 対応後、ユーザーの再検証で評価付き文�
 
 ### 4. [評価レポート] 発言抜粋が出ない評価軸の対応 ✅ 再解析で example_answers の structured output 動作を確認
 
-- **関連リポジトリ**: `ilink-ai-backend`（発言抜粋生成側・主軸） + `ilink-frontend` / `ilink`（表示側）
-- **対応 PR（backend）**: [jsontyper/ilink-ai-backend#1610](https://github.com/jsontyper/ilink-ai-backend/pull/1610)（MERGED 2026-05-12T06:38:07Z、Task 2 と共通）
+- **関連リポジトリ**: `wing-ai-backend`（発言抜粋生成側・主軸） + `wing-frontend` / `wing`（表示側）
+- **対応 PR（backend）**: [jsontyper/wing-ai-backend#1610](https://github.com/jsontyper/wing-ai-backend/pull/1610)（MERGED 2026-05-12T06:38:07Z、Task 2 と共通）
 - **事象**: 一部の評価軸で発言の抜粋が表示されず、代わりに「該当する根拠が抽出できない、または発話量が乏しく評価できない。」が表示される
 - **判明した根本原因**: Task 2 と同じく `example_answers_analyzer` の Gemini が壊れた JSON を返してフォールバックしていた。発言抜粋（quote）は `example_answers_analyzer` の出力に乗るため、JSON パース失敗時はその軸の発言抜粋が空 / プレースホルダになっていた
 - **PR #1610 の修正適用範囲**: `example_answers_analyzer` も structured output 化済みのため、再解析で **「該当する根拠が抽出できない…」表示が出ていた軸** にも実データが乗る想定
 - **想定対応先**:
-  - `ilink-ai-backend`: ✅ 対応済み（PR #1610）
-  - `ilink-frontend` / `ilink`: 再解析後に発言抜粋が出るかの再現確認
+  - `wing-ai-backend`: ✅ 対応済み（PR #1610）
+  - `wing-frontend` / `wing`: 再解析後に発言抜粋が出るかの再現確認
 - **再解析結果（2026-05-12, dev `369456b6-...`）**:
   - Cloud Logging: `example_answers` の `structured_output = True` × 5 軸を確認
   - GCS `result_example_answers.json` で 5 軸すべて出力されることを確認（Task 2 と同検証）
@@ -235,27 +235,27 @@ backend 側の follow-up 対応後、ユーザーの再検証で評価付き文�
 
 ### 5. [企業向けレポート] 表示差異の修正
 
-- **関連リポジトリ**: `ilink`（企業向け Web `services/company-web`・主軸） + `ilink-ai-backend`（評価軸データ生成側・要切り分け）
+- **関連リポジトリ**: `wing`（企業向け Web `services/company-web`・主軸） + `wing-ai-backend`（評価軸データ生成側・要切り分け）
 - **対象パス**: `/company-report/custom/br-campus/[sessionId]`
 - **想定対応先**: `services/company-web/src/app/(entry)/company-report/custom/br-campus/` 配下
 
 #### 5-1. drawer と企業向けレポートで表示がずれている問題（**最優先・最悪事象**）
 
-- **関連リポジトリ**: `ilink`（drawer・company-report はどちらも `services/company-web` 配下）
+- **関連リポジトリ**: `wing`（drawer・company-report はどちらも `services/company-web` 配下）
 - **事象**: ジョブダッシュボードの **drawer（interview-logs）** と **企業向けレポートページ** で、同一セッションなのに表示内容がずれている
 - **比較対象 URL**:
-  - drawer: `https://company.development.terras.harutaka-dev.jp/jobs/br-campus/dashboard/interview-logs?sessionId=369456b6-92e9-4961-9d04-58d14c5dfd7e&userId=61af3189-0861-41fb-896f-231828952916`
-  - 企業向けレポート: `https://company.development.terras.harutaka-dev.jp/company-report/custom/br-campus/369456b6-92e9-4961-9d04-58d14c5dfd7e?company_code=br-campus&job_code=br-campus`
+  - drawer: `https://company.development.nest.tsubasa-dev.example/jobs/br-campus/dashboard/interview-logs?sessionId=369456b6-92e9-4961-9d04-58d14c5dfd7e&userId=61af3189-0861-41fb-896f-000000000000`
+  - 企業向けレポート: `https://company.development.nest.tsubasa-dev.example/company-report/custom/br-campus/369456b6-92e9-4961-9d04-58d14c5dfd7e?company_code=br-campus&job_code=br-campus`
 - **対応方針**: **まずは両者の表示差分の調査が必要**
   - どこがずれているか（評価軸 / スコア / 文言 / 抜粋 / 並び順 など）の特定
   - データソースが同じか、別の API / 別のクエリを叩いているか
   - 整形ロジックの差分があるか
 - **想定対応先**:
-  - `ilink` 側: drawer コンポーネント（`jobs/[jobCode]/dashboard/interview-logs`）と company-report ページの両方のデータ取得・表示ロジック比較
+  - `wing` 側: drawer コンポーネント（`jobs/[jobCode]/dashboard/interview-logs`）と company-report ページの両方のデータ取得・表示ロジック比較
 
 #### 5-2. 表示内容の整形（評価軸テーブル）
 
-- **関連リポジトリ**: `ilink`（表示・主軸） + `ilink-ai-backend`（スコア値の生成・形式が変わる場合）
+- **関連リポジトリ**: `wing`（表示・主軸） + `wing-ai-backend`（スコア値の生成・形式が変わる場合）
 - **期待する表示**: 既存レポートと同様、評価軸を **テーブル形式** で並べる
 - **構成例（5 軸版）**:
   ```markdown
@@ -273,7 +273,7 @@ backend 側の follow-up 対応後、ユーザーの再検証で評価付き文�
 
 #### 5-3. 「要約」「よかった点」「選考基本情報」を評価軸ごとの段落形式に変更
 
-- **関連リポジトリ**: `ilink`（表示・コンポーネント変更のみで完結する想定）
+- **関連リポジトリ**: `wing`（表示・コンポーネント変更のみで完結する想定）
 - **現状**: 「要約」「よかった点」「選考基本情報」というタブ／セクション（**表形式**）で表示されている
 - **修正**: 評価軸ごとの **段落形式（見出し階層構造）** に変更する
 - **期待する構成**:

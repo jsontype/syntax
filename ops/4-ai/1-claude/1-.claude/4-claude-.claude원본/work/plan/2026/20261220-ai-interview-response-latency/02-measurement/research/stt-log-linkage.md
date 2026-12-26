@@ -2,7 +2,7 @@
 
 対象は v2/stt（PC 用の画面 `interview-screen/v2/stt` と、バックエンドの STT v2 の WebSocket）。v1・vad・mobile・ap は対象外。
 
-調査日 2026-12-20。実装は `origin/main`（ilink-ai-backend `4e017c97a`、ilink-frontend `d9880b0e4`）と ilink-frontend `origin/release/20270107`（`ffaba13d8`）で確認。この調査では実際のログは見ていない。その後の実ログでの集計は [../../04-issues-and-kpi-map/02-turn-detection/research.md](../../04-issues-and-kpi-map/02-turn-detection/research.md)。
+調査日 2026-12-20。実装は `origin/main`（wing-ai-backend `4e017c97a`、wing-frontend `d9880b0e4`）と wing-frontend `origin/release/20270107`（`ffaba13d8`）で確認。この調査では実際のログは見ていない。その後の実ログでの集計は [../../04-issues-and-kpi-map/02-turn-detection/research.md](../../04-issues-and-kpi-map/02-turn-detection/research.md)。
 
 ## 結論
 
@@ -58,7 +58,7 @@ sequenceDiagram
     Note over FE: ② 固定の 1.0 秒を待つ
     FE->>NX: user_speech_end（session_id / request_id）
     NX->>OL: 行を出力
-    FE->>NX: user_speech_check_start / complete → vh_processing_start → vh_speaking_start
+    FE->>NX: user_speech_check_start / complete → ai_processing_start → ai_speaking_start
     NX->>OL: 行を出力
     Note over FE,OL: ここからの行にあるのは session_id だけ<br/>conn_id は無い
     FE->>BE: stop（接続は切らない）
@@ -81,7 +81,7 @@ sequenceDiagram
 | (4) | `[STT-VAD] … event=SPEECH_ACTIVITY_END` | バックエンド | `conn_id` | バックエンドの時計（`ts`） | **使う（始点）** |
 | (5) | `[STT-RESULT] … is_final=True` | バックエンド | `conn_id` | バックエンドの時計（`ts`） | **使う（終点）** |
 | (6) | `user_speech_end` | 画面 → 操作ログ | `session_id`・`user_id`・`company_code`・`job_code`・`request_id` | 画面の時計（`timestamp`・経過ミリ秒）＋応募者側サーバーの受信時刻 | 使わない（② のあとに出る） |
-| (7) | `user_speech_check_start` / `complete`、`vh_processing_start`、`vh_speaking_start` | 画面 → 操作ログ | (6) と同じ | (6) と同じ | 使わない（③・④〜⑥ 用） |
+| (7) | `user_speech_check_start` / `complete`、`ai_processing_start`、`ai_speaking_start` | 画面 → 操作ログ | (6) と同じ | (6) と同じ | 使わない（③・④〜⑥ 用） |
 | (8) | `vtt_ws_close`、`WebSocket disconnected: conn_id=…` | 画面 → 操作ログ／バックエンド | 前者は `session_id`、後者は `conn_id` | それぞれの側の時計 | 使わない |
 
 - (2)〜(5) と `[STT-PING]`・`[STT-AUDIO]`・`[STT-SYNTH]` を含め、音声認識のログ行はすべて `conn_id` だけを持つ
@@ -106,9 +106,9 @@ sequenceDiagram
 
 | リポジトリ | 変更箇所 | 内容 |
 |---|---|---|
-| ilink-frontend | v2/stt の hook の `start` メッセージ 2 か所（接続直後・ターン開始時） | `session_id` を足す（hook は `sessionId` を受け取り済み）。ターンまで分けるなら `request_id` も |
-| ilink-ai-backend | `StreamingStartRequest` | `session_id`・`request_id` を任意の項目で足す |
-| ilink-ai-backend | `start` 受信時のログ行 | `conn_id` と同じ行に出す |
+| wing-frontend | v2/stt の hook の `start` メッセージ 2 か所（接続直後・ターン開始時） | `session_id` を足す（hook は `sessionId` を受け取り済み）。ターンまで分けるなら `request_id` も |
+| wing-ai-backend | `StreamingStartRequest` | `session_id`・`request_id` を任意の項目で足す |
+| wing-ai-backend | `start` 受信時のログ行 | `conn_id` と同じ行に出す |
 
 - 任意の項目にすれば、バックエンドを先に出しても配信済みの画面は壊れない
 - `request_id` を載せない場合、ターンは「同じ `conn_id` の中で、`start` の行から次の `start` の行まで」で区切り、面接の中の順番で操作ログと合わせることになる
@@ -133,8 +133,8 @@ sequenceDiagram
 
 | リポジトリ | 変更箇所 | 内容 |
 |---|---|---|
-| ilink-frontend | v2/stt の hook（`voice_activity` と確定結果の受信） | 受信時刻を保持し、発話終了のコールバックで差を渡す |
-| ilink-frontend | v2/stt の画面（`user_speech_end` の送信） | metadata に差を載せる |
+| wing-frontend | v2/stt の hook（`voice_activity` と確定結果の受信） | 受信時刻を保持し、発話終了のコールバックで差を渡す |
+| wing-frontend | v2/stt の画面（`user_speech_end` の送信） | metadata に差を載せる |
 
 - バックエンドの変更もログの結合も要らない。③・④〜⑥ と同じ操作ログにそろう
 - 値は画面に届いた時刻の差。バックエンドの値に、届くまでの通信の揺れが乗る
@@ -199,7 +199,7 @@ sequenceDiagram
 
 ## 根拠
 
-ilink-ai-backend（`origin/main` `4e017c97a`）
+wing-ai-backend（`origin/main` `4e017c97a`）
 
 - `conn_id` を振る: `app/api/v2/speech_recognition_streaming.py:95`
 - `start` で受け取る項目: `app/api/v2/speech_recognition_streaming.py:25-41`
@@ -217,7 +217,7 @@ ilink-ai-backend（`origin/main` `4e017c97a`）
 - ④ の LLM の呼び出し時間: `app/services/virtual_human_service/response_strategy/runtime/response_runtime.py:254-272`・`291-299`
 - ⑤ の所要時間: `app/api/v1/synthesize_speech.py:19-28`・`63-66`、`app/api/v2/synthesize_speech.py:25-34`・`70-73`
 
-ilink-frontend（`origin/main` `d9880b0e4`）。hook は `src/components/contents/interview-screen/v2/stt/hooks/use-speech-to-text.hook.ts`、画面は `src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx`
+wing-frontend（`origin/main` `d9880b0e4`）。hook は `src/components/contents/interview-screen/v2/stt/hooks/use-speech-to-text.hook.ts`、画面は `src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx`
 
 - 接続先（クエリなし・LB の振り分け）: `src/libs/stt-websocket-url.ts:21-47`、`src/types/stt-version.ts:27-28`
 - 最初の接続: hook `944-946`
@@ -232,7 +232,7 @@ ilink-frontend（`origin/main` `d9880b0e4`）。hook は `src/components/content
 - 応募者側サーバーでの出力: `src/app/api/action-logs/route.ts:172-202`
 - ⑤ のリクエスト: `src/hooks/audio-hooks/use-voice-synthesis.hook.ts:91-117`
 
-ilink-frontend（`origin/main` と `origin/release/20270107` `ffaba13d8` の差）
+wing-frontend（`origin/main` と `origin/release/20270107` `ffaba13d8` の差）
 
 - 本文を Base64 で包む: `src/hooks/use-vh-dialogue-logger.hook.ts`・`src/hooks/use-action-logger.hook.ts`（`encodeJsonBody`）、`src/app/api/action-logs/route.ts`（`readJsonBody`）、`src/libs/request-encoding.ts`・`request-encoding.server.ts`（新規）
 - v2/stt の画面と hook の差は引数の型と `vttMode` の固定だけ。イベントの送信箇所に差は無い

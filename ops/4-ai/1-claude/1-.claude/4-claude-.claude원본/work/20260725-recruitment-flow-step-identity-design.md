@@ -1,9 +1,9 @@
 # 採用フロー「ステップ同一性」設計（2026-07-25）
 
-対象 issue: [#2027](https://github.com/jsontyper/ilink/issues/2027)（親 [#1648](https://github.com/jsontyper/ilink/issues/1648)）
-関連: [#2028](https://github.com/jsontyper/ilink/issues/2028)（応募者が2つ目のステップに到達できない）/
-[#2031](https://github.com/jsontyper/ilink/issues/2031)（Route Plan の鮮度・プレースホルダー解決失敗）/
-[#2035](https://github.com/jsontyper/ilink/issues/2035)（公開セミナー未紐付けの公開ブロック）
+対象 issue: [#2027](https://github.com/jsontyper/wing/issues/2027)（親 [#1648](https://github.com/jsontyper/wing/issues/1648)）
+関連: [#2028](https://github.com/jsontyper/wing/issues/2028)（応募者が2つ目のステップに到達できない）/
+[#2031](https://github.com/jsontyper/wing/issues/2031)（Route Plan の鮮度・プレースホルダー解決失敗）/
+[#2035](https://github.com/jsontyper/wing/issues/2035)（公開セミナー未紐付けの公開ブロック）
 
 **本書は設計方針であり、コードは 1 行も変更していない。** 実装着手前に §10 の未決事項の合意が要る。
 
@@ -14,8 +14,8 @@
 
 リポジトリ表記:
 
-- `company-web` = `ilink/services/company-web`（企業管理画面）— 本書のパスは特記なき限りこのリポジトリの相対パス
-- `ilink-frontend` = 応募者向けサービス。**Prisma schema の真実源**（`.claude/skills/schema-sync`）
+- `company-web` = `wing/services/company-web`（企業管理画面）— 本書のパスは特記なき限りこのリポジトリの相対パス
+- `wing-frontend` = 応募者向けサービス。**Prisma schema の真実源**（`.claude/skills/schema-sync`）
 
 ---
 
@@ -57,12 +57,12 @@ D-1 を選んだことでサーバーへ寄せる必要が消えたため（D-2 
           ↓  ③切れている: 同種ステップは必ず同じ URL
 [応募者] Route Plan の現在位置特定
     routes.findIndex(url 一致) = 先頭一致
-        ilink-frontend/src/libs/route-plan-url-sync.ts:41
+        wing-frontend/src/libs/route-plan-url-sync.ts:41
           ↓  ④切れている: 2つ目に到達できない
 [応募者] ステップの中身の取得
     jobId + flowStepType 直書きで config を引く
-        ilink-frontend/src/app/(entry)/chat-interview/page.tsx:60-63
-        ilink-frontend/src/app/(entry)/entry-movie/page.tsx:37-40
+        wing-frontend/src/app/(entry)/chat-interview/page.tsx:60-63
+        wing-frontend/src/app/(entry)/entry-movie/page.tsx:37-40
 ```
 
 ①〜④は独立したバグではなく、**「ステップの同一性が `job_route_urls` の行として流れていない」という 1 つの原因**の
@@ -87,7 +87,7 @@ D-1 を選んだことでサーバーへ寄せる必要が消えたため（D-2 
 | 12 | `src/components/features/agenda/recruitment-flow/recruitment-flow-content.tsx:25-42` | `type` / `title` しか受け取らない | 中身コンポーネントがステップを特定できない |
 | 13 | `src/types/recruitment-flow.ts:115-124` | 録画選考テンプレートが `form × 2`（`:121-122`） | **テンプレートから同一 URL 2 本のフローが普通に作られる**（仮説でなく出荷済み） |
 
-### 1.3 ilink-frontend（応募者）側の該当箇所
+### 1.3 wing-frontend（応募者）側の該当箇所
 
 | # | 箇所 | 現状 | 問題 |
 |---|---|---|---|
@@ -108,15 +108,15 @@ D-1 を選んだことでサーバーへ寄せる必要が消えたため（D-2 
 | テーブル | 一意制約 | 実質スコープ | 同種ステップ複数化 |
 |---|---|---|---|
 | `JobRouteUrl`（`prisma/schema.prisma:189-212`） | `@@unique([jobId, order])`（`:208`） | **行単位**（唯一の行単位 id を持つ） | 可（既に複数行を作れる） |
-| `JobEntryMovieConfig`（`:1051-1090`） | `@@unique([jobId, flowStepType])`（`:1086`）/ `entryCode @unique`（`:1055`） | 募集 × 種別 | **不可**（本 issue の直接原因） |
+| `JobEntryMovieConfig`（`:1051-1090`） | `@@unique([jobId, flowStepType])`（`:1086`）/ `entryCode @member-10`（`:1055`） | 募集 × 種別 | **不可**（本 issue の直接原因） |
 | `EntryMovieQuestion`（`:1110-1143`） | なし（`jobEntryMovieConfigId` FK） | config 単位 | config が分かれれば自動的に分かれる。**`flowStepType` カラムは存在しない**（API 応答の値は config からのコピー: `src/libs/job-entry-movie-configs.server.ts:1110-1111`） |
 | `JobApplicantAdditionalInfoConfig`（`:1025-1049`） | なし（`@@index([jobId])` のみ `:1044`） | **募集単位** | 不可（項目実体が job 単位。§8-2） |
-| `SeminarInfo`（`:822-846`） | `seminarAccessUid @unique`（`:826`）。`jobId` は index のみ（`:844`） | 暗黙に「1 募集 = 1 セミナー」だが **DB 制約なし** | 制約上は可だが取得側が非決定（§8-3） |
-| `JobInterviewConfig`（`:762-781`） | **`jobId @unique`（`:764`）/ `jobCode @unique`（`:765`）** | 募集単位（構造上 1 件） | **不可**（`jobRouteUrlId` 追加では解けない。§8-1） |
+| `SeminarInfo`（`:822-846`） | `seminarAccessUid @member-10`（`:826`）。`jobId` は index のみ（`:844`） | 暗黙に「1 募集 = 1 セミナー」だが **DB 制約なし** | 制約上は可だが取得側が非決定（§8-3） |
+| `JobInterviewConfig`（`:762-781`） | **`jobId @member-10`（`:764`）/ `jobCode @member-10`（`:765`）** | 募集単位（構造上 1 件） | **不可**（`jobRouteUrlId` 追加では解けない。§8-1） |
 
 ### 1.5 ローカル DB で確認した実データ（2026-07-25 時点）
 
-`postgresql://localhost:5432/ilink`（**SELECT のみ実行。書き込みはしていない**）。
+`postgresql://localhost:5432/wing`（**SELECT のみ実行。書き込みはしていない**）。
 **本番・staging のデータは未確認**（§11）。
 
 - PostgreSQL 14.18。`gen_random_uuid()` は `pg_catalog` に存在し `provolatile = 'v'`（volatile）
@@ -142,7 +142,7 @@ D-1 を選んだことでサーバーへ寄せる必要が消えたため（D-2 
 
 ## 2. URL 形式の選択肢と比較
 
-前提: **`decideUrlSyncAction` は pathname のみで照合する**（`ilink-frontend/src/libs/route-plan-url-sync.ts:40-41`）。
+前提: **`decideUrlSyncAction` は pathname のみで照合する**（`wing-frontend/src/libs/route-plan-url-sync.ts:40-41`）。
 したがって **クエリパラメータでの識別は Route Plan の照合に効かない**。パスに載せるか、照合方式を変えるかの二択になる。
 
 ### 案A: 行 id をパスに載せる — `/chat-interview/{jobRouteUrlId}`
@@ -173,7 +173,7 @@ D-1 を選んだことでサーバーへ寄せる必要が消えたため（D-2 
 ### 案C: URL は変えず、別の手段でステップを特定する
 
 `currentIndex` 近傍探索で `decideUrlSyncAction` の一致判定を変える。
-jsontyper/ilink-frontend#5022 として一度実装され、#2028 のコメントで close 済み。
+jsontyper/wing-frontend#5022 として一度実装され、#2028 のコメントで close 済み。
 
 - 長所: DB 変更ゼロ・URL 変更ゼロ・移行不要。**#2028 の巻き戻りだけは止まる**
 - 短所: **URL 直打ち・ブラウザバック・リロード後の初回照合で「どちらのステップか」が決まらない**。
@@ -193,7 +193,7 @@ URL の持ち方に 2 つの選択肢が生まれる。
 #### D-1 ★: プレースホルダーを保存し、応募開始時にサーバー解決する
 
 `job_route_urls.url` に `/chat-interview/{step_access_uid}` という**リテラル**を保存する。
-`resolveServerSidePlaceholders`（`ilink-frontend/src/libs/route-urls-extension.ts:39-58`）が
+`resolveServerSidePlaceholders`（`wing-frontend/src/libs/route-urls-extension.ts:39-58`）が
 `{seminar_access_uid}` と同じ機構で、**その行自身の `stepAccessUid`** に置換して Route Plan に載せる。
 
 - 長所:
@@ -207,7 +207,7 @@ URL の持ち方に 2 つの選択肢が生まれる。
   - 保存された `url` はそれ単体では動く URL ではない（`{seminar_access_uid}` と同じ性質）
   - `job_route_url_masters`（`prisma/schema.prisma:214-227`）は募集横断の共有行で uid を持てないため、
     master 経路（`route-urls-extension.ts:92-101`）ではこのプレースホルダーを使えない（§10-4）
-  - 解決漏れが client に届くと `resolveRouteUrlPlaceholders`（`ilink-frontend/src/utils/route-urls.ts:19-33`）が
+  - 解決漏れが client に届くと `resolveRouteUrlPlaceholders`（`wing-frontend/src/utils/route-urls.ts:19-33`）が
     `unresolvedKeys` を返して遷移が止まる → **サーバー側で必ず解決される実装・テストが必須**（§7-5）
 
 #### D-2: insert 時に実 uid を URL に埋める
@@ -221,7 +221,7 @@ URL の持ち方に 2 つの選択肢が生まれる。
   - **募集複製が壊れる**。`duplicate/route.ts:121-128` が url をそのままコピーすると、
     複製先の行の url は**コピー元の uid** を指す。応募者側の照合（`step_access_uid` × セッションの `job_id`）に
     引っかからず 404 になる。複製側で uid 再採番 + URL 再構築が必須
-  - **seed が扱いにくい**。`jobs.json` に uid を直書きすると dev / prod で同じ値になり `@unique` に衝突しうる。
+  - **seed が扱いにくい**。`jobs.json` に uid を直書きすると dev / prod で同じ値になり `@member-10` に衝突しうる。
     seed 側にも採番ロジックが要る
   - DB デフォルト採番（`gen_random_uuid()`）と併用できない。
     「DB が採番した値」を同じ insert の別カラムに埋め込めないため、アプリ側採番（`crypto.randomUUID()`）に固定される
@@ -248,9 +248,9 @@ URL の持ち方に 2 つの選択肢が生まれる。
 
 ### **案D-1 を採用する。**
 
-1. `JobRouteUrl` に `stepAccessUid`（`uuid` 型・`@unique`・**DB デフォルト `gen_random_uuid()`**）を追加する。
+1. `JobRouteUrl` に `stepAccessUid`（`uuid` 型・`@member-10`・**DB デフォルト `gen_random_uuid()`**）を追加する。
 2. `job_route_urls.url` には `/chat-interview/{step_access_uid}` というリテラルを保存する。
-3. 応募開始時に `resolveServerSidePlaceholders`（`ilink-frontend/src/libs/route-urls-extension.ts:39-58`）が
+3. 応募開始時に `resolveServerSidePlaceholders`（`wing-frontend/src/libs/route-urls-extension.ts:39-58`）が
    **その行自身の `stepAccessUid`** に置換して Route Plan に載せる。
 4. 応募者側は `/chat-interview/[stepId]/page.tsx` で uid を受け取り、
    **`step_access_uid` × セッションの `job_id`** で行を特定し、その行 id で config を引く。
@@ -260,15 +260,15 @@ URL の持ち方に 2 つの選択肢が生まれる。
 
 - **書き込み経路を 1 箇所も変えずに済む**（§4）。DB デフォルト採番により、
   company-web の 3 経路（`createJobRouteUrl` / `createInitialJobRouteUrls` / 募集複製）と
-  ilink-frontend の seed 3 経路のすべてが無変更で uid を得る。
+  wing-frontend の seed 3 経路のすべてが無変更で uid を得る。
 - **募集複製が自動的に正しくなる**。D-2 だとここが壊れる（コピー元の uid を指してしまう）。
-- **連番 id が外に出ない**。`RouteUrlEntry`（`ilink-frontend/src/types/route-control.ts:1-9`）に
+- **連番 id が外に出ない**。`RouteUrlEntry`（`wing-frontend/src/types/route-control.ts:1-9`）に
   内部 id を足す必要すらなく、サーバー境界の外に BigInt id が漏れない。
 - **並び替えに強い**。`reorderJobRouteUrls`（`job-route-urls.server.ts:537-572`）は
   `order` / `flowStep` しか触らないので uid は不変。
 - **既存機構の素直な拡張**。`{seminar_access_uid}` の解決は既に行ごとの `map`（`:54-57`）で動いている。
 - `/chat-interview` `/entry-movie` `/personal-info` は middleware の matcher 対象外
-  （`ilink-frontend/src/middleware.ts:97-115`）なので、動的セグメント追加に middleware の追随が不要。
+  （`wing-frontend/src/middleware.ts:97-115`）なので、動的セグメント追加に middleware の追随が不要。
   既存の静的ページも残せるので後方互換を取りやすい（§7）。
 
 適用範囲は **chat / form / personalInfo / entryMovie の 4 種別**（§0 の決定 4）。
@@ -291,12 +291,12 @@ URL の持ち方に 2 つの選択肢が生まれる。
   「連番を露出しない」という今回の決定の趣旨に照らすと弱い。
 - 64 hex 文字と長い。
 
-**衝突可能性**: UUID v4 の衝突確率は無視できる。`@unique` を付けるので、
+**衝突可能性**: UUID v4 の衝突確率は無視できる。`@member-10` を付けるので、
 万一衝突しても静かに誤ルーティングするのではなく insert が失敗する（fail loud）。
 
-**型**: `@db.Uuid`（Postgres ネイティブ `uuid`）を採用する。Prisma 上は `String` にマップされるので
-アプリ側コードへの影響はない。既存 schema は id 列に `String @db.VarChar(191)` を使っており
-`@db.Uuid` の前例は無いが、`gen_random_uuid()` の戻り値型と一致させるほうが素直
+**型**: `@member-11Uuid`（Postgres ネイティブ `uuid`）を採用する。Prisma 上は `String` にマップされるので
+アプリ側コードへの影響はない。既存 schema は id 列に `String @member-11VarChar(191)` を使っており
+`@member-11Uuid` の前例は無いが、`gen_random_uuid()` の戻り値型と一致させるほうが素直
 （`::text` にキャストして `VarChar(36)` に入れる選択肢もある。前例: `20250606232542_add_company_code_to_job/migration.sql:18`）。
 
 ---
@@ -316,7 +316,7 @@ uid の解決は「読み取り時・応募開始時」の 1 箇所（`route-url
 | 1 | ステップ追加・テンプレート作成 | `src/libs/job-route-urls.server.ts:454`（`createJobRouteUrl`） | 無変更 | uid 採番 + URL 組み立て |
 | 2 | 新規募集の初期フロー | 同 `:376`（`createInitialJobRouteUrls`） | 無変更 | 同上 |
 | 3 | 募集複製 | `src/app/api/companies/[companyCode]/jobs/[jobCode]/duplicate/route.ts:121` | 無変更（url をコピーするだけで正しい） | **uid 再採番 + URL 再構築が必須**（怠るとコピー元を指す） |
-| 4 | seed | `ilink-frontend/prisma/seeds/{development,production}/seed-from-json.ts:97`、`prisma/seeds/production/company-job-data.ts:2165` | 無変更（JSON にリテラルを書くだけ） | 採番ロジックの追加 |
+| 4 | seed | `wing-frontend/prisma/seeds/{development,production}/seed-from-json.ts:97`、`prisma/seeds/production/company-job-data.ts:2165` | 無変更（JSON にリテラルを書くだけ） | 採番ロジックの追加 |
 
 ただし **URL 規則の重複は解消しておく**べき。現在 URL リテラルは以下に散在している:
 
@@ -324,10 +324,10 @@ uid の解決は「読み取り時・応募開始時」の 1 箇所（`route-url
 |---|---|
 | ステップ追加・テンプレート作成 | `src/components/contents/recruitment-flow/hooks/use-recruitment-flow-step.hook.ts:167-181` |
 | 新規募集の初期フロー | `src/libs/job-route-urls.server.ts:311-364` |
-| seed | `ilink-frontend/prisma/seeds/{development,production}/data/jobs.json` |
-| 応募者側の解決 | `ilink-frontend/src/libs/route-urls-extension.ts:31`（`SEMINAR_ACCESS_UID_PLACEHOLDER`） |
+| seed | `wing-frontend/prisma/seeds/{development,production}/data/jobs.json` |
+| 応募者側の解決 | `wing-frontend/src/libs/route-urls-extension.ts:31`（`SEMINAR_ACCESS_UID_PLACEHOLDER`） |
 
-`ilink-1/CLAUDE.md` の「型・ロジック・定数を複数ファイルに重複定義しない」に従い、
+`wing-1/CLAUDE.md` の「型・ロジック・定数を複数ファイルに重複定義しない」に従い、
 **`src/types/recruitment-flow.ts` に `FLOW_STEP_URL_TEMPLATES: Record<FlowStepType, string[]>` を置き、
 `buildNewStepUrls` と `buildInitialRouteUrlRows` の両方がそれを参照する**形にする（§9 の PR 6）。
 プレースホルダー名（`{step_access_uid}`）はリポジトリを跨いで使う文字列だが**共有する仕組みが無い**ため、
@@ -337,16 +337,16 @@ uid の解決は「読み取り時・応募開始時」の 1 箇所（`route-url
 
 ## 5. スキーマ変更案
 
-### 5.1 `prisma/schema.prisma` の差分（ilink-frontend が真実源）
+### 5.1 `prisma/schema.prisma` の差分（wing-frontend が真実源）
 
 ```prisma
 model JobRouteUrl {
   id              BigInt    @id @default(autoincrement())
   // 応募者に見える URL に載せる不透明な識別子。連番 id を露出させないために設ける。
   // DB デフォルト採番なので、どの書き込み経路（アプリ / seed / raw SQL）でも必ず値が入る。
-  stepAccessUid   String    @unique @default(dbgenerated("gen_random_uuid()")) @map("step_access_uid") @db.Uuid
+  stepAccessUid   String    @member-10 @default(dbgenerated("gen_random_uuid()")) @member-12("step_access_uid") @member-11Uuid
   // ...（他の既存フィールドは変更なし）
-  job             Job       @relation(fields: [jobId], references: [id])
+  job             Job       @member-13(fields: [jobId], references: [id])
   entryMovieConfig JobEntryMovieConfig?          // ← 追加（1 行 : 0..1 config）
 
   @@unique([jobId, order])
@@ -357,10 +357,10 @@ model JobRouteUrl {
 
 model JobEntryMovieConfig {
   // ...
-  jobRouteUrlId  BigInt?  @unique @map("job_route_url_id")   // ← 追加
+  jobRouteUrlId  BigInt?  @member-10 @member-12("job_route_url_id")   // ← 追加
   // ...
-  job            Job           @relation(fields: [jobId], references: [id])
-  jobRouteUrl    JobRouteUrl?  @relation(fields: [jobRouteUrlId], references: [id])  // ← 追加
+  job            Job           @member-13(fields: [jobId], references: [id])
+  jobRouteUrl    JobRouteUrl?  @member-13(fields: [jobRouteUrlId], references: [id])  // ← 追加
   questions      EntryMovieQuestion[]
   questionGroups EntryMovieQuestionGroup[]
 
@@ -378,13 +378,13 @@ model JobEntryMovieConfig {
 - **`jobRouteUrlId` は nullable のまま恒久的に維持する。** §1.5 のとおり孤児 config が既に 10 件あり、
   `flow_step_type IS NULL` のテンプレート config も 5 件ある。`NULL` の意味は
   「旧データ、または特定ステップに属さない募集単位の config」と定義する。
-- **`jobRouteUrlId` は `@unique`（単一カラム）にする。** Postgres は NULL 同士を衝突させないため、
+- **`jobRouteUrlId` は `@member-10`（単一カラム）にする。** Postgres は NULL 同士を衝突させないため、
   「1 行につき config は最大 1 件」を保証しつつ、NULL の孤児は複数残せる。
 - **`@@unique([jobId, flowStepType])` の撤廃は最後**。撤廃した瞬間に旧コードの重複防止
   （`createEntryMovieConfig` が P2002 を 409 に変換: `src/libs/job-entry-movie-configs.server.ts:1893-1898`）が
   効かなくなるため、両アプリの切替が完了してからにする。
 
-### 5.2 ilink-frontend 側の migration 発行手順
+### 5.2 wing-frontend 側の migration 発行手順
 
 `prisma/migrations/` の命名規則を実際に確認した結果:
 
@@ -409,10 +409,10 @@ model JobEntryMovieConfig {
 | M2 | `<ts>_add_step_access_uid_placeholder_to_route_urls` | 既存 URL へのプレースホルダー付与 |
 | M3 | `<ts>_drop_entry_movie_config_job_id_flow_step_type_unique` | `@@unique([jobId, flowStepType])` 撤廃 |
 
-手順（`ilink-frontend/.claude/skills/prisma/SKILL.md` に準拠）:
+手順（`wing-frontend/.claude/skills/prisma/SKILL.md` に準拠）:
 
 ```bash
-# ilink-frontend で
+# wing-frontend で
 npx prisma migrate dev --name add_step_access_uid_to_job_route_urls
 #   または .claude/skills/prisma/migrate.sh add_step_access_uid_to_job_route_urls
 ```
@@ -432,23 +432,23 @@ M1b の backfill `UPDATE`（§6.3）も手で追記する。
       `production/company-job-data.ts:2165`）— **`url` はそのまま渡り、uid は DB デフォルトで入るので変更不要**
 - [ ] `prisma/types.ts:166-175`（`routeUrls` の型）— 変更不要
 - [ ] `npx prisma generate`
-- [ ] ilink（company-web）へ schema 同期
+- [ ] wing（company-web）へ schema 同期
 
 ### 5.3 company-web への同期手順
 
-`ilink-1/.claude/skills/schema-sync/SKILL.md` に準拠。**company-web で `prisma migrate` は使わない。**
+`wing-1/.claude/skills/schema-sync/SKILL.md` に準拠。**company-web で `prisma migrate` は使わない。**
 
 ```bash
-# ilink-frontend を main・pull 済みにしてから
-cd ilink-1/services/company-web
-npm run db:setup           # ilink-frontend から schema 同期 + prisma generate
+# wing-frontend を main・pull 済みにしてから
+cd wing-1/services/company-web
+npm run db:setup           # wing-frontend から schema 同期 + prisma generate
 git status
 git diff services/company-web/prisma/schema.prisma
 ```
 
 `db:setup` は共有フロントコンポーネント・アセットも同期するため、**schema 以外の想定外差分が
 混ざっていないか**を確認してからコミットする。デプロイはコミット済みコピーを使うので、
-ilink 側にコミットするまで反映されない。
+wing 側にコミットするまで反映されない。
 
 ---
 
@@ -536,7 +536,7 @@ WHERE c."deleted" = false
 
 ロールバック: `ALTER TABLE "job_entry_movie_configs" DROP COLUMN "job_route_url_id";`。
 **M1a / M1b はどちらも additive なので、コードを revert しても DB 側は放置して問題ない**
-（`ilink-1/.claude/skills/release-strategy` の「ロールバック計画」に一致）。
+（`wing-1/.claude/skills/release-strategy` の「ロールバック計画」に一致）。
 
 ### 6.4 M2: URL のプレースホルダー付与
 
@@ -589,7 +589,7 @@ GROUP BY 1, 2 HAVING count(*) > 1;
 ### 7.1 旧 URL で入ってくる応募者
 
 進行中の Route Plan は **sessionStorage にしか無く、企業側の変更に追従しない**
-（`ilink-frontend/src/app/providers/route-plan-provider.tsx:214-215`。#2031-2 と同じ根）。
+（`wing-frontend/src/app/providers/route-plan-provider.tsx:214-215`。#2031-2 と同じ根）。
 M2 の URL 書き換え時点で進行中の応募者は、旧 URL（`/chat-interview/`）を持ったままになる。
 
 **対策: 旧静的ページを残す。**
@@ -634,7 +634,7 @@ company-web で `GET /job-entry-movie-configs?flowStepType=X` を呼んでいる
 
 ### 7.3 進行中の Route Plan（sessionStorage）
 
-**案D では `RouteUrlEntry`（`ilink-frontend/src/types/route-control.ts:1-9`）の型変更が不要**。
+**案D では `RouteUrlEntry`（`wing-frontend/src/types/route-control.ts:1-9`）の型変更が不要**。
 識別子は解決済み URL そのものが運ぶため、Route Plan の形は変わらない。
 旧 plan（旧 URL）でも `decideUrlSyncAction` は URL 照合で動くので、
 §7.1 の旧ページが残っている限り壊れない。
@@ -643,7 +643,7 @@ company-web で `GET /job-entry-movie-configs?flowStepType=X` を呼んでいる
 
 ```
 1. M1a + M1b（step_access_uid 追加 / job_route_url_id 追加 + backfill）  … DB のみ。両アプリ無影響
-2. ilink-frontend: 動的セグメントページを追加                             … 新規ファイルのみ。旧ページは残す
+2. wing-frontend: 動的セグメントページを追加                             … 新規ファイルのみ。旧ページは残す
    /chat-interview/[stepId] · /entry-movie/[stepId] · /personal-info/[stepId]
    route-urls-extension に {step_access_uid} 解決を追加
 3. company-web: config API に jobRouteUrlId を追加                        … 追加のみ。既存 ?flowStepType= は動く
@@ -651,7 +651,7 @@ company-web で `GET /job-entry-movie-configs?flowStepType=X` を呼んでいる
    buildNewStepUrls に {step_access_uid} を付与
    ステップ id を step-${flowStep} → 行 id へ
 5. M2（既存 URL の書き換え）                                              … ここで初めて応募者の URL が変わる
-6. ilink-frontend: 応募者側ページを jobRouteUrlId で config 取得へ切替
+6. wing-frontend: 応募者側ページを jobRouteUrlId で config 取得へ切替
 7. M3（unique 撤廃）                                                      … 全切替の確認後
 8. 旧静的ページの撤去                                                      … 1 か月後めど
 ```
@@ -688,21 +688,21 @@ company-web で `GET /job-entry-movie-configs?flowStepType=X` を呼んでいる
 
 **なぜ本 issue で解けないか**:
 
-- `JobInterviewConfig.jobId` が `@unique`（`prisma/schema.prisma:764`）、`jobCode` も `@unique`（`:765`）。
+- `JobInterviewConfig.jobId` が `@member-10`（`prisma/schema.prisma:764`）、`jobCode` も `@member-10`（`:765`）。
   **`jobRouteUrlId` を足しても複数化できない**。unique の撤廃と `JobInterviewSection`
   （`:801-820`）の紐付け見直しが要る
 - URL も難しい。aiInterview ステップは 3 行構成
   （`/interview-setup/enter-name/` + `/interview-setup/camera-check` + `/v2/interview/custom/{companyCode}`。
   `src/components/contents/recruitment-flow/hooks/use-recruitment-flow-step.hook.ts:169-170`）で、
-  これらは **middleware の matcher 対象**（`ilink-frontend/src/middleware.ts:103`, `:113`）かつ
+  これらは **middleware の matcher 対象**（`wing-frontend/src/middleware.ts:103`, `:113`）かつ
   `interviewSetupRedirect`（`src/middleware/interview-setup-redirect.ts`）の対象。
   採用フロー以外の導線からも使われる共有パスのため、動的セグメント化の影響範囲が大きい
 
 **対象ファイル**:
-`ilink-frontend/prisma/schema.prisma:762-781` / `:801-820`、
+`wing-frontend/prisma/schema.prisma:762-781` / `:801-820`、
 `company-web/src/libs/interview-config.server.ts`（+ `src/app/api/companies/[companyCode]/jobs/[jobCode]/interview-config/`）、
 `company-web/src/components/contents/recruitment-flow/hooks/use-recruitment-flow-step.hook.ts:169-170`、
-`ilink-frontend/src/middleware.ts:103`, `:113`、`ilink-frontend/src/middleware/interview-setup-redirect.ts`
+`wing-frontend/src/middleware.ts:103`, `:113`、`wing-frontend/src/middleware/interview-setup-redirect.ts`
 
 **短期の緩和策（別 issue に含めることを提案）**:
 採用フロー設定画面で **「AI 面接ステップは 1 募集につき 1 つまで」を UI で強制**する。
@@ -730,22 +730,22 @@ URL は分かれるので**到達性は直り**、「同じ項目セットを 2 
 
 - `SeminarInfo` に `jobId` の unique が無く（`prisma/schema.prisma:822-846`）、取得側が非決定:
   - company-web `src/libs/seminars.server.ts:325-337` `getSeminarInfoByJobId` … `findFirst` + `orderBy: { id: 'desc' }`
-  - ilink-frontend `src/libs/seminars.server.ts:63-86` `getPublishedSeminarInfoByJobId` … `isOpen: true` を
+  - wing-frontend `src/libs/seminars.server.ts:63-86` `getPublishedSeminarInfoByJobId` … `isOpen: true` を
     `createdAt desc` で取り、公開期間内の先頭
 - URL は `/movie-seminar/{seminar_access_uid}/1` で、**セミナーが 1 つしか解決されない以上、
   2 つのステップは同じ URL になる**。`{step_access_uid}` を足すと
   `/movie-seminar/[seminar_access_uid]/[movie_id]` のルート形状が変わる
-  （middleware matcher `/movie-seminar/:path*`（`ilink-frontend/src/middleware.ts:118`）も対象）
+  （middleware matcher `/movie-seminar/:path*`（`wing-frontend/src/middleware.ts:118`）も対象）
 - **クエリパラメータでの識別は使えない**。`decideUrlSyncAction` が pathname のみで照合するため
-  （`ilink-frontend/src/libs/route-plan-url-sync.ts:40-41`）
+  （`wing-frontend/src/libs/route-plan-url-sync.ts:40-41`）
 
 **恒久解の方向（推奨）**: `SeminarInfo.jobRouteUrlId` を追加してステップごとに別セミナーを紐付ける。
 そうすれば `seminarAccessUid` が自然に異なり、**URL は現在の形のまま一意になる**。ルート形状を変えずに済む。
 
 **対象ファイル**:
-`ilink-frontend/prisma/schema.prisma:822-846`、
-`ilink-frontend/src/libs/seminars.server.ts:63-86`、
-`ilink-frontend/src/libs/route-urls-extension.ts:39-58`、
+`wing-frontend/prisma/schema.prisma:822-846`、
+`wing-frontend/src/libs/seminars.server.ts:63-86`、
+`wing-frontend/src/libs/route-urls-extension.ts:39-58`、
 `company-web/src/libs/seminars.server.ts:325-337`、
 `company-web/src/components/features/agenda/recruitment-flow-contents/movie-seminar-content/hooks/use-seminar.hook.ts`
 
@@ -771,25 +771,25 @@ URL は分かれるので**到達性は直り**、「同じ項目セットを 2 
 
 ## 9. PR 分割案
 
-`ilink-1/.claude/skills/release-strategy` の「安全な追加を先にマージし、既存変更は検証後」に従う。
+`wing-1/.claude/skills/release-strategy` の「安全な追加を先にマージし、既存変更は検証後」に従う。
 リスクレベル: **低 = DB の additive 変更・新規ファイル / 中 = 既存コード変更 / 高 = 既存ロジック変更**。
 
 **PR 本数は初版から変わらず 12 本。案D 採用による差分は PR 1 と PR 3 の内容のみ**（下表の「案D での差分」欄）。
 
 | PR | リポジトリ | 内容 | リスク | 依存 | 案D での差分 |
 |---|---|---|---|---|---|
-| **1** | ilink-frontend | **M1a**（`job_route_urls.step_access_uid` 追加 + unique）+ **M1b**（`job_entry_movie_configs.job_route_url_id` 追加 + FK + index + backfill）+ `schema.prisma` | 低 | — | **migration が 1 本 → 2 本に増えた**（独立なので 1 PR にまとめる。分けてもよい） |
-| **2** | ilink | **schema 同期**（`npm run db:setup` の差分コミット） | 低 | 1 | — |
-| **3** | ilink-frontend | **`{step_access_uid}` のサーバー解決**（`route-urls-extension.ts` の select に `stepAccessUid` 追加 + 置換関数を seminar 解決とは別に実装（§7-5））+ テスト | 低 | — | **`RouteUrlEntry` への型追加が不要になり、初版より小さくなった** |
-| **4** | ilink-frontend | **動的セグメントページ追加**（`/chat-interview/[stepId]` / `/entry-movie/[stepId]` / `/personal-info/[stepId]`）。中身は旧ページと同一実装（この時点では `flowStepType` で引く） | 低（新規ファイルのみ・旧ページは残す） | 3 | — |
-| **5** | ilink | **config API に `jobRouteUrlId` を追加**（`getJobEntryMovieConfig` / `createEntryMovieConfig` / GET の query）+ フォールバックに決定的 `orderBy` + `findJobEntryMovieConfig` の誤着弾修正（§1.2 #6） | 中 | 2 | — |
-| **6** | ilink | **URL テンプレートの一元化**（`FLOW_STEP_URL_TEMPLATES` を `src/types/recruitment-flow.ts` へ。`buildNewStepUrls` / `buildInitialRouteUrlRows` が参照）+ `{step_access_uid}` 付与 | 中 | 5 | プレースホルダー名のみ変更 |
-| **7** | ilink | **ステップ id を行 id ベースへ**（`recruitment-flow.server.ts` の `select` に `id` 追加・`RecruitmentFlowStepData.id` の意味変更・`recruitment-flow.tsx:120-299` の add/delete/swap 再計算の書き換え） | **高** | 6 | — |
-| **8** | ilink | **編集 UI を行単位 config へ**（`RecruitmentFlowContent` に `jobRouteUrlId` を渡す・chat / form / personalInfo の 3 hook を `?jobRouteUrlId=` へ・`ensureFlowStepConfig` を行単位化・テンプレート作成の `new Set` 重複排除（`use-recruitment-flow-step.hook.ts:363-367`）を撤廃） | **高** | 7 | — |
-| **9** | ilink-frontend | **M2 migration**（既存 URL の書き換え） | 中（応募者の URL が実際に変わる） | 4, 8 | — |
-| **10** | ilink-frontend | **応募者側 config 取得の切替**（`[stepId]` の uid → `step_access_uid` × セッション `job_id` で行を特定 → `jobRouteUrlId` で設問を引く。`getEntryMovieQuestions` に `jobRouteUrlId` オプション追加） | **高** | 9 | 行の特定が id 直参照から uid 照合になった |
-| **11** | ilink-frontend | **M3 migration**（`@@unique([jobId, flowStepType])` 撤廃）+ ilink への schema 同期 | 中（不可逆） | 10 | — |
-| **12** | ilink-frontend | **旧静的ページの撤去** | 中 | 11 + 猶予期間 | — |
+| **1** | wing-frontend | **M1a**（`job_route_urls.step_access_uid` 追加 + unique）+ **M1b**（`job_entry_movie_configs.job_route_url_id` 追加 + FK + index + backfill）+ `schema.prisma` | 低 | — | **migration が 1 本 → 2 本に増えた**（独立なので 1 PR にまとめる。分けてもよい） |
+| **2** | wing | **schema 同期**（`npm run db:setup` の差分コミット） | 低 | 1 | — |
+| **3** | wing-frontend | **`{step_access_uid}` のサーバー解決**（`route-urls-extension.ts` の select に `stepAccessUid` 追加 + 置換関数を seminar 解決とは別に実装（§7-5））+ テスト | 低 | — | **`RouteUrlEntry` への型追加が不要になり、初版より小さくなった** |
+| **4** | wing-frontend | **動的セグメントページ追加**（`/chat-interview/[stepId]` / `/entry-movie/[stepId]` / `/personal-info/[stepId]`）。中身は旧ページと同一実装（この時点では `flowStepType` で引く） | 低（新規ファイルのみ・旧ページは残す） | 3 | — |
+| **5** | wing | **config API に `jobRouteUrlId` を追加**（`getJobEntryMovieConfig` / `createEntryMovieConfig` / GET の query）+ フォールバックに決定的 `orderBy` + `findJobEntryMovieConfig` の誤着弾修正（§1.2 #6） | 中 | 2 | — |
+| **6** | wing | **URL テンプレートの一元化**（`FLOW_STEP_URL_TEMPLATES` を `src/types/recruitment-flow.ts` へ。`buildNewStepUrls` / `buildInitialRouteUrlRows` が参照）+ `{step_access_uid}` 付与 | 中 | 5 | プレースホルダー名のみ変更 |
+| **7** | wing | **ステップ id を行 id ベースへ**（`recruitment-flow.server.ts` の `select` に `id` 追加・`RecruitmentFlowStepData.id` の意味変更・`recruitment-flow.tsx:120-299` の add/delete/swap 再計算の書き換え） | **高** | 6 | — |
+| **8** | wing | **編集 UI を行単位 config へ**（`RecruitmentFlowContent` に `jobRouteUrlId` を渡す・chat / form / personalInfo の 3 hook を `?jobRouteUrlId=` へ・`ensureFlowStepConfig` を行単位化・テンプレート作成の `new Set` 重複排除（`use-recruitment-flow-step.hook.ts:363-367`）を撤廃） | **高** | 7 | — |
+| **9** | wing-frontend | **M2 migration**（既存 URL の書き換え） | 中（応募者の URL が実際に変わる） | 4, 8 | — |
+| **10** | wing-frontend | **応募者側 config 取得の切替**（`[stepId]` の uid → `step_access_uid` × セッション `job_id` で行を特定 → `jobRouteUrlId` で設問を引く。`getEntryMovieQuestions` に `jobRouteUrlId` オプション追加） | **高** | 9 | 行の特定が id 直参照から uid 照合になった |
+| **11** | wing-frontend | **M3 migration**（`@@unique([jobId, flowStepType])` 撤廃）+ wing への schema 同期 | 中（不可逆） | 10 | — |
+| **12** | wing-frontend | **旧静的ページの撤去** | 中 | 11 + 猶予期間 | — |
 
 マージ順序: `1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12`。
 3・4 は 1・2 と並行可（DB に依存しない。PR 3 の select に `stepAccessUid` を足す部分だけ M1a に依存するので、
@@ -842,7 +842,7 @@ PR 7・8 のような広範な変更は**ローカルで tsc / vitest を回し�
 
 本書を書く過程で**確認できなかった**もの。実装前に埋める必要がある。
 
-- **本番・staging の実データ**。§1.5 はすべてローカル DB（`localhost:5432/ilink`）の観測結果。
+- **本番・staging の実データ**。§1.5 はすべてローカル DB（`localhost:5432/wing`）の観測結果。
   本番で「同種ステップ 2 つ以上」「孤児 config」「`url` が 3 パス以外の行」がどれだけあるか、
   `job_route_urls` の行数がどれだけあるか（M1a のテーブル書き換え時間に影響）は未確認。
   → M2 の `UPDATE` 条件の妥当性は本番データを見てから確定する。

@@ -1,4 +1,4 @@
-# 西松屋 リクオプ CSV からの応募者登録 実装計画
+# サンプル社87 サンプル社C CSV からの応募者登録 実装計画
 
 作成日: 2026-10-26
 最終更新: 2026-10-31
@@ -6,7 +6,7 @@
 
 ## このファイルの役割
 
-西松屋様のリクオプ応募者 CSV を RPA が external-api に投げて応募者を登録する件の設計と実装 TODO を置く。事実は [research](../../research/2026/20261026-nishimatsuya-recop-csv-registration.md)、論点と決定は [discussion](../../discussion/2026/20261026-nishimatsuya-recop-csv-registration.md)。
+サンプル社87様のサンプル社C応募者 CSV を RPA が external-api に投げて応募者を登録する件の設計と実装 TODO を置く。事実は [research](../../research/2026/20261026-customer-a-partner-c-csv-registration.md)、論点と決定は [discussion](../../discussion/2026/20261026-customer-a-partner-c-csv-registration.md)。
 
 ## 設計
 
@@ -35,11 +35,11 @@
 - 店舗・職種・生年月日・性別は保存せず、行ごとの結果と合わせてログに出す
 - external-api のモデルに足すもの: `company_job_labels` / `job_labels` の読み取り用モデル、`job_applicants` の `client_entry_id` / `invitation_code` 列、`users` の `phone_number` 列
 
-### users の電話番号（migration は ilink-frontend）
+### users の電話番号（migration は wing-frontend）
 
 - `users.phone_number`（nullable）を足す
 
-### `/v/` の入場（ilink-frontend）
+### `/v/` の入場（wing-frontend）
 
 - ログイン画面の入力欄を「メールアドレスまたは電話番号」の 1 つにする。`@` を含めばメールアドレス、含まなければ電話番号として照合する
 - 電話番号はハイフン・空白を除いて比べる
@@ -47,7 +47,7 @@
 
 ### 企業の設定
 
-- `/v/` から入場させるため、西松屋様の企業の `enable_invitation_entry` を true にする
+- `/v/` から入場させるため、サンプル社87様の企業の `enable_invitation_entry` を true にする
 
 ## シーケンス図
 
@@ -104,7 +104,7 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     actor Applicant as 応募者
-    participant FE as ilink-frontend
+    participant FE as wing-frontend
     participant DB
 
     Applicant->>FE: GET /v/{招待コード}（SMS・メールのリンク）
@@ -116,21 +116,21 @@ sequenceDiagram
     Applicant->>FE: メールアドレス または 電話番号 を入力
     FE->>DB: 招待コードの応募者のメールアドレス・電話番号と照合
     FE-->>Applicant: 入場（登録済みの users・job_applicants で受検）
-    Note over FE: 受検結果はリクオプへ返さない
+    Note over FE: 受検結果はサンプル社Cへ返さない
 ```
 
 ## PR
 
 予定（base は release/20261104。仕様書の追記は main）:
 
-1. ilink-frontend: migration（`users.phone_number`）
-2. ilink-frontend: `/v/` の入場をメールアドレスまたは電話番号の照合にする
-3. ilink: スキーマ同期
-4. ilink: external-api の募集ラベルのモデルと応募者 CSV の登録 API（[#3425](https://github.com/jsontyper/ilink/pull/3425) を job_applicants への登録に作り直す）
-5. ilink: リクオプ様向け仕様書の追記（[#3426](https://github.com/jsontyper/ilink/pull/3426)）
+1. wing-frontend: migration（`users.phone_number`）
+2. wing-frontend: `/v/` の入場をメールアドレスまたは電話番号の照合にする
+3. wing: スキーマ同期
+4. wing: external-api の募集ラベルのモデルと応募者 CSV の登録 API（[#3425](https://github.com/jsontyper/wing/pull/3425) を job_applicants への登録に作り直す）
+5. wing: サンプル社C様向け仕様書の追記（[#3426](https://github.com/jsontyper/wing/pull/3426)）
 
 ## 実装 TODO
 
 - [ ] 1〜5 の PR
 - [ ] dev で 募集にラベルを付ける → 応募者 CSV の登録 → `/v/` から受検 を通す
-- [ ] 本番の西松屋様の企業の `enable_invitation_entry` を true にする（運用手順は別途）
+- [ ] 本番のサンプル社87様の企業の `enable_invitation_entry` を true にする（運用手順は別途）

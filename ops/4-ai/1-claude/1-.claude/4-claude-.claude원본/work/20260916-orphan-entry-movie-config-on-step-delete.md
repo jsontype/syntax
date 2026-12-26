@@ -10,7 +10,7 @@
 同じ削除処理で動画セミナー（`seminar_infos`）は道連れに削除されているため、設定だけが取り残される非対称な状態だった。
 
 - 関連 issue: #2571
-- 読み取り側の回避（「終わりに」本文）: ilink-frontend #5500 で対応済み
+- 読み取り側の回避（「終わりに」本文）: wing-frontend #5500 で対応済み
 - 本記録の対象: 原因側（削除時に config を消す）と、既に溜まった残骸の掃除
 
 ## 調査結果
@@ -21,7 +21,7 @@
 `user_entry_movie_answers` / `job_route_urls` を全ブランチで grep して 0 件。
 `applicant_summary.py` の docstring に `job_route_urls.step_access_uid` が出るが、DB は引いていない。
 
-### 応募者側 (ilink-frontend)
+### 応募者側 (wing-frontend)
 
 回答テーブルは誰も削除しないため行は残る。描画は「設問を引いて回答をぶら下げる」向きなので、
 config を消すと削除済みステップの画面は 0 件になるが、**ステップ行が消えている時点でその画面には到達できない**。
@@ -161,7 +161,7 @@ null にしているが、config で同じことをすると募集単位 config 
 
 ## 調査時の注意
 
-メインの作業ディレクトリは古い `ilink` ブランチ（8a8fec67）を指していることがある。
+メインの作業ディレクトリは古い `wing` ブランチ（8a8fec67）を指していることがある。
 **調査は `origin/release/20260929` を明示して grep する。** 現在の main にも release にも存在しない
 `chat-answers-section` / `form-answers-section` を調査対象にしてしまい、退行箇所を誤って報告した。
 
@@ -170,4 +170,4 @@ null にしているが、config で同じことをすると募集単位 config 
 - 面談ログ詳細 3 タブの実画面での挙動
 - E2E `src/e2e/specs/pages/recruitment-flow/form-content.spec.ts` の「ステップ削除 → 再追加（F-6）」は
   「設問 config は削除されない」を前提にコメントしている。アサーション自体は修正後も通る想定だが未実行
-- 型チェックは実行済み。`origin/release/20260929` をそのまま置いた worktree と出力が完全一致（どちらも 8 件、`users/[userId]/route.ts` 7 件と `harutaka-logo.tsx` 1 件）で、3 本とも型エラーの増加は無い
+- 型チェックは実行済み。`origin/release/20260929` をそのまま置いた worktree と出力が完全一致（どちらも 8 件、`users/[userId]/route.ts` 7 件と `tsubasa-logo.tsx` 1 件）で、3 本とも型エラーの増加は無い

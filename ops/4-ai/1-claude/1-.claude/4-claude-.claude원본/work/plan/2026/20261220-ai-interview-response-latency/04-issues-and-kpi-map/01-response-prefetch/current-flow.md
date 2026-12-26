@@ -1,6 +1,6 @@
 # いまの処理の流れ（実装から）
 
-- 読んだ版: `ilink-frontend` origin/main `d9880b0e4`（12/18）、`ilink-ai-backend` origin/main `4e017c97a`（12/17）
+- 読んだ版: `wing-frontend` origin/main `d9880b0e4`（12/18）、`wing-ai-backend` origin/main `4e017c97a`（12/17）
 - 対象: 標準の PC 画面（`InterviewScreenV2STT`、音声認識 v2・音声合成 v1）
 - 段の名前と番号は [../../02-measurement/README.md](../../02-measurement/README.md) に合わせる
 
@@ -133,26 +133,26 @@ sequenceDiagram
 
 ## 根拠（実装の場所）
 
-`client` = `ilink-frontend: src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx`、`stt-hook` = `ilink-frontend: src/components/contents/interview-screen/v2/stt/hooks/use-speech-to-text.hook.ts`。
+`client` = `wing-frontend: src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx`、`stt-hook` = `wing-frontend: src/components/contents/interview-screen/v2/stt/hooks/use-speech-to-text.hook.ts`。
 
 | 対象 | 場所 |
 |---|---|
-| 画面の入口 | `ilink-frontend: src/app/v2/interview/custom/[company]/[sessionId]/page.tsx:1,35`、`src/app/v0/interview/trial/[sessionId]/page.tsx:33` |
-| 音声認識の版（`stt_ver` か `NEXT_PUBLIC_STT_VER`。v2 は WebSocket `/v2/ws/speech_recognition/stream`） | `ilink-frontend: src/types/stt-version.ts:19-22`、`src/libs/stt-websocket-url.ts:46` |
-| 音声合成の版（`tts_ver` か `NEXT_PUBLIC_TTS_VER`。既定は v1。`v2-streaming` も実装済みだが既定では使わない） | `ilink-frontend: src/types/tts-version.ts:13-17,45-46` |
-| HTTP の中継（`/api/ai-backend/*`） | `ilink-frontend: src/hooks/api/use-backend-api-config.ts:30`、`src/app/api/(ai-backend)/ai-backend/[...path]/route.ts:52-111` |
-| 無音の判定（`interim_results=True`・`enable_voice_activity_events=True`） | `ilink-ai-backend: app/services/v2/speech_recognition_streaming.py:371-377,679-690` |
+| 画面の入口 | `wing-frontend: src/app/v2/interview/custom/[company]/[sessionId]/page.tsx:1,35`、`src/app/v0/interview/trial/[sessionId]/page.tsx:33` |
+| 音声認識の版（`stt_ver` か `NEXT_PUBLIC_STT_VER`。v2 は WebSocket `/v2/ws/speech_recognition/stream`） | `wing-frontend: src/types/stt-version.ts:19-22`、`src/libs/stt-websocket-url.ts:46` |
+| 音声合成の版（`tts_ver` か `NEXT_PUBLIC_TTS_VER`。既定は v1。`v2-streaming` も実装済みだが既定では使わない） | `wing-frontend: src/types/tts-version.ts:13-17,45-46` |
+| HTTP の中継（`/api/ai-backend/*`） | `wing-frontend: src/hooks/api/use-backend-api-config.ts:30`、`src/app/api/(ai-backend)/ai-backend/[...path]/route.ts:52-111` |
+| 無音の判定（`interim_results=True`・`enable_voice_activity_events=True`） | `wing-ai-backend: app/services/v2/speech_recognition_streaming.py:371-377,679-690` |
 | ① | `stt-hook:639-645`（`VAD_END_CONFIRM_TIMEOUT_MS = 2000`）、`stt-hook:501-547` |
 | ② | `stt-hook:23`（`VAD_FINAL_GRACE_MS = 1000`）、`stt-hook:544-547`、`stt-hook:432-461`、取り消しは `stt-hook:618-628` |
-| ③ | `client:400-401,469-477`、`ilink-frontend: src/components/contents/interview-screen/hooks/use-speech-sufficiency-check.hook.ts:20,10,47-63,130-136`、`ilink-ai-backend: app/api/v1/tokenize_text.py:74-78` |
-| ④（画面） | `client:494-497,519-524`、`ilink-frontend: src/components/features/v2/virtual-human-viewer/components/vh-orchestrator.tsx:166-221`、`.../hooks/use-get-dialogue-request.hook.ts:147` |
-| ④（バックエンド） | `ilink-ai-backend: app/api/v1/interview_response.py:115-267`、`app/services/session_manager.py:28-122,184-200`、`app/services/dialogue_manager.py:354-398,459-523,565-635,764-800,996-1065`、`app/services/virtual_human_service/response_strategy/runtime/response_runtime.py:194-308`、`app/utils/llm_invoke.py:121` |
-| ④ の出力のスキーマ | `ilink-ai-backend: app/services/virtual_human_service/interview_context.py:307-323`、`app/yaml/schema/ja/interviewer_response.default.yaml` |
-| ⑤ | `ilink-frontend: .../hooks/use-create-animation-request.hook.ts:144-157,70-85`、`src/hooks/audio-hooks/use-voice-synthesis.hook.ts:109-121`、`ilink-ai-backend: app/services/speech_synthesis.py:142-178` |
-| ⑥ | `use-voice-synthesis.hook.ts:342-344`、`ilink-frontend: .../hooks/use-queue-monitoring.hook.ts:80-98`、`vh-orchestrator.tsx:93-128`、`client:85,395-398`（`SPEECH_END_DELAY_MS`） |
-| ⑦ | `ilink-frontend: src/services/vrm-viewer/animation-manager.ts:154-166` |
+| ③ | `client:400-401,469-477`、`wing-frontend: src/components/contents/interview-screen/hooks/use-speech-sufficiency-check.hook.ts:20,10,47-63,130-136`、`wing-ai-backend: app/api/v1/tokenize_text.py:74-78` |
+| ④（画面） | `client:494-497,519-524`、`wing-frontend: src/components/features/v2/virtual-human-viewer/components/vh-orchestrator.tsx:166-221`、`.../hooks/use-get-dialogue-request.hook.ts:147` |
+| ④（バックエンド） | `wing-ai-backend: app/api/v1/interview_response.py:115-267`、`app/services/session_manager.py:28-122,184-200`、`app/services/dialogue_manager.py:354-398,459-523,565-635,764-800,996-1065`、`app/services/virtual_human_service/response_strategy/runtime/response_runtime.py:194-308`、`app/utils/llm_invoke.py:121` |
+| ④ の出力のスキーマ | `wing-ai-backend: app/services/virtual_human_service/interview_context.py:307-323`、`app/yaml/schema/ja/interviewer_response.default.yaml` |
+| ⑤ | `wing-frontend: .../hooks/use-create-animation-request.hook.ts:144-157,70-85`、`src/hooks/audio-hooks/use-voice-synthesis.hook.ts:109-121`、`wing-ai-backend: app/services/speech_synthesis.py:142-178` |
+| ⑥ | `use-voice-synthesis.hook.ts:342-344`、`wing-frontend: .../hooks/use-queue-monitoring.hook.ts:80-98`、`vh-orchestrator.tsx:93-128`、`client:85,395-398`（`SPEECH_END_DELAY_MS`） |
+| ⑦ | `wing-frontend: src/services/vrm-viewer/animation-manager.ts:154-166` |
 | 相槌 | `vh-orchestrator.tsx:176-212`、`dialogue_manager.py:400-435` |
-| 捨てる仕組み | `client:253-262,589-606`、`ilink-frontend: .../hooks/use-dialogue-request-queue.hook.ts:11-45`、`use-get-dialogue-request.hook.ts:113`、`dialogue_manager.py:602-627` |
+| 捨てる仕組み | `client:253-262,589-606`、`wing-frontend: .../hooks/use-dialogue-request-queue.hook.ts:11-45`、`use-get-dialogue-request.hook.ts:113`、`dialogue_manager.py:602-627` |
 
 ## 未確認
 

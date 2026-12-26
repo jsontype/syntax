@@ -19,7 +19,7 @@
 #
 # 測る区間:
 #   始点  user_speech_end    画面が「応募者の発話が終わった」と確定した時刻
-#   終点  vh_speaking_start  画面が面接官の発話を始めた時刻
+#   終点  ai_speaking_start  画面が面接官の発話を始めた時刻
 #   時刻はどちらも受験画面の時計（jsonPayload.metadata.timestamp）。
 #   どの週に入れるかは、終点の行が Cloud Logging に届いた時刻（日本時間）で決める。
 #
@@ -32,7 +32,7 @@
 #
 # 数える対象:
 #   全企業の面接の、応募者の発話に対する返答すべて（チュートリアルは除く）。
-#   1 ターン = 面接官の発話 1 回（vh_speaking_start）と、その直前の応募者の発話。
+#   1 ターン = 面接官の発話 1 回（ai_speaking_start）と、その直前の応募者の発話。
 #   前の面接官の発話からの間に user_speech_end が複数あれば（言い切っていないと
 #   判定されて話し足した場合など）、最後の 1 つを始点にする。
 #   同じ行が二重に届いたものは 1 件に数える。
@@ -61,8 +61,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-BQ_PROJECT="${LATENCY_BQ_PROJECT:-terras-entry-interview-prod}"
-BQ_DATASET="${LATENCY_BQ_DATASET:-terras_entry_interview_action_logs}"
+BQ_PROJECT="${LATENCY_BQ_PROJECT:-nest-entry-interview-prod}"
+BQ_DATASET="${LATENCY_BQ_DATASET:-nest_entry_interview_action_logs}"
 BQ_TABLE_PREFIX="${LATENCY_BQ_TABLE_PREFIX:-run_googleapis_com_stdout_}"
 BQ_BILLING_PROJECT="${LATENCY_BQ_BILLING_PROJECT:-$BQ_PROJECT}"
 MAX_VALID_SECONDS="${LATENCY_MAX_VALID_SECONDS:-120}"
@@ -159,7 +159,7 @@ WITH
       AND timestamp < TIMESTAMP(DATE_ADD(__TO__, INTERVAL 2 DAY), 'Asia/Tokyo')
       AND jsonPayload.type = 'user-action'
       AND jsonPayload.action_type = 'vh-dialogue-event'
-      AND jsonPayload.metadata.event_type IN ('user_speech_end', 'vh_speaking_start')
+      AND jsonPayload.metadata.event_type IN ('user_speech_end', 'ai_speaking_start')
       AND jsonPayload.metadata.session_id IS NOT NULL
       AND NOT REGEXP_CONTAINS(IFNULL(jsonPayload.path, ''), r'/tutorial(/|$)')
     GROUP BY session_id, event_type, client_at, elapsed_ms
@@ -171,9 +171,9 @@ WITH
     SELECT
       *,
       IFNULL(
-        COUNTIF(event_type = 'vh_speaking_start') OVER (
+        COUNTIF(event_type = 'ai_speaking_start') OVER (
           PARTITION BY session_id
-          ORDER BY client_at, IF(event_type = 'vh_speaking_start', 1, 0)
+          ORDER BY client_at, IF(event_type = 'ai_speaking_start', 1, 0)
           ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
         ),
         0
@@ -198,9 +198,9 @@ WITH
       ANY_VALUE(start_at) AS start_at,
       MAX(IF(event_type = 'user_speech_end' AND client_at = start_at, elapsed_ms, NULL)) AS start_elapsed_ms,
       MAX(IF(event_type = 'user_speech_end' AND client_at = start_at, received_at, NULL)) AS start_received_at,
-      MAX(IF(event_type = 'vh_speaking_start', client_at, NULL)) AS end_at,
-      MAX(IF(event_type = 'vh_speaking_start', elapsed_ms, NULL)) AS end_elapsed_ms,
-      MAX(IF(event_type = 'vh_speaking_start', received_at, NULL)) AS end_received_at
+      MAX(IF(event_type = 'ai_speaking_start', client_at, NULL)) AS end_at,
+      MAX(IF(event_type = 'ai_speaking_start', elapsed_ms, NULL)) AS end_elapsed_ms,
+      MAX(IF(event_type = 'ai_speaking_start', received_at, NULL)) AS end_received_at
     FROM events_with_start
     GROUP BY session_id, reply_index
   ),
@@ -316,7 +316,7 @@ awk -F',' 'NR > 1 && $1 == "excluded" {
 }' "$result_csv" > "$excluded_rows"
 
 echo "## 応答時間（全体） baseline.md"
-echo "区間: user_speech_end → vh_speaking_start（秒）"
+echo "区間: user_speech_end → ai_speaking_start（秒）"
 echo
 echo "| 週（月曜） | 面接数 | 発話数 | 中央値 | 90% 点 | 95% 点 | 99% 点 | 最大 | 10 秒超 | 20 秒超 |"
 echo "|---|---|---|---|---|---|---|---|---|---|"

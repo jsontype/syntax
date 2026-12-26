@@ -2,7 +2,7 @@
 
 Route Handler（`route.ts`）と、DB を読み書きする server 処理（`*.server.ts`、`libs/resources/` / `libs/composites/` など）のテストの方針。
 
-ilink（company-web）と ilink-frontend は同じ構成のガイドラインを持つ。見出しに **【リポジトリ固有】** と付けた節だけがリポジトリごとに違い、それ以外の本文は両リポジトリで同じ。
+wing（company-web）と wing-frontend は同じ構成のガイドラインを持つ。見出しに **【リポジトリ固有】** と付けた節だけがリポジトリごとに違い、それ以外の本文は両リポジトリで同じ。
 
 ## 目次
 

@@ -3,14 +3,14 @@ name: qa-review
 description: PR（引数で渡された PR、無ければ現在のブランチ）の差分をレビューし、QAシートにコピペ可能なQA確認観点を生成するスキル。「/qa-review」コマンドで手動呼び出し。QAシートに1発で貼り付けられる11カラムのTSVを生成してpbcopyする。差分分析、QA観点生成、レビュー準備に関する質問で発動。「/qa-share」で呼ぶセッションモードでは、このセッションで実装した内容をQAさん向けの観点テキスト（▪️環境/▪️観点/▪️URL）にまとめてpbcopyする。QAさんへの観点共有・実装内容のQA向け整理でも発動。
 ---
 
-# QA Review Skill (ilink monorepo)
+# QA Review Skill (wing monorepo)
 
 対象の PR（引数で渡された PR。無ければ現在のブランチの PR）の差分を分析し、QAシートにコピペ可能な形式でQA確認観点を生成する。
 
-**前提:** ilink は monorepo（`services/company-web` Next.js + `services/external-api` FastAPI + `infra` Terraform）。
+**前提:** wing は monorepo（`services/company-web` Next.js + `services/external-api` FastAPI + `infra` Terraform）。
 - company-web は **企業向け** Web アプリ（管理画面・レポート閲覧）
 - external-api は ATS/OAuth 連携用 API
-- 応募者の面接実行画面は別リポジトリ（ilink-frontend）
+- 応募者の面接実行画面は別リポジトリ（wing-frontend）
 
 以下はブランチ差分モード。セッションモード（`/qa-share`）は後述。
 
@@ -29,7 +29,7 @@ description: PR（引数で渡された PR、無ければ現在のブランチ�
 
 対象は次の順で決める。
 
-- 引数に PR の URL・番号がある: その PR。複数あればすべて対象にする。ilink・ilink-ai-backend の PR も同じ手順で扱う
+- 引数に PR の URL・番号がある: その PR。複数あればすべて対象にする。wing・wing-ai-backend の PR も同じ手順で扱う
 - 引数が「〜の件」のような指定: このセッションで作成・更新した PR から、その件の PR を選ぶ
 - 引数なし: 現在のブランチの PR。PR が無ければ現在のブランチの差分
 
@@ -95,9 +95,9 @@ QAシートの 1 行は、PR ではなく、**QAさんが一続きの操作で�
 
 | 変更パス/内容 | 環境 |
 |---------------|------|
-| ilink-frontend の変更 | 変更した画面のサービス（AI面接・ミライ就活・OfferBox。共通の部品・認証は全環境） |
-| ilink-ai-backend の `app/yaml/interviews/custom/config.{企業}.yaml` | AI面接(企業設定のみ) |
-| ilink-ai-backend の共通の処理 | 全環境 |
+| wing-frontend の変更 | 変更した画面のサービス（AI面接・ミライ就活・jobsite-a。共通の部品・認証は全環境） |
+| wing-ai-backend の `app/yaml/interviews/custom/config.{企業}.yaml` | AI面接(企業設定のみ) |
+| wing-ai-backend の共通の処理 | 全環境 |
 
 ## Step 5: QA用URLの生成
 
@@ -105,15 +105,15 @@ QAシートの 1 行は、PR ではなく、**QAさんが一続きの操作で�
 
 ### ベースURL
 
-企業管理画面（company-web）と応募者画面（ilink-frontend）の URL は、[session-qa-points.md](references/session-qa-points.md) の「▪️ URL」の表を使う。
+企業管理画面（company-web）と応募者画面（wing-frontend）の URL は、[session-qa-points.md](references/session-qa-points.md) の「▪️ URL」の表を使う。
 
 ### external-api ベースURL
 
 | 環境 | URL |
 |------|-----|
-| QA環境 | `https://api-terras-development-561750815405.asia-northeast1.run.app` |
-| ステージング | `https://api-terras-staging-208424282807.asia-northeast1.run.app` |
-| 本番環境 | `https://api-entry-interview-production-588741146294.asia-northeast1.run.app` |
+| QA環境 | `https://api-nest-development-000000000000.asia-northeast1.run.app` |
+| ステージング | `https://api-nest-staging-000000000000.asia-northeast1.run.app` |
+| 本番環境 | `https://api-entry-interview-production-000000000000.asia-northeast1.run.app` |
 
 ### URL生成パターン
 
@@ -165,17 +165,17 @@ bash .claude/skills/qa-review/sh/qa-jobs.sh dev --job {jobCode}
 ### 本番環境の募集
 
 - 本番環境も QAさんに確かめてもらう前提で、確かめた募集の URL を書く。企業の実際の募集でよく、ATS 連携のある企業の募集も書いてよい。ATS への送信は、入口で連携用の token・ID を受け取った受験だけが対象になる
-- loginless・招待コードの入口の URL を本番環境に書くときは、チャットでその旨を伝える。この入口では、メールアドレスが `@jsontyper.jp` にならない（`example.jp` のまま）ことがある
+- loginless・招待コードの入口の URL を本番環境に書くときは、チャットでその旨を伝える。この入口では、メールアドレスが `@member-7` にならない（`example.jp` のまま）ことがある
 - 本番の DB 読み取りが権限で拒否されたときは、別の方法で読もうとしない。ユーザーに `! bash .claude/skills/qa-review/sh/qa-jobs.sh prod --company {companyCode}` の実行を頼み（コマンドを pbcopy する）、出力から選んだ募集の `--job` も同じように頼む。待たずに先へ進むときは、本番環境の行を `（確認できる募集なし：本番の DB を読めていない）` にする
 
 ## Step 6: 出力フォーマット（QAシート 11カラム TSV）
 
 QAシートの行に1発で貼り付けられる、**タブ区切り・ヘッダー行なし**の TSV を生成する。1項目 = 1レコード。
-記載先は、スプレッドシート「VH QA進捗」の「リリース管理」タブの A〜K 列（見出しは 6 行目）。J・K 列は AI面接のリリース日と確認status で、その右の L〜O 列（OfferBox・ミライ就活のリリース日と確認status）、P 列（数式）、Q 列（備考）は書かない。
+記載先は、スプレッドシート「AI QA進捗」の「リリース管理」タブの A〜K 列（見出しは 6 行目）。J・K 列は AI面接のリリース日と確認status で、その右の L〜O 列（jobsite-a・ミライ就活のリリース日と確認status）、P 列（数式）、Q 列（備考）は書かない。
 
 | # | カラム | 値 |
 |---|--------|-----|
-| 1 | リポジトリ | PR のリポジトリ名（プルダウン列。`ilink` / `ilink-frontend` / `ilink-ai-backend` のどれか）。複数のリポジトリの PR をまとめた行は、変更の中心になっている PR のリポジトリ |
+| 1 | リポジトリ | PR のリポジトリ名（プルダウン列。`wing` / `wing-frontend` / `wing-ai-backend` のどれか）。複数のリポジトリの PR をまとめた行は、変更の中心になっている PR のリポジトリ |
 | 2 | 反映先ブランチ | PRのベースブランチ（`main` または `release/YYYYMMDD`）。複数の PR をまとめた行は、1 列目と同じ PR のもの |
 | 3 | 項目 | 変更内容の説明（改行なしの1行） |
 | 4 | QA確認観点 | ▪️環境 / ▪️観点 / ▪️URL の複数行テキスト。セル内改行を含むため**全体をダブルクォートで囲む**（内部の `"` は `""` にエスケープ） |
@@ -231,8 +231,8 @@ bash .claude/skills/qa-review/sh/slack-links.sh
 ・確認項目2
 
 ▪️ URL
-・QA環境：https://company.development.terras.harutaka-dev.jp/...
-・本番環境：https://company.entry-interview.harutaka.jp/...
+・QA環境：https://company.development.nest.tsubasa-dev.example/...
+・本番環境：https://company.entry-interview.tsubasa.example/...
 ```
 
 環境ごとに URL が 1 件のときは上の形で書く。URL を書けない環境は `・本番環境：（確認できる募集なし：{必要な設定}）` と書く。
@@ -242,11 +242,11 @@ bash .claude/skills/qa-review/sh/slack-links.sh
 ```
 ▪️ URL
 （QA環境）
-・https://company.development.terras.harutaka-dev.jp/jobs/{jobCode}/dashboard
-・https://company.development.terras.harutaka-dev.jp/company-report/{sessionId}
+・https://company.development.nest.tsubasa-dev.example/jobs/{jobCode}/dashboard
+・https://company.development.nest.tsubasa-dev.example/company-report/{sessionId}
 （本番）
-・https://company.entry-interview.harutaka.jp/jobs/{jobCode}/dashboard
-・https://company.entry-interview.harutaka.jp/company-report/{sessionId}
+・https://company.entry-interview.tsubasa.example/jobs/{jobCode}/dashboard
+・https://company.entry-interview.tsubasa.example/company-report/{sessionId}
 ```
 
 チャットには TSV 本体をコードブロックで示す。書き方は「[チャットへの報告](#チャットへの報告両モード共通)」に従う。
@@ -293,14 +293,14 @@ Step 6 で生成した TSV を `pbcopy` でクリップボードに自動コピ�
 レコードの例（`→` は実タブを表す。確認者は空欄＝連続タブで列位置を維持する。関連slack が無いときも同じく空欄にする）：
 
 ```
-ilink→release/20260825→面接レポートの表示修正→"▪️ 環境
+wing→release/20260825→面接レポートの表示修正→"▪️ 環境
 ・企業管理画面（全環境）
 
 ▪️ 観点
 ・確認項目1
 
 ▪️ URL
-・QA環境：https://..."→https://github.com/jsontyper/ilink/pull/xxxx→開発担当名→QA確認待ち→{関連slackのURL}→→8/25→QA確認待ち
+・QA環境：https://..."→https://github.com/jsontyper/wing/pull/xxxx→開発担当名→QA確認待ち→{関連slackのURL}→→8/25→QA確認待ち
 ```
 
 - `pbcopy` はmacOS専用コマンド。実行環境がmacOS以外の場合はこのステップをスキップし、TSVの内容をコードブロックで提示する
@@ -361,8 +361,8 @@ Google Sheets のツール（`mcp__claude_ai_Google_Sheets__get_values`・`updat
 ・既存セッションのレポートで表示崩れがないこと
 
 ▪️ URL
-・QA環境：https://company.development.terras.harutaka-dev.jp/company-report/{sessionId}
-・本番環境：https://company.entry-interview.harutaka.jp/company-report/{sessionId}
+・QA環境：https://company.development.nest.tsubasa-dev.example/company-report/{sessionId}
+・本番環境：https://company.entry-interview.tsubasa.example/company-report/{sessionId}
 ```
 
 ### ATS/OAuth 連携変更（external-api または `(ats)` ルート）
@@ -450,7 +450,7 @@ Google Sheets のツール（`mcp__claude_ai_Google_Sheets__get_values`・`updat
 
 ### 手順
 
-1. **対象を集める**: このセッションの会話で作成・更新した PR を、リポジトリ（ilink / ilink-frontend / ilink-ai-backend）をまたいですべて挙げる。会話に出てこない PR は含めない。範囲が曖昧なら、書き始める前にユーザーに確認する
+1. **対象を集める**: このセッションの会話で作成・更新した PR を、リポジトリ（wing / wing-frontend / wing-ai-backend）をまたいですべて挙げる。会話に出てこない PR は含めない。範囲が曖昧なら、書き始める前にユーザーに確認する
 2. **中身を確かめる**: 各 PR を `gh pr view <番号> --repo jsontyper/<repo> --json title,body,baseRefName,files,url` と `gh pr diff` で読む。画面に出る文言・質問の順番・CSV の列名などは、実装（YAML・プロンプト・定数・コンポーネント）から引用する。推測で書かない
 3. **まとめる単位を決める**: PR ごとではなく、**QAさんが一続きの操作で確かめる機能**ごとに 1 ブロックにする（複数リポジトリの PR が 1 ブロックになってもよい）
 4. **ブロックを書く**: [session-qa-points.md](references/session-qa-points.md) のテンプレートとルールに従う。ブロックの前に QAシートの「項目」列に入れる 1 行を置き、▪️ 環境 は省かない。募集を指す URL は、Step 5「募集を DB で確かめる」の手順で確かめた募集の `entry_url` だけを書く

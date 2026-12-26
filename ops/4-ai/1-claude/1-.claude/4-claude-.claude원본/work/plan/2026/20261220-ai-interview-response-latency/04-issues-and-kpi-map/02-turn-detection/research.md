@@ -1,6 +1,6 @@
 # 話し終わりの待ち時間: いまの仕組みと実測
 
-- 調査日: 2026-12-20。実装は `origin/main`（ilink-frontend `d9880b0e4`、ilink-ai-backend `4e017c97a`）を読んだ
+- 調査日: 2026-12-20。実装は `origin/main`（wing-frontend `d9880b0e4`、wing-ai-backend `4e017c97a`）を読んだ
 - 実測は本番ログ（BigQuery）の読み取りだけ。実装はしていない
 - 「シミュレーション」は、実測のログに待ちの規則だけを変えて当てはめた値で、実測ではない
 - 並列にする設計・実装の変更点・T の値と設定の置き場は [design.md](design.md)
@@ -48,7 +48,7 @@ stateDiagram-v2
 
 ### 定数とタイマー
 
-| 名前 | 値 | 役割 | 場所（ilink-frontend） |
+| 名前 | 値 | 役割 | 場所（wing-frontend） |
 |---|---|---|---|
 | `VAD_END_CONFIRM_TIMEOUT_MS` | 2000 | END のあと確定結果を待つ時間。確定結果が先に届いていた場合はこの 2.0 秒がそのまま待ちになる | `src/components/contents/interview-screen/v2/stt/hooks/use-speech-to-text.hook.ts:21`、使用 `:643` |
 | `VAD_FINAL_GRACE_MS` | 1000 | ②。確定結果のあと話し直しを待つ時間 | 同 `:23`、使用 `:546` |
@@ -58,7 +58,7 @@ stateDiagram-v2
 | `SPEECH_END_DELAY_MS` | 1150 | ターン確定後の表示用フラグだけ。返答の開始は待たせていない | `…/v2/stt/interview-screen-client.tsx:85, 394-398` |
 | ③ の待ち | 50ms（文末の形）／5 秒（長文で助詞終わり）／最大 750ms（倒置の確認） | ターン確定の直後に走る、文末の形の判定 | `src/components/contents/interview-screen/hooks/use-speech-sufficiency-check.hook.ts:10, 47, 130-138` |
 | `ENCOURAGING_SILENT_THRESHOLD_MS` | 4850 | ③ で「言い切っていない」のまま無音が続いたら強制的に ④ へ | `…/v2/stt/interview-screen-client.tsx:84, 406-409` |
-| `SYNTHETIC_END_GRACE_SECONDS` | 3.0 | バックエンドが END を補うまでの猶予 | ilink-ai-backend `app/services/v2/speech_recognition_streaming.py:87` |
+| `SYNTHETIC_END_GRACE_SECONDS` | 3.0 | バックエンドが END を補うまでの猶予 | wing-ai-backend `app/services/v2/speech_recognition_streaming.py:87` |
 
 ### 分岐ごとの「END → ③ 開始」
 
@@ -77,7 +77,7 @@ stateDiagram-v2
 | PC とスマホ | 待ちの値とロジックは同じ（hook が複製）。スマホ用の画面は `user_speech_end` を操作ログに出していない（計測できない） |
 | `stt_ver=v2` でないとき | `voice_activity` が届かないので、確定結果を受けた時点で待ちなしにターン確定（同 hook `:548-556`） |
 | 環境変数・クエリで変える口 | 無い。3 つとも hook 内の `const`。hook の引数にも無い（同 `:47-55`） |
-| バックエンドの設定 | `interim_results` と `enable_voice_activity_events` だけ。秒数を指定する項目は無い（ilink-ai-backend `app/services/v2/speech_recognition_streaming.py:371-377`） |
+| バックエンドの設定 | `interim_results` と `enable_voice_activity_events` だけ。秒数を指定する項目は無い（wing-ai-backend `app/services/v2/speech_recognition_streaming.py:371-377`） |
 
 ## 実測
 
@@ -87,7 +87,7 @@ stateDiagram-v2
 |---|---|---|---|
 | バックエンドの音声認識のログ（`[STT-VAD]`・`[STT-RESULT]` ほか） | 12/15 9〜21 時（JST） | 本番の STT v2 の全接続。2,377 接続・25,358 ターン・END 52,588 回 | 接続ごとに時刻順に並べ、画面の hook と同じ規則でタイマーを再現した（シミュレーション）。時刻はバックエンドの時計で、画面に届くまでの通信の遅れは入っていない |
 | 同上 | 12/17 9〜21 時 | 124 接続・1,794 ターン | 傾向の確認用（量が少ない） |
-| 操作ログ（`vh-dialogue-event`） | 12/14〜12/18 | PC 用の面接画面（チュートリアル除く）。`user_speech_end` 51,001 回 | `user_speech_end` の次に来るのが `user_speech_start` か `vh_speaking_start` かを数えた |
+| 操作ログ（`vh-dialogue-event`） | 12/14〜12/18 | PC 用の面接画面（チュートリアル除く）。`user_speech_end` 51,001 回 | `user_speech_end` の次に来るのが `user_speech_start` か `ai_speaking_start` かを数えた |
 
 - バックエンドのログは面接 ID を持たないので、PC とスマホは分けられない（全画面の合計）。
 - 再現の検算: 再現した「ターン確定 → 録音停止」の中央値は 4.27 秒で、③〜⑥ の実測（約 4.2 秒）と合う。確定後の話し直しの割合も、バックエンドのログ 13.2% と操作ログ 14.3% でほぼ一致した。

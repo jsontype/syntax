@@ -1,8 +1,8 @@
 # 録画のアップロードの詰まり: 3 つの対応の実装設計
 
 - 実測と仕組みは [research.md](research.md)。この資料の「計算」は実装の値からの計算、「推定」はコードと仕様からの読み取りで、どちらも実測ではない
-- 読んだ版: ilink-frontend origin/release/20270127 `b728252ad`（録画まわりのファイルは origin/release/20270107 と同じ内容。origin/release/20270107 は `af8bc7323` で読み直した）、origin/main `60a78423b`。ilink-ai-backend origin/release/20270127 `a9c3bc717`
-- 行番号は、断りが無ければ ilink-frontend origin/release/20270127 のもの
+- 読んだ版: wing-frontend origin/release/20270127 `b728252ad`（録画まわりのファイルは origin/release/20270107 と同じ内容。origin/release/20270107 は `af8bc7323` で読み直した）、origin/main `60a78423b`。wing-ai-backend origin/release/20270127 `a9c3bc717`
+- 行番号は、断りが無ければ wing-frontend origin/release/20270127 のもの
 - 対応は次の 3 つ。上から順に進める
   1. 積み残しが増えたら、録画のビットレートを下げる
   2. 段が変わったときと、面接の終了時の集計を操作ログに出す
@@ -64,7 +64,7 @@
 
 ### 録画を使う後段
 
-| 後段 | 録画の使い方 | ビットレートが途中で変わると | 場所（ilink-ai-backend origin/release/20270127） |
+| 後段 | 録画の使い方 | ビットレートが途中で変わると | 場所（wing-ai-backend origin/release/20270127） |
 |---|---|---|---|
 | 動画の合成 | チャンクを番号順に並べ、全部を H.264 / AAC に変換し直して 1 本の mp4 にする | 通る。入力のビットレートは出力に関係しない | `app/services/concatenate_videos.py:319-337` |
 | 壊れたチャンクの除外 | 合成の前に 1 本ずつ読めるかを確かめ、読めないものを外す | 影響なし | 同 `:133-203` |
@@ -98,7 +98,7 @@
 | 直近の送信の所要時間 | 最後に送り終わったチャンクの、送り始めから応答までの秒数。10 秒を超えると、未完了が増え始める |
 | 直近 6 本の所要時間 | 戻す判断に使う（60 秒ぶん） |
 
-数える場所（ilink-frontend origin/release/20270107 `af8bc7323`）:
+数える場所（wing-frontend origin/release/20270107 `af8bc7323`）:
 
 | 項目 | 決まり（案） | 理由 |
 |---|---|---|
@@ -196,7 +196,7 @@ stateDiagram-v2
 
 ### 既存の操作ログの出し方（確かめたこと）
 
-読んだ版は ilink-frontend origin/release/20270107（下の 3 ファイルは origin/release/20270127 と同じ内容）。
+読んだ版は wing-frontend origin/release/20270107（下の 3 ファイルは origin/release/20270127 と同じ内容）。
 
 | 項目 | いまの実装 | 根拠 |
 |---|---|---|

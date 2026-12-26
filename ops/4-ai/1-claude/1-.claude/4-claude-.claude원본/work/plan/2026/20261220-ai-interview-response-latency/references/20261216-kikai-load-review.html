@@ -494,7 +494,7 @@ footer { color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--lin
       <thead><tr><th>見つかったこと</th><th class="t">中身</th><th class="t">状態</th></tr></thead>
       <tbody>
         <tr><td>WAF による保存の遮断</td><td class="t">個人情報の入力画面で、追加質問の保存が止められていました。12/14 は 2,235 回（接続元 34 か所）、12/15 は 1,657 回（43 か所）で、前の 6 日間は 233 回（21 か所）です。当日の応募者にいちばん効いた問題です。</td><td class="t"><span class="pill warn">対応中</span>　既知の件で、別スレッドで進行中</td></tr>
-        <tr><td>待ち時間を測るログが止まる</td><td class="t">今回の待ち時間は、操作ログの 2 つのイベントから測りました。操作ログの送信を止める PR（ilink-frontend #6687、1/7 リリース向け、未マージ）は、この 2 つも一緒に止めます。入ると同じ測り方ができなくなります。</td><td class="t"><span class="pill bad">要判断</span>　リリース前に決める</td></tr>
+        <tr><td>待ち時間を測るログが止まる</td><td class="t">今回の待ち時間は、操作ログの 2 つのイベントから測りました。操作ログの送信を止める PR（wing-frontend #6687、1/7 リリース向け、未マージ）は、この 2 つも一緒に止めます。入ると同じ測り方ができなくなります。</td><td class="t"><span class="pill bad">要判断</span>　リリース前に決める</td></tr>
         <tr><td>深夜の応答の遅れ</td><td class="t">12/14 22 時〜12/15 6 時は、10 秒を超える待ちが 0.82% と前の週の 3 倍強でした。Gemini 側の揺れとみています。</td><td class="t"><span class="pill ok">様子見</span>　負荷とは連動せず</td></tr>
         <tr><td>締切直後の 429</td><td class="t">12/15 13:20〜13:30 に gemini-3.8-flash で 429 が 59 回出ました。締切後なので面接には影響していません。</td><td class="t"><span class="pill warn">未確認</span>　どの処理かを見ていない</td></tr>
       </tbody>
@@ -534,7 +534,7 @@ footer { color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--lin
       <thead><tr><th>測ったもの</th><th class="t">出どころ</th><th class="t">数え方</th></tr></thead>
       <tbody>
         <tr><td>面接の開始数、終わり方、レポート</td><td class="t">本番データベースの読み取り用</td><td class="t">開始数は全企業とA 社の両方、終わり方とレポートはA 社だけ。</td></tr>
-        <tr><td>応答の待ち時間</td><td class="t">操作ログ（BigQuery）</td><td class="t"><code>vh_processing_start</code> から次の <code>vh_speaking_start</code> までの、面接内の経過時間の差。</td></tr>
+        <tr><td>応答の待ち時間</td><td class="t">操作ログ（BigQuery）</td><td class="t"><code>ai_processing_start</code> から次の <code>ai_speaking_start</code> までの、面接内の経過時間の差。</td></tr>
         <tr><td>発話が十分かの判定時間</td><td class="t">操作ログ（BigQuery）</td><td class="t"><code>user_speech_check_start</code> から <code>user_speech_check_complete</code> まで。</td></tr>
         <tr><td>リクエストの応答と 5xx</td><td class="t">Cloud Run のリクエストログ</td><td class="t">サービスごと、1 時間ごとの件数と応答時間。</td></tr>
         <tr><td>入口のエラー</td><td class="t">ロードバランサーのログ</td><td class="t">200 以外だけが残るログ。WAF の遮断もここから。</td></tr>

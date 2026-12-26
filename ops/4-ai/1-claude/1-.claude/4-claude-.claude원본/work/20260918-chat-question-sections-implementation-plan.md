@@ -146,7 +146,7 @@ PUT / POST は未対応。
 - [ ] 面談ログ（`session-detail-tabs/components/chat-log-tab/hooks/use-get-chat-log.hook.ts:50`）も
       `resolveVisibleQuestionIds()` を使い、分岐で表示されなかった未回答質問をログに出さない
 
-### Phase 5: データ整備（ilink-frontend 側）
+### Phase 5: データ整備（wing-frontend 側）
 
 - [ ] `EntryMovieQuestionGroup.uid IS NULL` の既存グループへ、config 内で一意な UID をバックフィル
 - [ ] 重複 UID が存在しないことを検査
@@ -203,7 +203,7 @@ PUT / POST は未対応。
 ただし `EntryMovieQuestionGroup.uid` は nullable で一意制約が無いため、Phase 5 のデータ整備が必要。
 
 company-web では migration を管理しない（`services/company-web/README.md:93`）。
-DDL / データマイグレーションは `ilink-frontend` で作成・適用し、その後 company-web へスキーマを同期する。
+DDL / データマイグレーションは `wing-frontend` で作成・適用し、その後 company-web へスキーマを同期する。
 
 ### エンティティの関係
 
@@ -245,7 +245,7 @@ JobRouteUrl
 - 既存グループの `uid` が null だと遷移先にできない。実データ調査とバックフィル方針が必要
 - グループ削除・UID 変更で残った `nextGroupUid` は壊れた参照になる。UID は作成後不変とし、削除時に参照検証が要る
 - 現行バリデーションは質問の `position` を config 全体で一意にしているが、既存データにはグループごとに 1 から採番されたものがある。グローバル採番かグループ内採番かを統一する必要がある
-- 応募者側の実行コードは company-web に無い。`resolveVisibleQuestionIds()` で既存仕様は確認できるが、`ilink-frontend` 側の表示・回答保存・戻る操作は別途確認とテストが必要
+- 応募者側の実行コードは company-web に無い。`resolveVisibleQuestionIds()` で既存仕様は確認できるが、`wing-frontend` 側の表示・回答保存・戻る操作は別途確認とテストが必要
 - 現在のチャットログは分岐を考慮せず全質問を表示する。更新しないと、応募者が通っていないセクションの質問がログに出る
 - 循環するセクション遷移や前方・後方ジャンプを許可するかが未定。既存の分岐解決は訪問済みセクションでループを止めるが、管理画面で事前に弾く方が安全
 - 空セクションの保存可否によって、GET API で明示的なグループ配列を返す必要性が変わる（本計画は空セクション対応を前提に明示配列を推奨）
@@ -262,7 +262,7 @@ JobRouteUrl
 - 遷移先セクションに現在のセクション自身や前方のセクションを指定できるか。循環遷移を禁止するか
 - セクション指定は単一選択だけに限定し、複数選択では従来の「次に進む / 選考終了」のみでよいか
 - 既存グループの null UID を全件バックフィルするか、新規作成されたチャットセクションだけを対象にするか
-- 応募者画面を持つ `ilink-frontend` 側の改修・E2E も今回の実装スコープに含めるか
+- 応募者画面を持つ `wing-frontend` 側の改修・E2E も今回の実装スコープに含めるか
 
 ## 参照
 

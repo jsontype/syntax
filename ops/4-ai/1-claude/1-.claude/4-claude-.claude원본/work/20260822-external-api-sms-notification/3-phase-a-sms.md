@@ -18,7 +18,7 @@ Phase A が完了すると、`POST /api/v1/oauths/job_candidates` に `additiona
 
 ### この Phase が担保しないこと
 
-> **URL をタップして受検画面に到達できることは、Phase A の完了条件に含まない。**
+> **URL をサンプル社3して受検画面に到達できることは、Phase A の完了条件に含まない。**
 >
 > Phase A は「送信経路が通ること」と「本文が意図どおり組み立てられること」までを担保する。
 > **URL そのものの扱い（形・到達性）は [Phase D](./5-phase-d-interview-url.md) の責務**である。
@@ -40,7 +40,7 @@ Phase A が完了すると、`POST /api/v1/oauths/job_candidates` に `additiona
 | **やらない** | 本番文面の確定（企業名・応募店舗・職種の差し込み） |
 | **やらない** | メール送信（[Phase B](./4-phase-b-email.md)）、`phone_number` 以外の 4 キーの利用（[Phase C](./7-phase-c-additional-info.md)） |
 
-**Phase A の変更は `ilink` リポジトリのみに閉じる。ilink-frontend の変更はゼロである。**
+**Phase A の変更は `wing` リポジトリのみに閉じる。wing-frontend の変更はゼロである。**
 
 > **Phase A の成果物は本番投入しない。** 検証は dev（ダミー送信）と stg（実送信・自分たちの端末宛）で行う。
 > 台帳が無い状態で応募者へ送ると「誰に送ったか」を後から追えず、URL も未到達であるため、
@@ -60,7 +60,7 @@ Phase A のスコープを絞ったことで決めるべきになった 6 点。
 
 一方、仕様書は `additional_info` を**必須**とし、その配下に 5 キー（`phone_number` / `birth_date` / `gender` /
 `store_code` / `job_type`）を**すべて必須**と定義している（仕様書 :176, :180-186）。
-`phone_number` だけを許可して他 4 キーを拒否すると、仕様書どおりに送るリクオプ側はまた 422 になる。
+`phone_number` だけを許可して他 4 キーを拒否すると、仕様書どおりに送るサンプル社C側はまた 422 になる。
 
 #### 決定
 
@@ -103,23 +103,23 @@ class JobCandidateCreateRequest(BaseModel):
 #### なぜこの形か
 
 - **`additional_info` を必須にできない。** このエンドポイントは AOL と共用である。
-  `ats_integration = "aol"` がハードコードされており（同 `:96`）、recop 専用のルートは存在しない
-  （`services/external-api/app/` に `recop` の実装は無い）。
+  `ats_integration = "aol"` がハードコードされており（同 `:96`）、partner-c 専用のルートは存在しない
+  （`services/external-api/app/` に `partner-c` の実装は無い）。
   現行の AOL 連携は `additional_info` を送っていない
-  （ilink-frontend `docs/ats/aol/integration-check-guide.md` のリクエスト例は 4 項目）。
+  （wing-frontend `docs/ats/aol/integration-check-guide.md` のリクエスト例は 4 項目）。
   **必須にすると既存の AOL 登録がすべて 422 になる。**
-- **5 キーを宣言だけしておくと、リクオプ側の契約が Phase をまたいで変わらない。**
+- **5 キーを宣言だけしておくと、サンプル社C側の契約が Phase をまたいで変わらない。**
   仕様書どおりのボディが Phase A から Phase C まで一貫して 200 で通る。
   Phase C は 4 キーを `Optional` から必須へ格上げし、値の妥当性検証と保存を足すだけで済む。
 - **配下も `extra: "forbid"` にする。** キー名の打ち間違い（`phone` / `phoneNumber` 等）を黙って無視すると、
   SMS が送られない理由が分からなくなる。**「送っているのに届かない」より「422 で弾かれた」のほうが原因に辿り着ける。**
-  仕様書がトップレベルにしか forbid を明記していない点との差分であるため、リクオプ側に周知が要る。
+  仕様書がトップレベルにしか forbid を明記していない点との差分であるため、サンプル社C側に周知が要る。
 - 4 キーの**値**の妥当性（`gender` の列挙、`birth_date` の形式など）は Phase A では検証しない。
   Phase A の関心は `phone_number` だけであり、他キーの検証仕様を先に固定すると Phase C の判断を縛るため。
 
 #### 仕様書には手を入れない
 
-**Phase A では先方向け仕様書（`services/external-api/docs/api-spec/recop/20260716_AI面接_外部連携API_登録.md`）を更新しない。**
+**Phase A では先方向け仕様書（`services/external-api/docs/api-spec/partner-c/20260716_AI面接_外部連携API_登録.md`）を更新しない。**
 ユーザー判断により、実装から仕様書への注記を外したためである。
 したがって Phase A の完了時点では、次の食い違いが**意図的に残る**。
 
@@ -133,8 +133,8 @@ class JobCandidateCreateRequest(BaseModel):
 仕様書の追随は [Phase C §3.2](./7-phase-c-additional-info.md#32-変更点) の項目 8 に作業として置いてあり、
 一致する時期は [Phase C §1](./7-phase-c-additional-info.md#1-連携-8-項目の現在地) に記録している（本書では重複して持たない）。
 
-解消までのあいだ、**リクオプ側が仕様書どおりのボディを送って 200 で通ることは Phase A の完了条件で担保する**（§4.2）。
-一方、配下の未知キーが 422 になる点は仕様書に書かれていないため、**リクオプ側への周知が要る。**
+解消までのあいだ、**サンプル社C側が仕様書どおりのボディを送って 200 で通ることは Phase A の完了条件で担保する**（§4.2）。
+一方、配下の未知キーが 422 になる点は仕様書に書かれていないため、**サンプル社C側への周知が要る。**
 
 ### 2.2 本文テンプレートは URL 長を変数として設計する
 
@@ -173,7 +173,7 @@ URL は既存の `_generate_interview_url()`（`services/external-api/app/servic
 | `company_code` / `job_code` の例 | URL 長 | 固定部に使える文字数 |
 |---|---:|---:|
 | `example-company` / `job001` | 88 | 51 |
-| `nishimatsuya-ap` / `nishimatsuya-ap-v3` | 100 | 39 |
+| `customer-a-ap` / `customer-a-ap-v3` | 100 | 39 |
 | `mynavi` / `mynavi-9e92f825-…`（`docs/ats/aol/integration-check-guide.md` の実例） | 116 | 23 |
 
 固定部の候補ごとの合計は次のようになる。
@@ -185,10 +185,10 @@ URL は既存の `_generate_interview_url()`（`services/external-api/app/servic
 | C A ＋ 応募店舗 ＋ 職種 | 68 | **157（超過）** | **169（超過）** | **185（超過）** |
 | D 最小（企業名＋用件のみ） | 35 | 124 | 136 | **152（超過）** |
 
-- A: `【西松屋チェーン】アルバイト応募を受け付けました。下記URLから条件確認・履歴書登録・AI面接にお進みください。`
+- A: `【サンプル社32】アルバイト応募を受け付けました。下記URLから条件確認・履歴書登録・AI面接にお進みください。`
 - B: A の「アルバイト応募」を「○○店へのアルバイト応募」に置き換えたもの
 - C: B の店舗名に「（レギュラー）」を足したもの
-- D: `【西松屋チェーン】応募を受け付けました。下記URLからお進みください。`
+- D: `【サンプル社32】応募を受け付けました。下記URLからお進みください。`
 
 **読み取れること。**
 
@@ -210,7 +210,7 @@ Phase A の固定部は §2.3 の検証用文面を使い、本番文面は
 ### 2.3 Phase A の固定部
 
 ```
-【harutaka】面接のご案内です。下記URLからお進みください。
+【tsubasa】面接のご案内です。下記URLからお進みください。
 ```
 
 - 検証用の文面とし、企業名は入れない（本番文面は業務判断であるため。[永続化フェーズ §4.4](./6-persistence.md#44-本番文面)）
@@ -294,9 +294,9 @@ external-api がそうかどうかは**未確認**である。本番でどちら
 
 ```mermaid
 sequenceDiagram
-    participant ats as ATS（リクオプ）
+    participant ats as ATS（サンプル社C）
     participant api as external-api
-    participant db as ilink DB
+    participant db as wing DB
     participant mp as message-api
 
     ats->>api: POST /job_candidates<br/>(+ additional_info.phone_number)
@@ -325,7 +325,7 @@ sequenceDiagram
 
 ### 3.2 追加するモジュールと変更点
 
-**すべて `ilink` リポジトリ。ilink-frontend の変更もマイグレーションも無い。**
+**すべて `wing` リポジトリ。wing-frontend の変更もマイグレーションも無い。**
 
 ```
 services/external-api/app/core/message_platform.py             Message Platform クライアント（★ Phase B と共有）
@@ -344,7 +344,7 @@ services/external-api/app/core/settings.py                     接続先・APPLI
 | 4 | `settings.py`: 接続先ホスト・`audience`・`APPLICANT_SMS_ENABLED` を追加 | **★ 共有**（接続先・`audience`） | 要 |
 | 5 | `create_pre_registered_candidate` から送信を呼ぶ結線。**新規登録時のみ**（§2.5・§3.1） | **★ 共有**（呼び出し位置） | 要 |
 
-**先方向け仕様書（`docs/api-spec/recop/...`）は Phase A では更新しない**（§2.1「仕様書には手を入れない」）。
+**先方向け仕様書（`docs/api-spec/partner-c/...`）は Phase A では更新しない**（§2.1「仕様書には手を入れない」）。
 そのため Phase A の変更は上記 5 項目に閉じ、`docs/api-spec/` の差分はゼロになる。
 
 **★ の 4 つが Phase B の土台になる。**Phase A を先に通せば、Phase B の実装は
@@ -390,12 +390,12 @@ Phase A は先行 Phase を持たない。**未決事項も無い**（§2 です
 あわせて [README §3.7](./README.md#37-external-api-の-ci-はテストを実行していない) のとおり
 external-api の CI がテストを実行していないため、着手前に有効化しておきたい。
 
-なお [README §4.2](./README.md#42-ats-種別の値をどうするか)（ATS 種別を `recop` にするか `aol` を流用するか）は、
+なお [README §4.2](./README.md#42-ats-種別の値をどうするか)（ATS 種別を `partner-c` にするか `aol` を流用するか）は、
 URL の形と到達性を [Phase D](./5-phase-d-interview-url.md) へ切り出したことで **Phase A をブロックしない**。
 
 ### 4.2 完了条件と確認方法
 
-通しの手順は ilink-frontend `docs/ats/aol/integration-check-guide.md` に沿う。
+通しの手順は wing-frontend `docs/ats/aol/integration-check-guide.md` に沿う。
 ただし**同ガイドの API パスは `/api/v1/oauth/...`（単数形）で古い**。実装のルーターは `/api/v1/oauths/...`（複数形）である
 （`services/external-api/app/main.py:141`）。以下は複数形で記す。
 
@@ -404,22 +404,22 @@ URL の形と到達性を [Phase D](./5-phase-d-interview-url.md) へ切り出�
 ```bash
 CLIENT_ID="xxxxxxxx"
 CLIENT_SECRET="xxxxxxxx"
-curl -s -X GET "https://developers.entry-interview.harutaka.jp/api/v1/oauths/authorizations?client_id=${CLIENT_ID}&client_secret=${CLIENT_SECRET}"
+curl -s -X GET "https://developers.entry-interview.tsubasa.example/api/v1/oauths/authorizations?client_id=${CLIENT_ID}&client_secret=${CLIENT_SECRET}"
 ```
 
-`CLIENT_ID` / `CLIENT_SECRET` は harutaka の「企業情報編集 > システム連携 > API・システム連携 > API認証情報の取得」から取得する。
+`CLIENT_ID` / `CLIENT_SECRET` は tsubasa の「企業情報編集 > システム連携 > API・システム連携 > API認証情報の取得」から取得する。
 
 **Step 2. `additional_info.phone_number` つきで事前登録する**
 
 ```bash
 ACCESS_TOKEN="xxxxxxxx"
-curl -X POST "https://developers.entry-interview.harutaka.jp/api/v1/oauths/job_candidates" \
+curl -X POST "https://developers.entry-interview.tsubasa.example/api/v1/oauths/job_candidates" \
   -H "Authorization: Bearer ${ACCESS_TOKEN}" \
   -H "Content-Type: application/json" \
   -d '{
-    "client_entry_id": "test-recop-applicant-001",
+    "client_entry_id": "test-partner-c-applicant-001",
     "job_code": "<job_code>",
-    "email": "test@example.com",
+    "email": "mail@example.com",
     "name": "テスト太郎",
     "additional_info": { "phone_number": "090xxxxxxxx" }
   }' | jq
@@ -496,7 +496,7 @@ curl -X POST "https://developers.entry-interview.harutaka.jp/api/v1/oauths/job_c
 
 | 含めないこと | どこで担保するか |
 |---|---|
-| **URL をタップして受検画面に到達できること** | [Phase D](./5-phase-d-interview-url.md) |
+| **URL をサンプル社3して受検画面に到達できること** | [Phase D](./5-phase-d-interview-url.md) |
 | 本番の文面（企業名・応募店舗・職種の差し込み） | [永続化フェーズ §4.4](./6-persistence.md#44-本番文面) |
 | 送信失敗後に再送できること | [永続化フェーズ §4.3](./6-persistence.md#43-冪等性と再送の噛み合わせ) |
 | 誰に何を送ったかを後から追えること | [永続化フェーズ §1](./6-persistence.md#1-目的とスコープ) |

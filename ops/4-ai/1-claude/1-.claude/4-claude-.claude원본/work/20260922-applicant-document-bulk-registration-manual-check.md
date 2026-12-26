@@ -1,8 +1,8 @@
 # 応募者提出書類の一括登録 — 手動での動作確認
 
-対象: [#2720](https://github.com/jsontyper/ilink/pull/2720) / [#2723](https://github.com/jsontyper/ilink/pull/2723) /
-[#2724](https://github.com/jsontyper/ilink/pull/2724) / [#2725](https://github.com/jsontyper/ilink/pull/2725) /
-[#2726](https://github.com/jsontyper/ilink/pull/2726)（すべて `release/20260929` にマージ済み）
+対象: [#2720](https://github.com/jsontyper/wing/pull/2720) / [#2723](https://github.com/jsontyper/wing/pull/2723) /
+[#2724](https://github.com/jsontyper/wing/pull/2724) / [#2725](https://github.com/jsontyper/wing/pull/2725) /
+[#2726](https://github.com/jsontyper/wing/pull/2726)（すべて `release/20260929` にマージ済み）
 
 ファイル名 `{応募者ID}_{登録名}.{拡張子}` で応募者を引き当てて提出書類を一括登録する画面の確認手順。
 
@@ -126,10 +126,10 @@
 
 ## 3. 後片付け
 
-作った募集は募集一覧から削除する。ダミーの応募者はダミーアドレス（`@example.com`）で作られるので、
+作った募集は募集一覧から削除する。ダミーの応募者はダミーアドレス（`@member-2`）で作られるので、
 募集ごと消せば一緒に消える。
 
 ## 4. 既知の状態
 
-`kanrikun` は ilink-frontend にだけある ATS 種別で、company-web の `ATS_PARAM_MAPPING` には無い。
+`kanrikun` は wing-frontend にだけある ATS 種別で、company-web の `ATS_PARAM_MAPPING` には無い。
 この値を持つ企業ではリクエストごとに `console.error` が出る（`getAtsBehavior`。意図した検知）。

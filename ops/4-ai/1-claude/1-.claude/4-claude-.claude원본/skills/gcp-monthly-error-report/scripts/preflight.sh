@@ -24,7 +24,7 @@ if [[ $ONLY_ALERTS -eq 0 ]]; then
   次のコマンドでログインしてから再実行してください:
     gcloud auth login
   複数アカウントがある場合は使用アカウントを指定:
-    gcloud config set account <your-account>@jsontyper.jp
+    gcloud config set account <your-account>@member-7
 MSG
     exit 1
   fi

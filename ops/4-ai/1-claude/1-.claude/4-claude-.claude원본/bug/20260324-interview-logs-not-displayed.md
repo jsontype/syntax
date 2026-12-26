@@ -20,13 +20,13 @@ OKIさんのところで、ログインしても管理画面に面接ログが�
 - 現状問題が起きているのがOKI様の社内からのアクセスに限定される
 - JSONTYPERの社内からのアクセス、他の企業様でのアクセスした際にはちゃんと表示がされる
 - OKI様に関しては、IP制限を行っている点は他社とは異なる
-- @jsontyper.jpについてはカウントや表示に入れない処理をしている
+- @member-1jpについてはカウントや表示に入れない処理をしている
 
 ## 調査範囲
 
-- 正常に処理が行われている画面（募集一覧）: https://company.entry-interview.harutaka.ai/
+- 正常に処理が行われている画面（募集一覧）: https://company.entry-interview.tsubasa.example/
   - こちらでもGETの処理は行われている
-- 問題が発生している画面（面談ログ）: https://company.entry-interview.harutaka.ai/jobs/oki-osk-3984ec05-e467-44e9-9575-5219603d6a91/dashboard/interview-logs
+- 問題が発生している画面（面談ログ）: https://company.entry-interview.tsubasa.example/jobs/tenant-0001/dashboard/interview-logs
 
 ### 募集一覧の表示内容（JSONTYPER社内・OKI様社内ともに同一）
 
@@ -51,13 +51,13 @@ OKI様社内での表示: 「検索結果がありません」
 
 ## Google Cloud環境情報
 
-- プロジェクト名: terras-entry-interview-prod
+- プロジェクト名: nest-entry-interview-prod
 - Cloud Run名: company-web-entry-interview-production
 
 ## 確認済みログ
 
 - 以下の401エラーが検出されていることは確認済み:
-  - 2026-03-23 16:09:58.628 GET 401 https://company.entry-interview.harutaka.ai/api/companies/oki-osk/jobs/oki-osk-3984ec05-e467-44e9-9575-5219603d6a91/users
+  - 2026-03-23 16:09:58.628 GET 401 https://company.entry-interview.tsubasa.example/api/companies/oki-osk/jobs/tenant-0001/users
 - これ以外についてもログの調査が必要
 
 ## 事前調査SQL
@@ -76,7 +76,7 @@ SELECT ja.id, ja.user_id, ja.job_id, ja.applicant_id, ja.is_loginless, ja.create
 FROM job_applicants ja
 JOIN users u ON u.id = ja.user_id AND u.deleted = false
 JOIN jobs j ON j.id = ja.job_id
-WHERE j.code = 'oki-osk-3984ec05-e467-44e9-9575-5219603d6a91'
+WHERE j.code = 'tenant-0001'
   AND ja.deleted = false
 ORDER BY ja.created_at DESC;
 ```
@@ -89,7 +89,7 @@ SELECT is2.id, is2.user_id, is2.session_date, is2.is_finished, is2.finish_type,
 FROM interview_sessions is2
 JOIN users u ON u.id = is2.user_id AND u.deleted = false
 JOIN jobs j ON j.id = is2.job_id
-WHERE j.code = 'oki-osk-3984ec05-e467-44e9-9575-5219603d6a91'
+WHERE j.code = 'tenant-0001'
   AND is2.deleted = false
 ORDER BY is2.session_date DESC;
 ```
@@ -106,28 +106,28 @@ ORDER BY is2.session_date DESC;
 # 基本のログ取得（直近のログ）
 gcloud logging read \
   'resource.type="cloud_run_revision" AND resource.labels.service_name="company-web-entry-interview-production"' \
-  --project=terras-entry-interview-prod \
+  --project=nest-entry-interview-prod \
   --limit=100 \
   --format=json
 
 # 401エラーに絞る場合
 gcloud logging read \
   'resource.type="cloud_run_revision" AND resource.labels.service_name="company-web-entry-interview-production" AND httpRequest.status=401' \
-  --project=terras-entry-interview-prod \
+  --project=nest-entry-interview-prod \
   --limit=100 \
   --format=json
 
 # 時間帯を指定する場合（2026-03-23のOKI様アクセス前後）
 gcloud logging read \
   'resource.type="cloud_run_revision" AND resource.labels.service_name="company-web-entry-interview-production" AND timestamp>="2026-03-23T06:00:00Z" AND timestamp<="2026-03-23T10:00:00Z"' \
-  --project=terras-entry-interview-prod \
+  --project=nest-entry-interview-prod \
   --limit=500 \
   --format=json
 
 # oki-oskに関するリクエストに絞る場合
 gcloud logging read \
   'resource.type="cloud_run_revision" AND resource.labels.service_name="company-web-entry-interview-production" AND "oki-osk"' \
-  --project=terras-entry-interview-prod \
+  --project=nest-entry-interview-prod \
   --limit=100 \
   --format=json
 ```
@@ -224,7 +224,7 @@ OKI社内IPからのページアクセスと同タイミングで発生:
 
 #### AUDITログ
 
-- `tomoki.takiuchi+oki.osk@jsontyper.jp`（JSONTYPER テストアカウント）からのアクセスのみ記録
+- `mail@example.com`（JSONTYPER テストアカウント）からのアクセスのみ記録
 - OKI社内ユーザーによるAUDITログは0件（APIコールが到達していないため）
 
 ### ログ調査からの結論
@@ -340,9 +340,9 @@ OKI社内IPからのページアクセスと同タイミングで発生:
 |---|---|---|---|
 | 08:03-08:04 | j97Ph758PJc... | `240b:10:cb82:b500:...`(IPv6) | **BLOCKED** |
 | 08:04 | Dp8MEG6mPE... | `203.167.56.164` | **BLOCKED**（6回試行） |
-| 09:50 | `tatsuro.ide+oki-osk@jsontyper.jp` | `61.120.204.197` | 成功 |
-| 10:40 | `muraoka877@oki.com` | `210.166.123.102` | 成功 |
-| 11:06 | `ezawa586@oki.com` | `210.166.123.101` | 成功 |
+| 09:50 | `mail@example.com` | `61.120.204.197` | 成功 |
+| 10:40 | `mail@example.com` | `210.166.123.102` | 成功 |
+| 11:06 | `mail@example.com` | `210.166.123.101` | 成功 |
 
 ##### IPフィルタのブロックログ
 
@@ -390,7 +390,7 @@ IP 203.167.56.164 not found in allowed ranges: ['210.166.123.161', '210.166.123.
 
 #### LBログ有効化
 
-- `terras-gcp-infra` リポジトリの `google_compute_backend_service.company_web` に `log_config { enable = true, sample_rate = 1.0 }` を追加
+- `nest-gcp-infra` リポジトリの `google_compute_backend_service.company_web` に `log_config { enable = true, sample_rate = 1.0 }` を追加
 - `terraform apply -target=google_compute_backend_service.company_web` で本番適用済み
 - LBログの記録を確認済み
 
@@ -399,7 +399,7 @@ IP 203.167.56.164 not found in allowed ranges: ['210.166.123.161', '210.166.123.
 面談ログ画面からのAPIコール（開発者ツール Networkタブ）:
 
 ```
-Request URL: https://company.entry-interview.harutaka.ai/api/companies/oki-osk/jobs/oki-osk-3984ec05-e467-44e9-9575-5219603d6a91/users?page=1&limit=100
+Request URL: https://company.entry-interview.tsubasa.example/api/companies/oki-osk/jobs/tenant-0001/users?page=1&limit=100
 Request Method: GET
 Status Code: 200 OK
 Remote Address: 34.8.237.199:443
@@ -410,7 +410,7 @@ Remote Address: 34.8.237.199:443
 
 【重要なヘッダー】
 - sec-fetch-mode: cors（クライアントサイドfetchであることを示す）
-- referer: https://company.entry-interview.harutaka.ai/jobs/.../dashboard/interview-logs
+- referer: https://company.entry-interview.tsubasa.example/jobs/.../dashboard/interview-logs
 ```
 
 ### OKI様への確認依頼事項

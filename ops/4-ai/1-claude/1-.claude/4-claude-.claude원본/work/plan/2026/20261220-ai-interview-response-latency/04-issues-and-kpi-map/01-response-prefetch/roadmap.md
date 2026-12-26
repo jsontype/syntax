@@ -1,7 +1,7 @@
 # 返答を速くする手段の全体像と、進めるステップ
 
 - 前提は [current-flow.md](current-flow.md)（いまの流れ）・[feasibility.md](feasibility.md)（作れるかの判定）・[design.md](design.md)（案 1〜3 の中身）・[../../03-competitor-research/README.md](../../03-competitor-research/README.md)（競合の手法）。
-- 読んだ版: `ilink-frontend` origin/main `d9880b0e4`、`ilink-ai-backend` origin/main `4e017c97a`。対象は標準の PC 画面（v2/stt）。リセットの確認だけ、両リポの `origin/release/20270127`。
+- 読んだ版: `wing-frontend` origin/main `d9880b0e4`、`wing-ai-backend` origin/main `4e017c97a`。対象は標準の PC 画面（v2/stt）。リセットの確認だけ、両リポの `origin/release/20270127`。
 - 秒数は、ことわりのない限り段ごとの中央値からの**計算か仮定**で、実測ではない。
 
 ## 理想形と、ステップで届く範囲
@@ -220,17 +220,17 @@ flowchart LR
 
 | 対象 | 場所 |
 |---|---|
-| 途中結果の扱い（表示用の state だけ。安定度 0.8 以上は処理なしの分岐があるが、v2 では安定度が返らず通らない） | `ilink-frontend: src/components/contents/interview-screen/v2/stt/hooks/use-speech-to-text.hook.ts:558-611` |
+| 途中結果の扱い（表示用の state だけ。安定度 0.8 以上は処理なしの分岐があるが、v2 では安定度が返らず通らない） | `wing-frontend: src/components/contents/interview-screen/v2/stt/hooks/use-speech-to-text.hook.ts:558-611` |
 | 途中結果の実測と、約 5.2 秒おきの原因 | [interim-results.md](interim-results.md) |
-| 途中結果を画面が使っていない | `ilink-frontend: src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx:429` |
-| 話し終わりで走る処理（③・うなづき・タイマー） | `ilink-frontend: 同 interview-screen-client.tsx:363-424,469-502` |
-| 挨拶の音声ファイルと、使っていないつなぎ・促しの音声ファイル | `ilink-frontend: public/audios/default/`、`src/types/interviewers.ts:595-669`、`src/components/features/v2/virtual-human-viewer/hooks/use-create-animation-request.hook.ts:88,108-125,165-220` |
-| 鳴らさずに合成する関数。保存の仕組みなし | `ilink-frontend: src/hooks/audio-hooks/use-voice-synthesis.hook.ts:322-356`、`src/hooks/audio-hooks/use-audio-buffer-fetcher.hook.ts:9-19` |
-| 再生の列に入れる形と、相槌が先に鳴る順番 | `ilink-frontend: src/types/dialogue-request-type.ts:1-35`、`src/components/features/v2/virtual-human-viewer/components/vh-orchestrator.tsx:93-131,176-241`、`.../hooks/use-dialogue-request-queue.hook.ts:4-12,61-73` |
-| 返答の応答に「次の質問」の項目がない | `ilink-frontend: src/components/features/v2/virtual-human-viewer/hooks/use-get-dialogue-request.hook.ts:104-126,164-180` |
-| LLM を通さない発言（挨拶・DB の発話文） | `ilink-ai-backend: app/services/virtual_human_service/response_strategy/main.py:102-140,219-255`、`app/types/interview_sections.py:14-36` |
-| 固定の 2 文と、LLM で作る聞き返し・無言 | `ilink-ai-backend: app/services/virtual_human_service/response_strategy/for_special_request.py:241-266,282-328` |
-| 次のセクションの最初の質問の組み立て | `ilink-ai-backend: app/services/virtual_human_service/response_strategy/builder/prompt_context_builder.py:56-79,244-273`、`app/services/dialogue_manager.py:893-897,934-940,1056-1065` |
-| 次のセクションの抽選と、前のターンで決まる移行 | `ilink-ai-backend: app/services/section_transition_manager.py:433-478,577-617`、`app/services/dialogue_manager.py:822-831,1090-1112` |
-| 相槌の生成 | `ilink-ai-backend: app/services/interview_acknowledgement.py:66-72,98-190`、`app/services/dialogue_manager.py:400-434` |
-| 音声合成の入力。保存の仕組みなし | `ilink-ai-backend: app/services/speech_synthesis.py:45-58,104-151`、`app/api/v1/synthesize_speech.py:19-28` |
+| 途中結果を画面が使っていない | `wing-frontend: src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx:429` |
+| 話し終わりで走る処理（③・うなづき・タイマー） | `wing-frontend: 同 interview-screen-client.tsx:363-424,469-502` |
+| 挨拶の音声ファイルと、使っていないつなぎ・促しの音声ファイル | `wing-frontend: public/audios/default/`、`src/types/interviewers.ts:595-669`、`src/components/features/v2/virtual-human-viewer/hooks/use-create-animation-request.hook.ts:88,108-125,165-220` |
+| 鳴らさずに合成する関数。保存の仕組みなし | `wing-frontend: src/hooks/audio-hooks/use-voice-synthesis.hook.ts:322-356`、`src/hooks/audio-hooks/use-audio-buffer-fetcher.hook.ts:9-19` |
+| 再生の列に入れる形と、相槌が先に鳴る順番 | `wing-frontend: src/types/dialogue-request-type.ts:1-35`、`src/components/features/v2/virtual-human-viewer/components/vh-orchestrator.tsx:93-131,176-241`、`.../hooks/use-dialogue-request-queue.hook.ts:4-12,61-73` |
+| 返答の応答に「次の質問」の項目がない | `wing-frontend: src/components/features/v2/virtual-human-viewer/hooks/use-get-dialogue-request.hook.ts:104-126,164-180` |
+| LLM を通さない発言（挨拶・DB の発話文） | `wing-ai-backend: app/services/virtual_human_service/response_strategy/main.py:102-140,219-255`、`app/types/interview_sections.py:14-36` |
+| 固定の 2 文と、LLM で作る聞き返し・無言 | `wing-ai-backend: app/services/virtual_human_service/response_strategy/for_special_request.py:241-266,282-328` |
+| 次のセクションの最初の質問の組み立て | `wing-ai-backend: app/services/virtual_human_service/response_strategy/builder/prompt_context_builder.py:56-79,244-273`、`app/services/dialogue_manager.py:893-897,934-940,1056-1065` |
+| 次のセクションの抽選と、前のターンで決まる移行 | `wing-ai-backend: app/services/section_transition_manager.py:433-478,577-617`、`app/services/dialogue_manager.py:822-831,1090-1112` |
+| 相槌の生成 | `wing-ai-backend: app/services/interview_acknowledgement.py:66-72,98-190`、`app/services/dialogue_manager.py:400-434` |
+| 音声合成の入力。保存の仕組みなし | `wing-ai-backend: app/services/speech_synthesis.py:45-58,104-151`、`app/api/v1/synthesize_speech.py:19-28` |

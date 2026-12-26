@@ -50,7 +50,7 @@
 
 - 状態: 未決（表の確認待ち）
 
-### 4. 前提資料に挙がっていた ilink-frontend #5898（募集ラベルのテーブル追加）の扱い
+### 4. 前提資料に挙がっていた wing-frontend #5898（募集ラベルのテーブル追加）の扱い
 
 - 問い: 本件の前提資料に含めるか
 - 状態: 未決（本件との関係が未確認。research では「関連（本件との関係は未確認）」に置いている）
@@ -117,8 +117,8 @@
 - 決めること 2: 評価理由の時刻付き引用。(a) A では時刻なし（引用文字列のみ） (b) 引用文字列で文字起こしを検索して時刻を逆引きし、一致しないものは時刻なし (c) D まで引用を出さない
 - 決めること 3: 人物要約。(a) D まで非表示 (b) 応募者向け側の overall_evaluations の summary（standard プランの企業）を流用して暫定表示
 - 決めること 4: 公開範囲。(a) いまの feature gate（access_code）のまま CS だけ (b) 企業ユーザーにも出す
-- 決定（2026-10-17）: 1 は (a)（全企業で出せる部位を出し、観点採点・選考基本情報はデータを持つ企業だけ出す。無い企業は非表示）。2 は (b)（引用に付ける時刻は、対話ログの応募者の発話との照合で求める。LLM には出させない。一致しなければ時刻を付けない。[#3276](https://github.com/jsontyper/ilink/pull/3276)）。4 は (a)（いまの feature gate のまま CS だけ）
-- 事実（調査済み）: 企業向けに面接全体の自由文を出す出力は無い。総合評価（r-recruit / towayakuhin / cr-mufg / softbank-crew）は観点ごとのスコアか判定区分で、人物要約の代用にはならない。nishimatsuya_v2 の overview はセクション単位
+- 決定（2026-10-17）: 1 は (a)（全企業で出せる部位を出し、観点採点・選考基本情報はデータを持つ企業だけ出す。無い企業は非表示）。2 は (b)（引用に付ける時刻は、対話ログの応募者の発話との照合で求める。LLM には出させない。一致しなければ時刻を付けない。[#3276](https://github.com/jsontyper/wing/pull/3276)）。4 は (a)（いまの feature gate のまま CS だけ）
+- 事実（調査済み）: 企業向けに面接全体の自由文を出す出力は無い。総合評価（r-recruit / towayakuhin / cr-mufg / softbank-crew）は観点ごとのスコアか判定区分で、人物要約の代用にはならない。customer-a_v2 の overview はセクション単位
 - 決定（2026-10-17）: 3 は (a)（D レーンで全セクション横断評価ができるまで人物要約は非表示）
 - 状態: 決定
 
@@ -139,7 +139,7 @@
 
 - 背景: 資料 5。#5400 は終了 hook を新経路に置き換え、既存 API を呼ぶ分岐を残していない。論点 7（企画の移行方針「新経路を追加し、既存は残す」）と論点 1 の決定（影響確認できたものから順次反映）に沿うなら、新旧を切り替える手段が要る
 - 選択肢: (a) ビルド時 env（NEXT_PUBLIC_*）でデプロイ単位に切替（前例: NEXT_PUBLIC_FEEDBACK_REPORT_PROMPT_VERSION） (b) 企業または募集の設定で切替 (c) 切替なしで一斉に置き換える
-- 事実（2026-10-17）: 既存 3 API を面接終了 hook 以外から呼ぶのは ilink-frontend の「面接の後処理」バッチ（terras の Cloud Run Job、本番 10 分ごと。ilink-gcp-infra には無い）だけ。#5400 はこのバッチを置き換えていないので、そのまま入れると取りこぼし分だけ旧経路で作り直される。切替は hook とバッチを同じ単位で行う必要がある。company-web の再解析ボタン 2 つは別の update 系 API を呼び、新経路には再解析の入口が無い
+- 事実（2026-10-17）: 既存 3 API を面接終了 hook 以外から呼ぶのは wing-frontend の「面接の後処理」バッチ（nest の Cloud Run Job、本番 10 分ごと。wing-gcp-infra には無い）だけ。#5400 はこのバッチを置き換えていないので、そのまま入れると取りこぼし分だけ旧経路で作り直される。切替は hook とバッチを同じ単位で行う必要がある。company-web の再解析ボタン 2 つは別の update 系 API を呼び、新経路には再解析の入口が無い
 - 状態: 未決。論点 7・10 と合わせて決める
 
 ### 16. 仮実装ブランチの積み直し
@@ -154,27 +154,27 @@
 - 決定（2026-10-17）: 既存のレポート（feedback_report / interview_summary）はそのまま動かし、新しく作ったテーブル `interview_metric_evaluations` に入る指標（人物要約・回答の傾向・自社の評価軸）だけを評価の共通パイプラインに載せる。面接終了時のリアルタイム生成は後で行い、まずは管理画面（company-web）の「企業向けレポート再解析」から生成できればよい
 - 進め方: ai-backend に共通パイプライン（#2129 の evaluation_metric を移植し、保存先を interview_metric_evaluations にしたもの）→ 指標の YAML と生成 API → company-web の再解析から呼ぶ → サマリータブを新テーブル読みに差し替え、の順に PR を分ける。分散実行（/runs/ 系・EvaluationRunState）は持ち込まない
 - 決定（2026-10-17、追加）: 生成は管理画面の「企業向けレポート再解析」の操作で動かす。対象はまずデフォルト（企業別カスタムを持たない、既定の設定で動く企業）。最初に作る指標は、回答の傾向（具体性・一貫性・レスポンス）と自社の評価軸（端的な会話力・論理的会話力・当事者意識。[論点 18](#18-評価軸の置き場所命名版形式採点の段階)）の 2 つ。人物要約は後
-- 決定（2026-10-17、追加）: 生成は company-web の面談ログのドロワーメニュー「評価指標を解析」から手動で行う（[#3262](https://github.com/jsontyper/ilink/pull/3262)）。企業向けレポートは作り直さない。面接終了時のリアルタイム生成は後で
+- 決定（2026-10-17、追加）: 生成は company-web の面談ログのドロワーメニュー「評価指標を解析」から手動で行う（[#3262](https://github.com/jsontyper/wing/pull/3262)）。企業向けレポートは作り直さない。面接終了時のリアルタイム生成は後で
 - 未決: モデルの指定方法（当面は指標 YAML に書いたモデルを使う）
 
 ### 18. 評価軸の置き場所・命名・版・形式・採点の段階
 
-- 決定（2026-10-17、[#2463](https://github.com/jsontyper/ilink-ai-backend/pull/2463)）:
+- 決定（2026-10-17、[#2463](https://github.com/jsontyper/wing-ai-backend/pull/2463)）:
   - 評価軸は 1 軸 1 ファイルにし、`app/yaml/prompts/ja/axis/`（自社の評価軸）と `app/yaml/prompts/ja/overall_evaluation/`（回答の傾向）に置く。ファイル名は `<軸のキー>.v4.yaml`
   - 呼び分け: 評価の軸は axis、深掘りの観点は aspect
   - 版は v4 にそろえる（interview_summary / feedback の v4 = gemini-3.7-flash に合わせる）。指標の設定は `app/yaml/evaluation_metric/v4/`
   - 指標名（metric_key）は `person_summary`（人物要約）/ `overall_evaluation`（回答の傾向）/ `axis`（自社の評価軸）
-  - 評価軸ファイルの形式: harutaka_live の aspect（`app/yaml/harutaka_live/prompts/ja/aspect/`）を丸写しし、各レベルに score（S=5 / A=4 / B=3）を足したもの。評価に使うのは Title・Definition・score・detailed_criteria だけ
+  - 評価軸ファイルの形式: tsubasa_live の aspect（`app/yaml/tsubasa_live/prompts/ja/aspect/`）を丸写しし、各レベルに score（S=5 / A=4 / B=3）を足したもの。評価に使うのは Title・Definition・score・detailed_criteria だけ
   - 採点の目安は全評価軸に共通で、5〜3 点は各軸の採点基準に当てはまるとき、2 点は判断材料が少ないとき、1 点は測定不能
   - 生成 API は、リクエストの version で設定を選ぶ。`v<数字>` なら `app/yaml/evaluation_metric/{version}/`、企業名なら `app/yaml/evaluation_metric/custom/{version}/`。省略時は v4
-- 決定（2026-10-17、[#2465](https://github.com/jsontyper/ilink-ai-backend/pull/2465)）: harutaka_live の aspect 47 個をすべて `axis/` に写す。どれを指標から参照するかは `evaluation_metric/{version}/config.yaml` の `axes` で選ぶ
+- 決定（2026-10-17、[#2465](https://github.com/jsontyper/wing-ai-backend/pull/2465)）: tsubasa_live の aspect 47 個をすべて `axis/` に写す。どれを指標から参照するかは `evaluation_metric/{version}/config.yaml` の `axes` で選ぶ
 - 事実（release/20261027）: v4 の config が参照する評価軸は、`overall_evaluation` が具体性・一貫性・レスポンス（`overall_evaluation/` の 3 ファイル）、`axis` が端的な会話力・論理的会話力・当事者意識（`axis/` の `communication_concise` / `communication_logical` / `teamwork_ownership`）
 - 状態: 決定
 
 ### 19. LLM の出力の形
 
-- 決定（2026-10-17、[#2464](https://github.com/jsontyper/ilink-ai-backend/pull/2464)）: LLM の出力は指標ごとの JSON Schema（`app/yaml/schema/ja/evaluation_metric/v4/`）で縛る。schema では評価軸ごとの満点を縛れないので、保存前に score が 1〜満点の整数かを確かめる
-- 決定（[#2466](https://github.com/jsontyper/ilink-ai-backend/pull/2466)、[#3273](https://github.com/jsontyper/ilink/pull/3273)）: 評価軸の出力に一言コメント `short_comment`（点数と理由を 30 文字程度にまとめたもの、必須）を足し、サマリータブの評価観点の行に出す。プロンプトと schema の両方に足し、版は v4 のまま
+- 決定（2026-10-17、[#2464](https://github.com/jsontyper/wing-ai-backend/pull/2464)）: LLM の出力は指標ごとの JSON Schema（`app/yaml/schema/ja/evaluation_metric/v4/`）で縛る。schema では評価軸ごとの満点を縛れないので、保存前に score が 1〜満点の整数かを確かめる
+- 決定（[#2466](https://github.com/jsontyper/wing-ai-backend/pull/2466)、[#3273](https://github.com/jsontyper/wing/pull/3273)）: 評価軸の出力に一言コメント `short_comment`（点数と理由を 30 文字程度にまとめたもの、必須）を足し、サマリータブの評価観点の行に出す。プロンプトと schema の両方に足し、版は v4 のまま
 - 状態: 決定
 
 ### 20. 旧名で保存された行の扱い
@@ -185,5 +185,5 @@
 ### 21. 評価観点の行の開閉ボタン
 
 - 問い: 一言コメントを 1 行に収めるため、開閉ボタンを矢印だけにするか
-- 決定: 下矢印のアイコンだけにする（[#3287](https://github.com/jsontyper/ilink/pull/3287)）。話題行の開閉ボタンも同じ。aria-label は残す
+- 決定: 下矢印のアイコンだけにする（[#3287](https://github.com/jsontyper/wing/pull/3287)）。話題行の開閉ボタンも同じ。aria-label は残す
 - 状態: 決定

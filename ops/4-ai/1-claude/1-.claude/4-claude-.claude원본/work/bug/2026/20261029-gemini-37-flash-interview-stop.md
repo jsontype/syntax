@@ -7,13 +7,13 @@
 
 ## このファイルの役割
 
-QA の報告から見つかった 2 つの問題の、環境・原因・修正の要否を置く。修正の論点は discussion、設計と SQL は plan に置く。正本はこのリポジトリ（ilink）で、ilink-ai-backend 側の文書は作らない。
+QA の報告から見つかった 2 つの問題の、環境・原因・修正の要否を置く。修正の論点は discussion、設計と SQL は plan に置く。正本はこのリポジトリ（wing）で、wing-ai-backend 側の文書は作らない。
 
-- 問題 1: 質問に Gemini 3.7 Flash を選ぶと、挨拶のあと面接が止まる（ilink-ai-backend）
+- 問題 1: 質問に Gemini 3.7 Flash を選ぶと、挨拶のあと面接が止まる（wing-ai-backend）
 - 問題 2: テンプレートからアジェンダを作ると、画面に出る版と面接で使うモデルがずれる（company-web）。QA で「初期値の 3.7 Flash なら止まらない」のはこのずれのため
 
 - 下流: `discussion/2026/20261029-gemini-37-flash-interview-stop.md`
-- 関連: issue #2888（確認中に見つかった）、ilink-ai-backend PR #2513（問題 1）、PR #3462（問題 2）
+- 関連: issue #2888（確認中に見つかった）、wing-ai-backend PR #2513（問題 1）、PR #3462（問題 2）
 
 ## 環境・症状
 
@@ -53,7 +53,7 @@ QA の報告から見つかった 2 つの問題の、環境・原因・修正�
 QA の報告:
 
 > 申し訳ありません、現在本番環境にてSMBパッケージ対応の
-> AI面接アジェンダのコンピテンシーを削除https://github.com/jsontyper/ilink/issues/2888
+> AI面接アジェンダのコンピテンシーを削除https://github.com/jsontyper/wing/issues/2888
 > を確認しようとし、記載の合った通り、gemini3.7flashをガクチカなどで設定して実施しようとしたのですが、
 > 添付している画像の通り
 > API request failed (attempt 1/3): AxiosError: Request failed with status code 500
@@ -77,10 +77,10 @@ QA の追加の確認結果:
 | 時刻 | 環境 | 出来事 | 出典 |
 |---|---|---|---|
 | 2026-10-29 05:47〜05:48 | 本番 | `THINKING_LEVEL_MINIMAL` の 400 が 12 件 | api-entry-interview-production |
-| 2026-10-29 05:54〜05:55 | QA | 同じ 400 が 6 件 | api-terras-development |
+| 2026-10-29 05:54〜05:55 | QA | 同じ 400 が 6 件 | api-nest-development |
 | 2026-10-29 06:06 | 本番 | 同じ 400 が 3 件（セッション bd604e97-1407-4186-bf4b-bd5bac95745d） | api-entry-interview-production |
-| 2026-10-29 06:08〜06:09 | QA | 未編集の質問（モデル v4）の面接は全ターン成功 | api-terras-development |
-| 2026-10-29 06:11〜06:12 | QA | 3.7 Flash に編集した質問の面接で、同じ 400 が 6 件 | api-terras-development |
+| 2026-10-29 06:08〜06:09 | QA | 未編集の質問（モデル v4）の面接は全ターン成功 | api-nest-development |
+| 2026-10-29 06:11〜06:12 | QA | 3.7 Flash に編集した質問の面接で、同じ 400 が 6 件 | api-nest-development |
 
 本番のログの抜粋:
 
@@ -109,7 +109,7 @@ QA の追加の確認結果:
 
 QA の検証用の募集では、テンプレートで作った直後の質問はマスターの行が v5 でもモデルは v4 のままで、編集して保存した質問だけモデルが v5 になっていた。
 
-本番 DB は `bq query`（`terras-entry-interview-prod` の `entry_interview_replica`）で読んだ。ずれている質問の件数は plan の SQL の「変更前」と同じ条件。そのほかの件数のクエリ:
+本番 DB は `bq query`（`nest-entry-interview-prod` の `entry_interview_replica`）で読んだ。ずれている質問の件数は plan の SQL の「変更前」と同じ条件。そのほかの件数のクエリ:
 
 ```sql
 -- 3.7 Flash（v5）を選んでいる質問
@@ -128,7 +128,7 @@ WHERE ism.id = jis.section_master_id AND jic.id = jis.job_interview_config_id AN
 
 ### コード調査
 
-問題 1（ilink-ai-backend。base は `origin/release/20261104`）
+問題 1（wing-ai-backend。base は `origin/release/20261104`）
 
 - `app/services/virtual_human_service/interview_context.py:315-317` 質問ごとのモデルが無ければ、作ってあるモデル（シーンのモデル）をそのまま使う
 - `app/services/interview_config_resolver.py:357-367` DB の行のうち、間の質問だけを質問の一覧にする。自己紹介・クロージングの行のモデルは読まないので、挨拶は 315-317 行でシーンのモデルのまま動く（挨拶は止まらない）
@@ -145,8 +145,8 @@ WHERE ism.id = jis.section_master_id AND jic.id = jis.job_interview_config_id AN
 - `services/company-web/src/components/contents/agenda/ai-interview/hooks/use-agendas.hook.ts:117` 旧画面も同じ引き当て
 - `services/company-web/src/app/api/companies/[companyCode]/jobs/[jobCode]/interview-config/route.ts:324` 一括作成では、どの行を選んでもモデルは既定の値を入れる
 - `services/company-web/src/components/features/agenda/recruitment-flow-contents/ai-interview-content/agenda-item-edit-form.tsx:127`、`services/company-web/src/components/features/agenda-item-form/agenda-item-form.tsx:187` 1 問ずつの追加・編集は、選んだ行のモデルを入れる（ずれない）
-- ilink-ai-backend `app/services/interview_config_resolver.py:249` プロンプトの版はマスターの行（画面の版）から取る
-- ilink-ai-backend `app/services/interview_config_resolver.py:276-281` モデルは質問のモデルの列から取る。モデルの行が削除・無効なら使わない
+- wing-ai-backend `app/services/interview_config_resolver.py:249` プロンプトの版はマスターの行（画面の版）から取る
+- wing-ai-backend `app/services/interview_config_resolver.py:276-281` モデルは質問のモデルの列から取る。モデルの行が削除・無効なら使わない
 
 ### 確定事実
 
@@ -162,7 +162,7 @@ WHERE ism.id = jis.section_master_id AND jic.id = jis.job_interview_config_id AN
 ### 未確定事項
 
 - 本番で 3.7 Flash を選んでいる 3 募集が、実際の顧客の募集か検証用か。顧客の募集なら、PR #2513 が本番に出るまで受けると止まる
-- シーンの設定に `location: asia-northeast1` を持つもの（br-campus-solution の v2 など）で、質問に 3.5 Flash-Lite や 3.7 Flash を選んだときに動くか（ilink-ai-backend PR #2513 のレビューで出た懸念。確かめていない）
+- シーンの設定に `location: asia-northeast1` を持つもの（br-campus-solution の v2 など）で、質問に 3.5 Flash-Lite や 3.7 Flash を選んだときに動くか（wing-ai-backend PR #2513 のレビューで出た懸念。確かめていない）
 - 2026-06-26〜07-02 の 14 問と、2026-08-17〜08-22 に作られた分が、当時どの既定のモデルで作られたか。既定の変更（commit 993a3886c・2bbbed2c7）と、v3 を廃止したときの移行（`.claude/work/20260823-llm-generation-migration.md` の Step 1・Step 2）を本番で流したかを見れば確かめられる。修正には影響しない
 
 ## 原因

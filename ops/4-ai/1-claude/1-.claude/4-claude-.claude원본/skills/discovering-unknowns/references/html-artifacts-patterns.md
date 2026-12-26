@@ -137,7 +137,7 @@
 - 本実装前に確定させるべき未確定事項を 3〜4 個に絞る
 - 各質問に複数の視覚的選択肢を用意する
 - デバイス制約や UX 上の理由を背景として明記する
-- ユーザーが「チップをタップで記録」できるインタラクティブ形式にする
+- ユーザーが「チップをサンプル社3で記録」できるインタラクティブ形式にする
 
 引用プロンプト例: "Before wiring anything up, make a single HTML file mocking Acme's new frame-annotation toolbar with fake data."
 

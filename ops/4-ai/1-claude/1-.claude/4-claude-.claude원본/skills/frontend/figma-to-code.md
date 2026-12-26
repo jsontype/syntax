@@ -1,6 +1,6 @@
 # Figma から実装するときの読み替え
 
-Figma MCP（推奨）の出力や Dev Mode のコードから実装するときに、jsontyper-component のクラスと props へ読み替えるためのガイドです。値は company-web が使っている `@jsontyper-inc/component-ui` 2.0.0-rc.2 のものです。
+Figma MCP（推奨）の出力や Dev Mode のコードから実装するときに、jsontyper-component のクラスと props へ読み替えるためのガイドです。値は company-web が使っている `@member-3inc/component-ui` 2.0.0-rc.2 のものです。
 
 Figma MCP の出力（`get_design_context` のコード）は参考のコードです。そのまま貼らず、このガイドの表で読み替えてください。
 
@@ -128,9 +128,9 @@ Figma の値（Figma MCP の出力や Dev Mode に出る値）と、jsontyper-co
 ### 公式の資料
 
 - 仕様書: `https://github.com/jsontyper/jsontyper-component/blob/v<バージョン>/docs/component/<部品名>-specification.md`
-  - `<バージョン>` は `services/company-web/package.json` の `@jsontyper-inc/component-ui` の値（例: `v2.0.0-rc.2`）。`main` の仕様書は、使っているバージョンより新しいことがある
+  - `<バージョン>` は `services/company-web/package.json` の `@member-3inc/component-ui` の値（例: `v2.0.0-rc.2`）。`main` の仕様書は、使っているバージョンより新しいことがある
   - 本文だけ読むときは `https://raw.githubusercontent.com/jsontyper/jsontyper-component/v<バージョン>/docs/component/<部品名>-specification.md`
-- Storybook: https://storybook.jsontyper.co.jp/
+- Storybook: https://storybook.jsontyper.example/
   - v1 系の最新を表示する。部品の見た目と使い方は v2 と基本的に同じ。使っているバージョンと差があることがあるので、props の確認には型定義を使う
 
 ## Figma を読むときの注意

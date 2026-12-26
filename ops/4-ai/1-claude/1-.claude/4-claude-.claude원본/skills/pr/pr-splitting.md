@@ -64,7 +64,7 @@ PR 作成前の品質ゲート（`.claude/skills/pr/sh/quality-gate.sh`）が実
 | 順番 | 型 | 内容 | 単体で成立する理由 | マージ条件 |
 |---|---|---|---|---|
 | 1 | 挙動を変えない準備 | 移動・改名・共通化 | 動作が変わらない | 既存のテストが変更なしで通ることを確かめてマージ |
-| 2 | schema 同期・マスタ（Seed CSV）追加 | ilink-frontend で入った schema 変更を `db:setup` で取り込んだ `schema.prisma` のコピー更新、`prisma/seeds/master/csv/` のマスタデータ追加 | 追加のみ | レビュー通過で即マージ可能 |
+| 2 | schema 同期・マスタ（Seed CSV）追加 | wing-frontend で入った schema 変更を `db:setup` で取り込んだ `schema.prisma` のコピー更新、`prisma/seeds/master/csv/` のマスタデータ追加 | 追加のみ | レビュー通過で即マージ可能 |
 | 3 | 追加だけの変更 | 新サービス・新 API ルート・新 lib・新 hook と、そのテスト | 既存コードに触れない | 既存コードに一切触れないなら即マージ可能 |
 | 4 | 見える枠 | 空のタブなど、中身の無い画面の枠 | 中身が無くても画面として動く | 既存の画面が今までどおり動くことを確かめてマージ |
 | 5 | 機能を 1 つずつ足す | 枠の中に機能を 1 本ずつ追加する | 1 本ごとに画面で確認できる | 足した機能を画面で確かめてマージ |
@@ -74,7 +74,7 @@ PR 作成前の品質ゲート（`.claude/skills/pr/sh/quality-gate.sh`）が実
 
 ```
 PR 1: schema 同期（型 2 → 即マージ）
-  - ilink-frontend の schema 変更を db:setup で取り込んだ schema.prisma 更新（schema-sync）
+  - wing-frontend の schema 変更を db:setup で取り込んだ schema.prisma 更新（schema-sync）
 
 PR 2: Seed（マスタ CSV）追加（型 2 → 即マージ）
   - prisma/seeds/master/csv/ のマスタデータ追加

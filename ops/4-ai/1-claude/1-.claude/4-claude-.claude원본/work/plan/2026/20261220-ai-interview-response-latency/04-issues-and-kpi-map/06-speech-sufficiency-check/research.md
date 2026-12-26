@@ -1,8 +1,8 @@
 # 「言い切っていない」の判定: 決まりと実測
 
 - 調査日: 2026-12-20。対象: 2026-12-07 の週と 2026-12-14 の週（12/20 途中まで）、v2/stt の画面（[../03-over-10s/research.md](../03-over-10s/research.md) と同じ範囲）
-- 実装: ilink-frontend origin/main `d9880b0e4`、ilink-ai-backend origin/main `4e017c97a`
-- 2026-12-21 に ilink-frontend `origin/release/20270107`（`1a71c523e`）と見比べた。判定の hook（`hooks/use-speech-sufficiency-check.hook.ts`）と状態の遷移（`hooks/use-enhanced-conversation-state-machine.hook.ts`）は同じ。`v2/stt/interview-screen-client.tsx` は 159 行目より後ろが 1 行ずつ前にずれる（この資料の `:400-410` は release では `:399-409`）。形態素解析（ilink-ai-backend `app/api/v1/tokenize_text.py`）も `origin/release/20270107`（`a9c3bc717`）で同じ
+- 実装: wing-frontend origin/main `d9880b0e4`、wing-ai-backend origin/main `4e017c97a`
+- 2026-12-21 に wing-frontend `origin/release/20270107`（`1a71c523e`）と見比べた。判定の hook（`hooks/use-speech-sufficiency-check.hook.ts`）と状態の遷移（`hooks/use-enhanced-conversation-state-machine.hook.ts`）は同じ。`v2/stt/interview-screen-client.tsx` は 159 行目より後ろが 1 行ずつ前にずれる（この資料の `:400-410` は release では `:399-409`）。形態素解析（wing-ai-backend `app/api/v1/tokenize_text.py`）も `origin/release/20270107`（`a9c3bc717`）で同じ
 - 「実測」は操作ログの集計値。「シミュレーション」は実測のログに待ちの長さだけを変えて当てはめた値。「推定」はログとコードからの読み取り
 - 発話の本文は読んでいない。イベントの順序と時刻で数えた。文末の種類だけ、SQL の中で文末 1〜3 文字と文字数を取り出して件数で集計した
 
@@ -91,7 +91,7 @@ flowchart TD
 
 ### 定数と場所
 
-パスは ilink-frontend の `src/components/contents/interview-screen/` から。
+パスは wing-frontend の `src/components/contents/interview-screen/` から。
 
 | 名前・処理 | 値 | 場所 |
 |---|---|---|
@@ -112,7 +112,7 @@ flowchart TD
 | 返答を作っている間に話し出したら返答を捨てる | — | 同 `:589-606` |
 | AI が話し始めたら録音を止める | — | 同 `:527-541` |
 | 判定中のタイマー発火は無視 | — | `hooks/use-enhanced-conversation-state-machine.hook.ts:102` |
-| 形態素解析（MeCab） | 終助詞を含む語は「終助詞」、`。?？!！` は「終記号」、ほかは先頭の品詞 | ilink-ai-backend `app/api/v1/tokenize_text.py:37-70` |
+| 形態素解析（MeCab） | 終助詞を含む語は「終助詞」、`。?？!！` は「終記号」、ほかは先頭の品詞 | wing-ai-backend `app/api/v1/tokenize_text.py:37-70` |
 
 ### ログに出ているもの
 
@@ -123,7 +123,7 @@ flowchart TD
 | どの条件で決まったか（言い切り・5 秒固定待ち・それ以外・空） | × 画面のコンソールにだけ出ている（`hooks/use-speech-sufficiency-check.hook.ts:127`） |
 | 文末の品詞・文字数 | × `transcript_length` は型にあるが使っていない（`src/types/vh-dialogue-log.ts:104`） |
 | 続きが来たか | ○ 次の `user_speech_start` |
-| 強制開始 | ○ `timer_fire(force_end)` → `vh_processing_force_start` |
+| 強制開始 | ○ `timer_fire(force_end)` → `ai_processing_force_start` |
 | AI が話し始めたあとの応募者の声 | × 録音を止める。マイク音量の記録も v2/stt は AI の発話中を分けていない（`v2/stt/hooks/use-speech-to-text.hook.ts:76`） |
 
 ## 実測
@@ -131,7 +131,7 @@ flowchart TD
 ### 数え方
 
 - `user_speech_check_complete` 1 回を 1 件とする（2 週で 75,558 回・3,489 面接）。
-- そのあと、`user_speech_start`（続き）と `vh_speaking_start`（AI の話し始め）のどちらが先かで分ける。
+- そのあと、`user_speech_start`（続き）と `ai_speaking_start`（AI の話し始め）のどちらが先かで分ける。
 - 「文末が助詞／助詞以外／空」は、判定にかかった時間で分けた（推定）。空は形態素解析を呼ばないので 30 ミリ秒未満、助詞は 8 往復するので 0.7 秒以上、ほかは 1 往復。本文と突き合わせた 843 件で、助詞の組の 94%・空の組の 96% が本文の形と一致した。
 
 ### 「言い切っていない」のあと、続きは来たか
@@ -252,7 +252,7 @@ flowchart TD
 
 ### 応答時間への影響（実測）
 
-区間は `user_speech_end` → `vh_speaking_start`。AI が話し始めたターン 62,076 件。
+区間は `user_speech_end` → `ai_speaking_start`。AI が話し始めたターン 62,076 件。
 
 | ターンの種類 | 件数 | 割合 | 中央値 | 90% 点 | 10 秒超 |
 |---|---|---|---|---|---|
@@ -312,7 +312,7 @@ flowchart TD
 
 ## 対応案
 
-| 優先 | 案 | 変更箇所（ilink-frontend。行番号は `origin/main`） | 効果（2 週の件数） | リスク | 先に足す計測 |
+| 優先 | 案 | 変更箇所（wing-frontend。行番号は `origin/main`） | 効果（2 週の件数） | リスク | 先に足す計測 |
 |---|---|---|---|---|---|
 | 1 | 判定の中身を操作ログに出す（どの条件で決まったか・文末の品詞・文字数・倒置の確認の回数） | `hooks/use-speech-sufficiency-check.hook.ts:144-167`、`v2/stt/interview-screen-client.tsx:477`、`src/types/vh-dialogue-log.ts:104-105` | 文末の種類ごとの「続きが来た割合」が出せる。下の案 5・6-b の前提 | なし（挙動は変えない） | — |
 | 2 | 判定が長引いたあとに面接が止まる不具合を直す。棄却の時点でタイマーが発火済みなら、その場で強制開始する | `v2/stt/interview-screen-client.tsx:400-410, 494-501` | 10〜15 回の停止（6〜361 秒）がなくなる（実測） | 小さい | — |
@@ -336,7 +336,7 @@ flowchart TD
 
 1 PR は 5 ファイル以下。挙動を変えない PR を先に出す。
 
-| # | PR | 主なファイル（ilink-frontend） | 見える結果 |
+| # | PR | 主なファイル（wing-frontend） | 見える結果 |
 |---|---|---|---|
 | 1 | 判定の中身を `user_speech_check_complete` に載せる（条件の種類・文末の品詞・文字数・倒置の確認の回数） | `hooks/use-speech-sufficiency-check.hook.ts` とテスト、`v2/stt/interview-screen-client.tsx`、`src/types/vh-dialogue-log.ts` | BigQuery で文末の種類ごとに「続きが来た割合」が出る |
 | 2 | 判定が長引いたあとに止まる不具合を直す | `v2/stt/interview-screen-client.tsx`（タイマーの発火済みを覚えて、棄却の時点で強制開始） | 停止がなくなる |
@@ -347,7 +347,7 @@ flowchart TD
 | 7 | 待つ間に返答を先に作る（案 4） | [../01-response-prefetch/roadmap.md](../01-response-prefetch/roadmap.md) のステップ 1 のあとに足す | 続きが来なかったターンが通常のターンと同じ速さになる |
 
 - PR 1〜4 は決めることを待たずに出せる。PR 3 は判定の結果が変わるので、PR 1 を先に入れて前後を比べる。
-- PR 4（半角ピリオド）は対応すると決まった（2026-12-21）。ほかの PR を待たずに、単独で先に出せる。ilink-frontend `origin/release/20270107` で確かめたこと:
+- PR 4（半角ピリオド）は対応すると決まった（2026-12-21）。ほかの PR を待たずに、単独で先に出せる。wing-frontend `origin/release/20270107` で確かめたこと:
   - 変更は 1 行。`hooks/use-speech-sufficiency-check.hook.ts:8` の `END_SYMBOLS`（`。？！?!`）に `.` を足す。使っているのは `:107` の 1 か所で、末尾の読点と半角スペースを除いた文字起こし（`:27-34`）の最後の 1 文字と比べる。
   - 影響は文末の 1 文字に限られる。文の途中のピリオドは判定に効かない。足したあとは、ピリオドで終わるときに「。」と同じく待たずに（50 ミリ秒で）言い切った扱いになる。5 秒固定待ちの条件（`:118-125`）は文末の品詞が助詞のときだけなので、変わらない。送る文字起こしも変わらない。
   - テスト: 同じフォルダの `use-speech-sufficiency-check.test.ts` に、文末の記号で言い切った扱いになることを確かめるテストは無い（あるのは、助動詞で終わる文・「か」で終わる文・ほかの助詞で終わる文）。半角ピリオドで終わる文が言い切った扱いになるテストを足す。変更は hook とテストの 2 ファイル。
@@ -361,7 +361,7 @@ flowchart TD
 | KPI | 定義 | いま（2 週） | 取り方 |
 |---|---|---|---|
 | 「言い切っていない」のうち、続きが来ないまま AI が話した割合 | 上の表の「続きが来ないまま AI が話した」÷ 判定の回数 | 16.5%（助詞 9.9%・助詞以外 21.1%・空 54.6%） | 操作ログ（いまも取れる。文末の種類は PR 1 のあと正確になる） |
-| 続きが来なかったターンの返答までの時間 | 強制開始のターンの `user_speech_end` → `vh_speaking_start` | 中央値 8.7 秒・90% 点 10.9 秒・10 秒超 129 件 | 操作ログ |
+| 続きが来なかったターンの返答までの時間 | 強制開始のターンの `user_speech_end` → `ai_speaking_start` | 中央値 8.7 秒・90% 点 10.9 秒・10 秒超 129 件 | 操作ログ |
 | 判定による追加の待ちの合計 | 強制開始の回数 × 待ち ＋ 5 秒固定待ちの回数 × 5 秒 | 73 分 ＋ 8 分 | 操作ログ |
 | 「言い切っていない」の判定の割合 | `is_sufficient=false` ÷ 判定の回数 | 7.3% | 操作ログ |
 | 見張る値: 返答を捨てた回数 | `user_interrupt` ÷ `user_speech_end` | 11.7% | 操作ログ |
@@ -388,7 +388,7 @@ flowchart TD
 
 BigQuery の使用量は約 17 GB（各クエリの見積もりの上限の合計。1 クエリ最大 4.6 GB）。読み取りだけ。氏名・メール・企業・発話の本文は取っていない（面接 ID はハッシュの先頭 8 桁）。
 
-実行は `bq --project_id=terras-entry-interview-prod query --use_legacy_sql=false "$(cat 共通.sql 個別.sql)"`。
+実行は `bq --project_id=nest-entry-interview-prod query --use_legacy_sql=false "$(cat 共通.sql 個別.sql)"`。
 
 ### 共通（イベントの並び）
 
@@ -403,14 +403,14 @@ WITH
       CAST(jsonPayload.metadata.metadata.is_sufficient AS STRING) AS is_sufficient,
       ANY_VALUE(COALESCE(jsonPayload.metadata.user_id, jsonPayload.user_id)) AS user_id,
       MIN(timestamp) AS received_at
-    FROM `terras-entry-interview-prod.terras_entry_interview_action_logs.run_googleapis_com_stdout_*`
+    FROM `nest-entry-interview-prod.nest_entry_interview_action_logs.run_googleapis_com_stdout_*`
     WHERE
       _TABLE_SUFFIX BETWEEN '20261205' AND '20261222'
       AND timestamp >= TIMESTAMP('2026-12-06', 'Asia/Tokyo')
       AND timestamp < TIMESTAMP('2026-12-22', 'Asia/Tokyo')
       AND jsonPayload.type = 'user-action'
       AND jsonPayload.action_type = 'vh-dialogue-event'
-      AND jsonPayload.metadata.event_type IN ('user_speech_start','user_speech_end','user_speech_check_start','user_speech_check_complete','user_speech_rejected','timer_fire','vh_processing_force_start','vh_processing_start','vh_speaking_start','user_interrupt')
+      AND jsonPayload.metadata.event_type IN ('user_speech_start','user_speech_end','user_speech_check_start','user_speech_check_complete','user_speech_rejected','timer_fire','ai_processing_force_start','ai_processing_start','ai_speaking_start','user_interrupt')
       AND jsonPayload.metadata.session_id IS NOT NULL
       AND NOT REGEXP_CONTAINS(IFNULL(jsonPayload.path, ''), r'/tutorial(/|$)')
     GROUP BY 1,2,3,4,5
@@ -419,7 +419,7 @@ WITH
     SELECT *,
       CASE event_type WHEN 'user_speech_start' THEN 0 WHEN 'user_speech_end' THEN 1 WHEN 'user_speech_check_start' THEN 2
         WHEN 'user_speech_check_complete' THEN 3 WHEN 'user_speech_rejected' THEN 4 WHEN 'timer_fire' THEN 5
-        WHEN 'vh_processing_force_start' THEN 6 WHEN 'vh_processing_start' THEN 7 WHEN 'vh_speaking_start' THEN 8 ELSE 9 END AS rk
+        WHEN 'ai_processing_force_start' THEN 6 WHEN 'ai_processing_start' THEN 7 WHEN 'ai_speaking_start' THEN 8 ELSE 9 END AS rk
     FROM raw WHERE client_at IS NOT NULL
       AND DATE(received_at, 'Asia/Tokyo') BETWEEN DATE '2026-12-07' AND DATE '2026-12-20'
   ),
@@ -430,10 +430,10 @@ WITH
       LAST_VALUE(IF(event_type='user_speech_start', client_at, NULL) IGNORE NULLS) OVER w_prev AS t_prev_start,
       FIRST_VALUE(IF(event_type='user_speech_start', client_at, NULL) IGNORE NULLS) OVER w_next AS n_start,
       FIRST_VALUE(IF(event_type='user_speech_rejected', client_at, NULL) IGNORE NULLS) OVER w_next AS n_rej,
-      FIRST_VALUE(IF(event_type='vh_processing_force_start', client_at, NULL) IGNORE NULLS) OVER w_next AS n_force,
-      FIRST_VALUE(IF(event_type='vh_processing_start', client_at, NULL) IGNORE NULLS) OVER w_next AS n_proc,
-      FIRST_VALUE(IF(event_type='vh_processing_start', received_at, NULL) IGNORE NULLS) OVER w_next AS n_proc_recv,
-      FIRST_VALUE(IF(event_type='vh_speaking_start', client_at, NULL) IGNORE NULLS) OVER w_next AS n_speak
+      FIRST_VALUE(IF(event_type='ai_processing_force_start', client_at, NULL) IGNORE NULLS) OVER w_next AS n_force,
+      FIRST_VALUE(IF(event_type='ai_processing_start', client_at, NULL) IGNORE NULLS) OVER w_next AS n_proc,
+      FIRST_VALUE(IF(event_type='ai_processing_start', received_at, NULL) IGNORE NULLS) OVER w_next AS n_proc_recv,
+      FIRST_VALUE(IF(event_type='ai_speaking_start', client_at, NULL) IGNORE NULLS) OVER w_next AS n_speak
     FROM ev
     WINDOW w_prev AS (PARTITION BY session_id ORDER BY client_at, rk ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING),
            w_next AS (PARTITION BY session_id ORDER BY client_at, rk ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING)
@@ -494,7 +494,7 @@ be0 AS (
   SELECT event_timestamp AS ts, JSON_VALUE(json_raw,'$.textPayload') AS tp, JSON_VALUE(json_raw,'$.labels.instanceid') AS inst
   FROM `jsontyper-logging-platform-prod.logging_app.raw_logs`
   WHERE event_timestamp >= '__A__' AND event_timestamp < '__B__'
-    AND gcp_pj_id = 'terras-entry-interview-prod' AND service_name = 'api-entry-interview-production'
+    AND gcp_pj_id = 'nest-entry-interview-prod' AND service_name = 'api-entry-interview-production'
 ),
 req AS (
   SELECT ts, inst, SAFE_CAST(REGEXP_EXTRACT(tp, r'^interview_response params: (\d+) ') AS INT64) AS idx,

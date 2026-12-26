@@ -1,7 +1,7 @@
 # 採用フロー（recruitment-flow）保存処理の調査と対応TODO
 
 対象画面: 募集ダッシュボード > アジェンダ > 採用フロー
-`/(entry)/jobs/[jobCode]/dashboard/agenda/recruitment-flow`（西松屋 `nishimatsuya-ap-v3` 向けアジェンダ）
+`/(entry)/jobs/[jobCode]/dashboard/agenda/recruitment-flow`（サンプル社87 `customer-a-ap-v3` 向けアジェンダ）
 
 対象の4ステップ: **動画セミナー / チャット / フォーム / 個人情報**
 
@@ -35,7 +35,7 @@ API 層と、動画セミナー・個人情報の hook 層はマージ済み。�
 ## 2. データモデルの全体像（実装確認済み）
 
 ```
-募集（Job: nishimatsuya-ap-v3）
+募集（Job: customer-a-ap-v3）
 ├─ SeminarInfo（動画セミナー）……… 別リソース。job に紐づくセミナー1件 ＋ 動画 MovieInfo[]
 │
 ├─ JobEntryMovieConfig（録画選考設定）… (jobId, flowStepType) ごとに最大1件（@@unique([jobId, flowStepType])）

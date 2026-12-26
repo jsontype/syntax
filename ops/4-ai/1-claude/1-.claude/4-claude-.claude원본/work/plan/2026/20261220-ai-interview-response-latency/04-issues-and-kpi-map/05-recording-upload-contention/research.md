@@ -1,8 +1,8 @@
 # 録画のアップロードが返答の通信を詰まらせていないかの調査
 
 - 調査日: 2026-12-20。対象: 2026-12-07 の週と 2026-12-14 の週（12/20 途中まで）、v2/stt の画面
-- 区間: `user_speech_end` → `vh_speaking_start`（③〜⑥）。週次スクリプトと同じ数え方
-- 実装: ilink-frontend origin/main `d9880b0e4`（リリース前の変更は origin/release/20270107）
+- 区間: `user_speech_end` → `ai_speaking_start`（③〜⑥）。週次スクリプトと同じ数え方
+- 実装: wing-frontend origin/main `d9880b0e4`（リリース前の変更は origin/release/20270107）
 - 「実測」はログの集計値、「計算」は実装の値からの計算、「推定」はログとコードからの読み取り
 - もとの課題: [../03-over-10s/research.md](../03-over-10s/research.md) と [../04-over-20s/research.md](../04-over-20s/research.md) の「画面とサーバーの間が遅い」
 
@@ -22,7 +22,7 @@
 
 | 項目 | いまの値 | 根拠 |
 |---|---|---|
-| 録るもの | 応募者のカメラの映像 ＋ マイクと面接官の音声（背景ぼかしの処理はコメントアウトされていて、ぼかし前の映像を録る）。画面の録画は本番では止めている | `ilink-frontend: src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx:167-176`、`src/components/contents/interview-screen/hooks/use-screen-recording.hook.ts:19`。2 週間に保存されたチャンク 422,031 本はすべて応募者の映像（実測） |
+| 録るもの | 応募者のカメラの映像 ＋ マイクと面接官の音声（背景ぼかしの処理はコメントアウトされていて、ぼかし前の映像を録る）。画面の録画は本番では止めている | `wing-frontend: src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx:167-176`、`src/components/contents/interview-screen/hooks/use-screen-recording.hook.ts:19`。2 週間に保存されたチャンク 422,031 本はすべて応募者の映像（実測） |
 | 形式とビットレート | WebM（VP8 + Opus）。映像 800 kbps ＋ 音声 128 kbps ＝ 0.93 Mbps に固定 | `src/utils/media-recorder.ts:38-42` |
 | チャンクの間隔 | 10 秒。10 秒ごとに録画を止めてすぐ始め直す（1 チャンクが 1 つの独立したファイル） | `src/components/contents/interview-screen/hooks/use-user-video-recording.hook.ts:147-154` |
 | チャンクのサイズ | 約 1.16 MB（計算）。実測の中央値 1.17 MB（10% 点 1.11 MB、90% 点 1.20 MB） | サーバーのリクエストログ（12/15、117,127 件） |
@@ -229,7 +229,7 @@ KPI は、返答まで 10 秒超・20 秒超のターンの割合（件数）。
 
 BigQuery の使用量は約 10.4 GB（各クエリの見積もりの上限の合計。試し打ちを含む。1 クエリ最大 3.2 GB）。個人情報の列は取っていない（面接の ID はハッシュの先頭 8 桁。利用者の ID・氏名・発話の本文・企業名は選んでいない）。
 
-実行は `bq --project_id=terras-entry-interview-prod query --use_legacy_sql=false`。結果を面接ごとに並べ、「送信の遅れの出し方」の計算は手元で行った。
+実行は `bq --project_id=nest-entry-interview-prod query --use_legacy_sql=false`。結果を面接ごとに並べ、「送信の遅れの出し方」の計算は手元で行った。
 
 ### チャンクの保存時刻（ストレージの監査ログ。2 週間で 1.3 GB）
 
@@ -241,7 +241,7 @@ WITH c AS (
     SAFE_CAST(REGEXP_EXTRACT(protopayload_auditlog.resourceName, r'/chunk-(\d+)\.webm$') AS INT64) AS chunk_no
   FROM `jsontyper-logging-platform-prod.logging_audit.cloudaudit_googleapis_com_data_access`
   WHERE timestamp >= '2026-12-06 15:00:00' AND timestamp < '2026-12-20 15:00:00'
-    AND resource.labels.project_id = 'terras-entry-interview-prod' AND resource.type = 'gcs_bucket'
+    AND resource.labels.project_id = 'nest-entry-interview-prod' AND resource.type = 'gcs_bucket'
     AND protopayload_auditlog.resourceName LIKE '%/objects/chunk-movie/%'
 )
 SELECT SUBSTR(TO_HEX(SHA256(sid_raw)),1,8) AS sid, rtype, UNIX_MILLIS(ts) AS saved_ms, chunk_no
@@ -254,7 +254,7 @@ FROM c WHERE m = 'storage.objects.create' AND sid_raw IS NOT NULL
 SELECT SUBSTR(TO_HEX(SHA256(jsonPayload.metadata.session_id)),1,8) AS sid, jsonPayload.metadata.event_type AS et,
   UNIX_MILLIS(SAFE_CAST(jsonPayload.metadata.timestamp AS TIMESTAMP)) AS client_ms, UNIX_MILLIS(MIN(timestamp)) AS received_ms,
   ANY_VALUE(SAFE_CAST(jsonPayload.metadata.interview_elapsed_ms AS INT64)) AS elapsed_ms
-FROM `terras-entry-interview-prod.terras_entry_interview_action_logs.run_googleapis_com_stdout_*`
+FROM `nest-entry-interview-prod.nest_entry_interview_action_logs.run_googleapis_com_stdout_*`
 WHERE _TABLE_SUFFIX BETWEEN '20261212' AND '20261221'
   AND timestamp >= '2026-12-13 15:00:00' AND timestamp < '2026-12-20 15:00:00'
   AND jsonPayload.type = 'user-action' AND jsonPayload.action_type = 'vh-dialogue-event'
@@ -263,7 +263,7 @@ WHERE _TABLE_SUFFIX BETWEEN '20261212' AND '20261221'
 GROUP BY 1,2,3
 ```
 
-- ターンの組み立ては [weekly-latency-report.sh](../../02-measurement/weekly-latency-report.sh) と同じ（`vh_speaking_start` ごとに、直前の最後の `user_speech_end` を始点。再読み込み・120 秒超は除く）。10〜20 秒が 496 件、20 秒超が 80 件で、もとの調査（495 件・80 件）と合う。
+- ターンの組み立ては [weekly-latency-report.sh](../../02-measurement/weekly-latency-report.sh) と同じ（`ai_speaking_start` ごとに、直前の最後の `user_speech_end` を始点。再読み込み・120 秒超は除く）。10〜20 秒が 496 件、20 秒超が 80 件で、もとの調査（495 件・80 件）と合う。
 
 ### 応募者側サーバーのリクエストログ（1 日。2.2 GB）
 
@@ -274,7 +274,7 @@ SELECT JSON_VALUE(json_raw,'$.httpRequest.protocol') AS protocol_s,
   APPROX_QUANTILES(SAFE_CAST(JSON_VALUE(json_raw,'$.httpRequest.requestSize') AS INT64), 10) AS size_q
 FROM `jsontyper-logging-platform-prod.logging_app.raw_logs`
 WHERE event_timestamp >= '2026-12-15 00:00:00' AND event_timestamp < '2026-12-16 00:00:00'
-  AND gcp_pj_id = 'terras-entry-interview-prod' AND service_name = 'web-entry-interview-production'
+  AND gcp_pj_id = 'nest-entry-interview-prod' AND service_name = 'web-entry-interview-production'
   AND JSON_VALUE(json_raw,'$.httpRequest.requestUrl') LIKE '%/api/upload-video-chunk%'
 GROUP BY 1,2
 ```
@@ -285,6 +285,6 @@ GROUP BY 1,2
 SELECT REGEXP_EXTRACT(JSON_VALUE(json_raw,'$.httpRequest.requestUrl'), r'https?://[^/]+(/api/[a-z\-]+|/)') AS path,
   JSON_VALUE(json_raw,'$.httpRequest.protocol') AS protocol_s, JSON_VALUE(json_raw,'$.httpRequest.status') AS status, COUNT(*) AS n
 FROM `jsontyper-logging-platform-prod.logging_network.raw_logs`
-WHERE event_timestamp >= '2026-12-01' AND gcp_pj_id = 'jsontyper-network-platform-prod' AND service_name = 'app.entry-interview.harutaka.jp'
+WHERE event_timestamp >= '2026-12-01' AND gcp_pj_id = 'jsontyper-network-platform-prod' AND service_name = 'app.entry-interview.tsubasa.example'
 GROUP BY 1,2,3 ORDER BY n DESC
 ```

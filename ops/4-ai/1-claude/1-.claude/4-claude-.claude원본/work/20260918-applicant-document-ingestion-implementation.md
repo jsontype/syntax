@@ -32,7 +32,7 @@
 |---|---|---|
 | 1 | 1 ファイルのサイズ上限 | **10MB**（受験時登録と同じ） |
 | 2 | PR の base | `release/20260929` |
-| 3 | schema の追加先 | `ilink-frontend`（真実源）に migration + model を追加し、company-web へ model を同期 |
+| 3 | schema の追加先 | `wing-frontend`（真実源）に migration + model を追加し、company-web へ model を同期 |
 
 ## データモデル
 
@@ -88,14 +88,14 @@ API（`/api/companies/{companyCode}/jobs/{jobCode}/job-applicant-documents`）�
 
 | # | リポジトリ | PR | base | 内容 |
 |---|---|---|---|---|
-| 1 | ilink-frontend | #5562 | `main` | ER 図（`prisma/README.md`）。ドキュメントのみ |
-| 2 | ilink-frontend | #5555 | `release/20260929` | migration + schema |
-| 3 | ilink | #2652 | `release/20260929` | schema コピーの同期 |
-| 4 | ilink | #2660 | #3 のブランチ | 型・定数（参照するコードはまだ無い） |
-| 5 | ilink | #2661 | #4 のブランチ | 保管と紐付けの API |
-| 6 | ilink | #2657 | `release/20260929` | 画面 2 つ（専用アクセスコードでガード） |
+| 1 | wing-frontend | #5562 | `main` | ER 図（`prisma/README.md`）。ドキュメントのみ |
+| 2 | wing-frontend | #5555 | `release/20260929` | migration + schema |
+| 3 | wing | #2652 | `release/20260929` | schema コピーの同期 |
+| 4 | wing | #2660 | #3 のブランチ | 型・定数（参照するコードはまだ無い） |
+| 5 | wing | #2661 | #4 のブランチ | 保管と紐付けの API |
+| 6 | wing | #2657 | `release/20260929` | 画面 2 つ（専用アクセスコードでガード） |
 
-DB マイグレーションの適用は ilink-frontend 側で別途。未適用のまま 5 以降をデプロイすると
+DB マイグレーションの適用は wing-frontend 側で別途。未適用のまま 5 以降をデプロイすると
 テーブル不存在で API が 500 になる。
 
 ## 後続

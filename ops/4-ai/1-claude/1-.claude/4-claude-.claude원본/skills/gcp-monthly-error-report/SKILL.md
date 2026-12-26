@@ -7,7 +7,7 @@ description: >-
   MANDATORY TRIGGERS: 「月次エラー集約」「エラーログの月次レポート」「◯月のERRORログを集計して」
   「アラート単位でエラーをまとめて」。
   DO NOT TRIGGER: 特定インシデントの単発調査（prod-error-triage / sentry-error-investigation）、
-  harutaka-production-1（旧 GKE 系。本 skill は logging-platform に sink している大工事系 PJ 専用）。
+  tsubasa-production-1（旧 GKE 系。本 skill は logging-platform に sink している大工事系 PJ 専用）。
 effort: high
 ---
 
@@ -15,16 +15,16 @@ effort: high
 
 対象 GCP プロジェクトの 1 か月分の ERROR ログを、**発報するアラート（Cloud Monitoring ポリシー）単位 →
 同一原因ごと** に集約し、運用レビュー用の CSV を作成する skill。
-初回実装は harutaka-live-interview-prod の 2026-08 分（`/home/kenta_oba_jsontyper_jp/チェック用フォルダ/`）。
+初回実装は tsubasa-live-interview-prod の 2026-08 分（`/home/kenta_oba_jsontyper_jp/チェック用フォルダ/`）。
 
 > データソース・JSON パス・既知エラーパターン・CSV 仕様・必要 IAM の確定情報は [reference.md](./reference.md)。
 > スクリプトは `scripts/`、行データの雛形は `templates/rows.example.json`（2 行）と
-> `templates/rows.harutaka-live-interview-prod.202608.json`（2026-08 の完成版 23 行）。
+> `templates/rows.tsubasa-live-interview-prod.202608.json`（2026-08 の完成版 23 行）。
 
 ## TRIGGER
 
 - 起動: `/gcp-monthly-error-report` または「◯月のエラーログを集計して月次レポートにして」
-- 引数付き: `/gcp-monthly-error-report harutaka-live-interview-prod 202608 /path/to/outdir`
+- 引数付き: `/gcp-monthly-error-report tsubasa-live-interview-prod 202608 /path/to/outdir`
   （3 つ揃っていれば Step 1 の質問は省略する。Step 0 の事前チェックは省略しない）
 - SKIP: 1 件のエラーの深掘り（`prod-error-triage` / `sentry-error-investigation`）、
   コスト集計（`gcp-budget-monitoring`）
@@ -86,13 +86,13 @@ bash $SKILL/scripts/preflight.sh        # (1) gcloud (2) BigQuery
 
 ```text
 ■ 対象GCP を番号で選んでください
-  1. live      (harutaka-live-interview-prod)
+  1. live      (tsubasa-live-interview-prod)
   2. idp       (jsontyper-idp-platform-prod)
-  3. workspace (harutaka-workspace-prod)
+  3. workspace (tsubasa-workspace-prod)
   4. message   (jsontyper-message-platform-prod)
-  5. mirai     (ilink-mirai-prod)
-  6. offerbox  (ilink-offerbox-prod)
-  7. terras    (terras-entry-interview-prod)
+  5. partner-b     (wing-partner-b-prod)
+  6. jobsite-a  (wing-jobsite-a-prod)
+  7. nest    (nest-entry-interview-prod)
   8. その他    （GCP プロジェクト ID を自由記述）
 ■ 対象年月（YYYYMM）: 例 202608   ※前月なら <TZ=Asia/Tokyo で計算した実値> です
 ■ 出力先ディレクトリ: 既定 /home/kenta_oba_jsontyper_jp/チェック用フォルダ（Enter で既定）
@@ -173,7 +173,7 @@ alert モードは **アラート単位 → 同一原因**、simple モードは
    例: web-prod の `AggregateError` は次の行に `Failed to proxy https://...sentry.io ... EHOSTUNREACH` があった）
 4. リリースとの相関: `gcloud run revisions list --service=<svc> --region=asia-northeast1 --project=<PJ>` の
    作成時刻と発生時刻を比べる
-5. 別 PJ 起因の疑い（AlloyDB を共有する harutaka-workspace-prod など）は、その PJ の同時刻ログを 1 クエリだけ見る
+5. 別 PJ 起因の疑い（AlloyDB を共有する tsubasa-workspace-prod など）は、その PJ の同時刻ログを 1 クエリだけ見る
 
 探索は **1 グループにつき Cloud Logging 2 クエリまで**。それで特定できなければ「要確認」として
 原因欄に仮説と確認方法を書き、止まらずに先へ進む。

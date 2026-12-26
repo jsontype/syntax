@@ -56,9 +56,9 @@
   - 失敗時: `addToast({ message: '動画コンテンツの登録に失敗しました。', state: 'error' })`
 
 - [ ] 10. 動画セミナーのSeedダミーデータ追加
-  - `ilink-frontend/prisma/seeds/development/` 配下に動画セミナー用のSeedファイルを追加する
+  - `wing-frontend/prisma/seeds/development/` 配下に動画セミナー用のSeedファイルを追加する
   - 投入するデータは以下のPRで削除されたダミーデータを参考にする
-    - 一覧データ: https://github.com/jsontyper/ilink/pull/1168/files （`use-get-seminars.hook.ts` の `DUMMY_SEMINARS`: 公開中/停止中/公開予定 の3パターン）
-    - 詳細データ: https://github.com/jsontyper/ilink/pull/1169/files （`use-get-seminar.hook.ts` の `DUMMY_SEMINARS`: 動画コンテンツ付きのセミナー詳細）
+    - 一覧データ: https://github.com/jsontyper/wing/pull/1168/files （`use-get-seminars.hook.ts` の `DUMMY_SEMINARS`: 公開中/停止中/公開予定 の3パターン）
+    - 詳細データ: https://github.com/jsontyper/wing/pull/1169/files （`use-get-seminar.hook.ts` の `DUMMY_SEMINARS`: 動画コンテンツ付きのセミナー詳細）
   - `seed.ts` の `seedDevOnly` から呼び出す
   - 動作確認: `npm run db:setup` 実行後、`/movie-seminar` でSeedデータが表示されること

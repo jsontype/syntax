@@ -62,7 +62,7 @@
 | ガイドの制約 | 本フェーズでの対応 |
 |---|---|
 | U001 §3.2 `delivery_request_id` は必ず保存 | 配信台帳に保存する。基盤は宛先で検索できないため、これが唯一の照会キー |
-| U001 §1.2 本文・宛先は基盤が保持しない | ilink 側に配信台帳を持つ（§3.1） |
+| U001 §1.2 本文・宛先は基盤が保持しない | wing 側に配信台帳を持つ（§3.1） |
 | U001 §4.3 再送の根拠は 5xx のみ | `pending` / `carrier_accepted` の滞留を根拠に再送しない |
 | U001 §4.3 `failed` 起点の自動再送禁止 | 自動リトライを実装しない（§4.3） |
 | U001 §3.3 `POST /deliveries` は 1〜100 件 | 照会はまとめて投げる（§4.1 が B の場合） |
@@ -79,23 +79,23 @@
 
 ### 3.1 配信台帳テーブル
 
-ilink-frontend の Prisma マイグレーションとして追加する。
+wing-frontend の Prisma マイグレーションとして追加する。
 **SMS とメールを 1 テーブルで扱い、`channel` 列で区別する。**
 
 ```prisma
 model ApplicantNotificationDelivery {
   id                    BigInt    @id @default(autoincrement())
-  temporaryAtsSessionId String    @map("temporary_ats_session_id") @db.VarChar(255)
-  companyCode           String    @map("company_code") @db.VarChar(191)
-  jobCode               String    @map("job_code") @db.VarChar(191)
-  clientEntryId         String    @map("client_entry_id") @db.VarChar(255)
-  channel               String    @db.VarChar(10)                        // "sms" | "mail"
-  destination           String    @db.VarChar(255)                       // SMS は E.164、メールはアドレス
-  purpose               String    @db.VarChar(50)
-  deliveryRequestId     String?   @map("delivery_request_id") @db.Uuid   // 5xx 時は null
-  status                String    @db.VarChar(30)
-  errorCode             String?   @map("error_code") @db.VarChar(100)
-  sentAt                DateTime? @map("sent_at")
+  temporaryAtsSessionId String    @member-12("temporary_ats_session_id") @member-11VarChar(255)
+  companyCode           String    @member-12("company_code") @member-11VarChar(191)
+  jobCode               String    @member-12("job_code") @member-11VarChar(191)
+  clientEntryId         String    @member-12("client_entry_id") @member-11VarChar(255)
+  channel               String    @member-11VarChar(10)                        // "sms" | "mail"
+  destination           String    @member-11VarChar(255)                       // SMS は E.164、メールはアドレス
+  purpose               String    @member-11VarChar(50)
+  deliveryRequestId     String?   @member-12("delivery_request_id") @member-11Uuid   // 5xx 時は null
+  status                String    @member-11VarChar(30)
+  errorCode             String?   @member-12("error_code") @member-11VarChar(100)
+  sentAt                DateTime? @member-12("sent_at")
 }
 ```
 
@@ -118,9 +118,9 @@ model ApplicantNotificationDelivery {
 
 ```mermaid
 sequenceDiagram
-    participant ats as ATS（リクオプ）
+    participant ats as ATS（サンプル社C）
     participant api as external-api
-    participant db as ilink DB
+    participant db as wing DB
     participant mp as message-api
 
     ats->>api: POST /job_candidates<br/>(+ additional_info)
@@ -160,7 +160,7 @@ Phase A / B と同じく、**登録の commit を先に確定させ、送信の�
 提案資料は電話番号の用途に「履歴書・連絡先確認」を挙げており（5 ページ）、応募者情報としての保持が別途要る。
 
 `temporary_ats_sessions` に電話番号カラムは無い。
-ilink-frontend の Prisma スキーマ全体を検索しても `phoneNumber` / `phone_number` は **0 件**である（2026-08-30 再確認）。
+wing-frontend の Prisma スキーマ全体を検索しても `phoneNumber` / `phone_number` は **0 件**である（2026-08-30 再確認）。
 （メールアドレスは `temporary_ats_sessions.email` に既に保存されている。`main.py:119`。）
 
 保存先の案は 2 つ。**どちらを採るかは未決**（§4.7）。
@@ -363,18 +363,18 @@ Phase C の判断と揃えるか、本フェーズで先に決めて Phase C が
 
 | # | リポジトリ | 変更 |
 |---:|---|---|
-| 1 | ilink-frontend | `prisma/schema.prisma` ＋ マイグレーション: `ApplicantNotificationDelivery` を追加（§3.1） |
-| 2 | ilink-frontend | `prisma/schema.prisma` ＋ マイグレーション: 電話番号の保存先を追加（§3.3・§4.7 の決定に従う） |
-| 3 | ilink | `services/external-api/app/models/temporary_ats_session.py`: 追加カラムに追随 |
-| 4 | ilink | `create_pre_registered_candidate` で電話番号を保存 |
-| 5 | ilink | `applicant_notifications`: 構造化ログのみだった記録を**配信台帳への INSERT に置き換える**（ログは補助として残す） |
-| 6 | ilink | 本文テンプレートを本番文面へ差し替え（§4.4）。SMS は 140 文字を実寸で再検証 |
-| 7 | ilink | 企業設定の器を追加し、`APPLICANT_SMS_ENABLED` / `APPLICANT_MAIL_ENABLED` を置き換える（§4.2） |
-| 8 | ilink | 冪等性と再送の実装（§4.3）。既存返却時でも台帳に成功行が無ければ送る。**チャネルごとに独立** |
-| 9 | ilink | （§4.1 が B の場合）配信結果のポーリング基盤。**チャネルごとにタイムアウトを分ける** |
-| 10 | ilink | 仕様書を実装に追随 |
+| 1 | wing-frontend | `prisma/schema.prisma` ＋ マイグレーション: `ApplicantNotificationDelivery` を追加（§3.1） |
+| 2 | wing-frontend | `prisma/schema.prisma` ＋ マイグレーション: 電話番号の保存先を追加（§3.3・§4.7 の決定に従う） |
+| 3 | wing | `services/external-api/app/models/temporary_ats_session.py`: 追加カラムに追随 |
+| 4 | wing | `create_pre_registered_candidate` で電話番号を保存 |
+| 5 | wing | `applicant_notifications`: 構造化ログのみだった記録を**配信台帳への INSERT に置き換える**（ログは補助として残す） |
+| 6 | wing | 本文テンプレートを本番文面へ差し替え（§4.4）。SMS は 140 文字を実寸で再検証 |
+| 7 | wing | 企業設定の器を追加し、`APPLICANT_SMS_ENABLED` / `APPLICANT_MAIL_ENABLED` を置き換える（§4.2） |
+| 8 | wing | 冪等性と再送の実装（§4.3）。既存返却時でも台帳に成功行が無ければ送る。**チャネルごとに独立** |
+| 9 | wing | （§4.1 が B の場合）配信結果のポーリング基盤。**チャネルごとにタイムアウトを分ける** |
+| 10 | wing | 仕様書を実装に追随 |
 
-1〜2 は ilink-frontend 先行である（[README §3.4](./README.md#34-マイグレーションは-ilink-frontend-側が正)）。
+1〜2 は wing-frontend 先行である（[README §3.4](./README.md#34-マイグレーションは-wing-frontend-側が正)）。
 
 ### 5.3 完了条件と確認方法
 

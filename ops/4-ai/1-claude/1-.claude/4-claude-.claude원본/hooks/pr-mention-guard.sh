@@ -59,7 +59,7 @@ PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 origin_url="$(git -C "$PROJECT_DIR" config --get remote.origin.url 2>/dev/null)" || exit_quietly
 [[ -z "$origin_url" ]] && exit_quietly
 
-# git@github.com:jsontyper/ilink.git / https://github.com/jsontyper/ilink.git → jsontyper/ilink
+# mail@example.com:jsontyper/wing.git / https://github.com/jsontyper/wing.git → jsontyper/wing
 DEFAULT_REPO="$(printf '%s' "$origin_url" | sed -E 's#^(git@|https://|ssh://git@)?github\.com[:/]##; s#\.git$##')"
 [[ "$DEFAULT_REPO" == */* ]] || exit_quietly
 DEFAULT_OWNER="${DEFAULT_REPO%%/*}"
@@ -145,7 +145,7 @@ while IFS= read -r line; do
   # 番号だけで拾うと実行中のリポジトリと取り違えるため、URL を拾った後は行から取り除く
   text="$(printf '%s' "$line" | sed -E 's#\[[^]]*\]\(https?://github\.com/[^)]*\)##g; s#https?://github\.com/[^[:space:])]*##g')"
 
-  # URL の PR と、`#1234` とその直前に続けて書かれた語（`ilink-frontend#5610` / `jsontyper/ilink#2712` / `PR #2557`）
+  # URL の PR と、`#1234` とその直前に続けて書かれた語（`wing-frontend#5610` / `jsontyper/wing#2712` / `PR #2557`）
   while IFS= read -r token; do
     [[ -z "$token" ]] && continue
 
@@ -155,7 +155,7 @@ while IFS= read -r line; do
 
     case "$prefix" in
       */*) repo="$prefix" ;;                    # owner/repo#123
-      *-*) repo="${DEFAULT_OWNER}/${prefix}" ;; # 兄弟リポジトリはハイフンを含む（ilink-frontend 等）
+      *-*) repo="${DEFAULT_OWNER}/${prefix}" ;; # 兄弟リポジトリはハイフンを含む（wing-frontend 等）
       *) repo="$(repo_of_bare_number "$num")" ;; # `#123` / `PR #123`
     esac
     ref_label="#${num}"
@@ -251,7 +251,7 @@ done <<<"$msg"
 
   printf '\n報告行はこれで作れます（状態・マージ日時・ローカルの残骸まで出ます）:\n'
   printf '  bash .claude/skills/pr/sh/pr-report.sh <番号...>\n'
-  printf '  bash .claude/skills/pr/sh/pr-report.sh --repo jsontyper/ilink-frontend <番号...>\n'
+  printf '  bash .claude/skills/pr/sh/pr-report.sh --repo jsontyper/wing-frontend <番号...>\n'
   printf '生の URL を裸で置かないこと（直後の 和文・記号まで URL と解釈されて 404 になる）。\n'
 } >&2
 

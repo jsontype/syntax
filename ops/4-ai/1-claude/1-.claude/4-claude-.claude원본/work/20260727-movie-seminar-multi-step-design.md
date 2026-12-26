@@ -1,11 +1,11 @@
 # 採用フロー「動画説明会ステップの複数化」設計（2026-07-30）
 
-対象 issue: [#2039](https://github.com/jsontyper/ilink/issues/2039)（親 [#1648](https://github.com/jsontyper/ilink/issues/1648)）
-先行設計: `.claude/work/20260725-recruitment-flow-step-identity-design.md`（[#2027](https://github.com/jsontyper/ilink/issues/2027)。**本書はその §8-3 を展開したもの**）
-関連: [#2038](https://github.com/jsontyper/ilink/issues/2038)（AI 面接ステップの複数化）/
-[#2031](https://github.com/jsontyper/ilink/issues/2031)（プレースホルダー解決失敗でフロー制御が丸ごと無効化される）/
-[#2030](https://github.com/jsontyper/ilink/issues/2030)（採用フローからのセミナー新規作成。PR #2034 で close 済み）/
-[#2035](https://github.com/jsontyper/ilink/issues/2035)（公開ブロック。方針見直しで close）
+対象 issue: [#2039](https://github.com/jsontyper/wing/issues/2039)（親 [#1648](https://github.com/jsontyper/wing/issues/1648)）
+先行設計: `.claude/work/20260725-recruitment-flow-step-identity-design.md`（[#2027](https://github.com/jsontyper/wing/issues/2027)。**本書はその §8-3 を展開したもの**）
+関連: [#2038](https://github.com/jsontyper/wing/issues/2038)（AI 面接ステップの複数化）/
+[#2031](https://github.com/jsontyper/wing/issues/2031)（プレースホルダー解決失敗でフロー制御が丸ごと無効化される）/
+[#2030](https://github.com/jsontyper/wing/issues/2030)（採用フローからのセミナー新規作成。PR #2034 で close 済み）/
+[#2035](https://github.com/jsontyper/wing/issues/2035)（公開ブロック。方針見直しで close）
 
 **本書は設計方針であり、コードは 1 行も変更していない。** 実装着手前に §12 の未決事項の合意が要る。
 
@@ -16,8 +16,8 @@
 
 リポジトリ表記:
 
-- `company-web` = `ilink/services/company-web`（企業管理画面）— 本書のパスは特記なき限りこのリポジトリの相対パス
-- `ilink-frontend` = 応募者向けサービス。**Prisma schema の真実源**（`.claude/skills/schema-sync`）
+- `company-web` = `wing/services/company-web`（企業管理画面）— 本書のパスは特記なき限りこのリポジトリの相対パス
+- `wing-frontend` = 応募者向けサービス。**Prisma schema の真実源**（`.claude/skills/schema-sync`）
 
 ---
 
@@ -25,11 +25,11 @@
 
 | # | 提案 | 内容 |
 |---|---|---|
-| 1 | **`SeminarInfo.jobRouteUrlId`（nullable・単一カラム `@unique`）を追加する** | 先行設計 §8-3 の推奨をそのまま採る。`NULL` =「採用フローのステップに紐付かない募集単位のセミナー」と恒久的に定義する。§3 |
+| 1 | **`SeminarInfo.jobRouteUrlId`（nullable・単一カラム `@member-10`）を追加する** | 先行設計 §8-3 の推奨をそのまま採る。`NULL` =「採用フローのステップに紐付かない募集単位のセミナー」と恒久的に定義する。§3 |
 | 2 | **URL・ルート形状は一切変えない** | `/movie-seminar/{seminar_access_uid}/1` のまま。ステップごとに別セミナーになれば `seminarAccessUid` が自然に異なるため一意になる。**検証済み。§4** |
-| 3 | **「1 募集 = 1 セミナー」の不変条件は明示的に破棄し、「1 `job_route_urls` 行 = 最大 1 セミナー」に置き換える** | 前者は元々どこにも強制されていない（ローカルに 3 件のセミナーを持つ募集が実在）。後者は DB の `@unique` で強制する。§5 |
+| 3 | **「1 募集 = 1 セミナー」の不変条件は明示的に破棄し、「1 `job_route_urls` 行 = 最大 1 セミナー」に置き換える** | 前者は元々どこにも強制されていない（ローカルに 3 件のセミナーを持つ募集が実在）。後者は DB の `@member-10` で強制する。§5 |
 | 4 | **migration は 1 本のみ**（`job_route_url_id` 追加 + FK + unique + backfill） | #2027 が 4 本必要だったのに対し、URL 書き換えも unique 撤廃も不要。§6 |
-| 5 | **応募者側の `{seminar_access_uid}` 解決を「行ごと」に変える** | `resolveServerSidePlaceholders`（`ilink-frontend/src/libs/route-urls-extension.ts:39-58`）は現在 job 単位で 1 セミナーしか解決していない。§4-2 |
+| 5 | **応募者側の `{seminar_access_uid}` 解決を「行ごと」に変える** | `resolveServerSidePlaceholders`（`wing-frontend/src/libs/route-urls-extension.ts:39-58`）は現在 job 単位で 1 セミナーしか解決していない。§4-2 |
 | 6 | **`routeControlEnabled: false` の挙動は本 issue では変えない** | #2031 のスコープ。ただし**行単位化は #2031 の発火確率を上げうる**ため、未束縛行への job 単位フォールバックを必ず残す。§9 |
 
 **#2027 との比較で本設計が軽い理由**: #2027 は「URL に新しい識別子を載せる」ため、
@@ -57,7 +57,7 @@ URL 書き換え migration・応募者側の動的セグメントページ追加
           ↓  ②切れている: 募集単位で 1 件しか返らない
 [DB]    seminar_infos
     jobId は index のみ。行との対応カラムが無い
-        ilink-frontend/prisma/schema.prisma:825-849
+        wing-frontend/prisma/schema.prisma:825-849
           ↓  ③切れている: 2 つのステップが同じセミナーを共有
 [DB]    job_route_urls 行（= 応募者導線の 1 URL）
     url は '/movie-seminar/{seminar_access_uid}/1' のリテラル（種別から決まる）
@@ -65,11 +65,11 @@ URL 書き換え migration・応募者側の動的セグメントページ追加
           ↓
 [応募者] 応募開始時のプレースホルダー解決
     job 単位で 1 セミナーを解決し、全行に同じ uid を配る
-        ilink-frontend/src/libs/route-urls-extension.ts:43-57
+        wing-frontend/src/libs/route-urls-extension.ts:43-57
           ↓  ④切れている: 2 つのステップの URL が同一文字列になる
 [応募者] Route Plan の現在位置特定
     routes.findIndex(url 一致) = 先頭一致
-        ilink-frontend/src/libs/route-plan-url-sync.ts:41
+        wing-frontend/src/libs/route-plan-url-sync.ts:41
           ↓  ⑤ 2 つ目に到達できない（#2028 と同型）
 ```
 
@@ -91,14 +91,14 @@ URL 書き換え migration・応募者側の動的セグメントページ追加
 | 9 | `src/app/api/companies/[companyCode]/jobs/[jobCode]/duplicate/route.ts:106-129` | `job_route_urls` の行だけコピーし、**セミナーはコピーしない** | 複製先は動画説明会ステップがあってセミナーが無い状態になる（**現状すでにそう**。§8-5） |
 | 10 | `src/components/features/movie-seminar/form/movie-seminar-form.tsx:64,76,128-159` | `/movie-seminar/new` `/copy` `/edit` から `jobId` を選んで POST / PUT | **`jobRouteUrlId` を送らない → NULL のまま。現行どおり動く**（§8-3） |
 
-### 1.3 ilink-frontend（応募者）側の該当箇所
+### 1.3 wing-frontend（応募者）側の該当箇所
 
 | # | 箇所 | 現状 | 問題 / 行単位化後 |
 |---|---|---|---|
 | 11 | `src/libs/route-urls-extension.ts:43-44` | `{seminar_access_uid}` を含む行が 1 つも無ければ早期 return | 行単位化後もこの早期 return はそのまま使える |
 | 12 | 同 `:46` | `getPublishedSeminarInfoByJobId(jobId)` を**1 回だけ**呼ぶ | **job 単位で 1 セミナーしか解決していない。本件の核心** |
 | 13 | 同 `:54-57` | 全行を `map` して同じ uid を埋める | **行ごとに別 uid を埋める形へ**（`map` 構造はそのまま使える） |
-| 14 | `src/libs/seminars.server.ts:63-86` `getPublishedSeminarInfoByJobId` | `isOpen: true` を `createdAt desc` で取り、`isPublished`（`:28-39`）を満たす先頭 | **`createdAt` は `@db.Timestamp(0)`（秒精度）で同値が実在するため非決定**（§1.5 で実測）。`id` のタイブレークが要る |
+| 14 | `src/libs/seminars.server.ts:63-86` `getPublishedSeminarInfoByJobId` | `isOpen: true` を `createdAt desc` で取り、`isPublished`（`:28-39`）を満たす先頭 | **`createdAt` は `@member-11Timestamp(0)`（秒精度）で同値が実在するため非決定**（§1.5 で実測）。`id` のタイブレークが要る |
 | 15 | 同 `:68-81` の `select`（`route-urls-extension.ts`） | `order / url / flowStep / flowStepType / stepTitle / stepDescription / durationLabel / stepDetail`。**行 id が無い** | 行単位解決には `id` が要る。**`RouteUrlEntry`（`src/types/route-control.ts:1-10`）への型追加は不要**（解決後に落とす。§4-2） |
 | 16 | 同 `:84` | プレースホルダー解決失敗で `{ routeControlEnabled: false }` | **本 issue では変えない**（#2031）。ただし発火条件が変わる。§9 |
 | 17 | 同 `:92-101` master 経路 | `select` は `order / url` のみ。master 行は募集横断で行識別子を持てない | **ローカルに `{seminar_access_uid}` を含む master 行は 0 件**（§1.5）。実害なし |
@@ -111,7 +111,7 @@ URL 書き換え migration・応募者側の動的セグメントページ追加
 
 | テーブル | 一意制約 | 実質スコープ | 同種ステップ複数化 |
 |---|---|---|---|
-| `SeminarInfo`（`ilink-frontend/prisma/schema.prisma:825-849`） | `seminarAccessUid @unique`（`:829`）。`jobId` は `@@index` のみ（`:847`） | 暗黙に「1 募集 = 1 セミナー」だが **DB 制約なし。アプリ側にもガードなし** | 制約上は可。取得側が非決定 |
+| `SeminarInfo`（`wing-frontend/prisma/schema.prisma:825-849`） | `seminarAccessUid @member-10`（`:829`）。`jobId` は `@@index` のみ（`:847`） | 暗黙に「1 募集 = 1 セミナー」だが **DB 制約なし。アプリ側にもガードなし** | 制約上は可。取得側が非決定 |
 | `MovieInfo`（同 `:851-870`） | **`@@id([seminarInfoId, id])`**（`:868`） | セミナー単位。`id` はセミナー内で 1 始まりの連番 | セミナーが分かれれば自動的に分かれる |
 | `JobRouteUrl`（同 `:190-213`） | `@@unique([jobId, order])` | 行単位（唯一の行単位 id を持つ） | 可（既に複数行を作れる） |
 | `JobRouteUrlMaster`（同 `:215-228`） | — | **募集横断**（行識別子を持てない） | プレースホルダーを含む master 行はローカルに 0 件 |
@@ -127,7 +127,7 @@ URL 書き換え migration・応募者側の動的セグメントページ追加
 
 ### 1.5 ローカル DB で確認した実データ（2026-07-30 時点）
 
-`postgresql://localhost:5432/ilink`（**SELECT のみ実行。書き込みはしていない**）。PostgreSQL 14.18。
+`postgresql://localhost:5432/wing`（**SELECT のみ実行。書き込みはしていない**）。PostgreSQL 14.18。
 **本番・staging のデータは未確認**（§13）。
 
 **セミナーの重複**
@@ -170,7 +170,7 @@ issue 本文が引いた「両方が同じセミナーを指す」状態は、
 
 ```
 job_id 1d27e2e8… の未削除セミナー 3 件（id 2 / 3 / 4）の created_at はすべて
-'2026-07-10 21:20:24' で同一（seminar_infos.created_at は @db.Timestamp(0) = 秒精度）
+'2026-07-10 21:20:24' で同一（seminar_infos.created_at は @member-11Timestamp(0) = 秒精度）
 ```
 
 現在は id 2 が公開期間切れ・id 3 が `isOpen = false` のため実際に返るのは id 4 で一意だが、
@@ -194,11 +194,11 @@ job_id 1d27e2e8… の未削除セミナー 3 件（id 2 / 3 / 4）の created_a
 ## 2. 方式の選択肢と比較
 
 前提（先行設計 §2 と共通）: **`decideUrlSyncAction` は pathname のみで照合する**
-（`ilink-frontend/src/libs/route-plan-url-sync.ts:40-41`）。**クエリパラメータでの識別は使えない。**
+（`wing-frontend/src/libs/route-plan-url-sync.ts:40-41`）。**クエリパラメータでの識別は使えない。**
 
 ### 案S-A ★採用: `SeminarInfo.jobRouteUrlId` を追加し、ステップごとに別セミナーを紐付ける
 
-`seminarAccessUid` は既に `@unique`（`prisma/schema.prisma:829`）な不透明識別子で、既に URL に載っている。
+`seminarAccessUid` は既に `@member-10`（`prisma/schema.prisma:829`）な不透明識別子で、既に URL に載っている。
 「どのセミナーを指すか」を行単位にすれば、URL は**現在の形のまま**一意になる。
 
 - 長所:
@@ -218,7 +218,7 @@ job_id 1d27e2e8… の未削除セミナー 3 件（id 2 / 3 / 4）の created_a
 
 - 長所: #2027 と機構が完全に揃う。セミナーが 1 件しか無くても 2 ステップを区別できる
 - 短所:
-  - **ルート形状が変わる**。`/movie-seminar/:path*` は middleware matcher 対象（`ilink-frontend/src/middleware.ts:118`）
+  - **ルート形状が変わる**。`/movie-seminar/:path*` は middleware matcher 対象（`wing-frontend/src/middleware.ts:118`）
   - `src/app/(entry)/movie-seminar/[seminar_access_uid]/[movie_id]/page.tsx` の書き換えと、
     公開版 `movie-seminar/public/[seminar_access_uid]/**`（4 ファイル）との整合が要る
   - URL 書き換え migration（75 行）と旧 URL の後方互換・猶予期間が要る
@@ -267,11 +267,11 @@ job_id 1d27e2e8… の未削除セミナー 3 件（id 2 / 3 / 4）の created_a
 
 ### **案S-A を採用する。**
 
-1. `SeminarInfo` に `jobRouteUrlId BigInt?`（`@unique`・FK → `JobRouteUrl.id`）を追加する。
+1. `SeminarInfo` に `jobRouteUrlId BigInt?`（`@member-10`・FK → `JobRouteUrl.id`）を追加する。
 2. 既存セミナーは、募集ごとに 1 件だけ「今その募集で解決される行」へ backfill する（§7）。
 3. company-web の取得系を `jobRouteUrlId` で引けるようにし、未指定時は決定的な順序でフォールバックする。
 4. company-web の作成系（`POST /api/companies/{companyCode}/seminars`）が `jobRouteUrlId` を受ける。
-5. ilink-frontend の `resolveServerSidePlaceholders` を**行ごとの解決**に変える。
+5. wing-frontend の `resolveServerSidePlaceholders` を**行ごとの解決**に変える。
 6. **URL・ルート・middleware・応募者側ページは変更しない。**
 
 ### 3.1 `jobRouteUrlId` を nullable にする理由（恒久的に維持する）
@@ -288,10 +288,10 @@ job_id 1d27e2e8… の未削除セミナー 3 件（id 2 / 3 / 4）の created_a
 したがって **NOT NULL 化のロードマップは持たない**。
 `NULL` の意味は「**採用フローのステップに紐付かない、募集単位の代表セミナー**」と定義する。
 
-### 3.2 `@unique` を単一カラムにする理由
+### 3.2 `@member-10` を単一カラムにする理由
 
 ```prisma
-jobRouteUrlId BigInt? @unique @map("job_route_url_id")
+jobRouteUrlId BigInt? @member-10 @member-12("job_route_url_id")
 ```
 
 Postgres の unique index は NULL 同士を衝突させないため、
@@ -326,7 +326,7 @@ export async function getSeminarInfoByJobId(
 API は `GET /api/companies/{companyCode}/jobs/{jobCode}/seminars?jobRouteUrlId=1790`。
 `route.ts:25` の 1 箇所だけの変更で済む。
 
-**ilink-frontend** — `getPublishedSeminarInfoByJobId`（`src/libs/seminars.server.ts:63-86`）を
+**wing-frontend** — `getPublishedSeminarInfoByJobId`（`src/libs/seminars.server.ts:63-86`）を
 「job の公開中セミナーを**全部**返す」形に拡張し、呼び出し側で行にマッチさせる（§4-2）。
 既存シグネチャを残す場合でも **`orderBy` に `id: 'desc'` のタイブレークを必ず足す**（§1.5 の実測より）。
 
@@ -340,17 +340,17 @@ API は `GET /api/companies/{companyCode}/jobs/{jobCode}/seminars?jobRouteUrlId=
 
 | 主張 | 根拠 |
 |---|---|
-| 2 つの動画説明会ステップは別々のセミナーを持つ | `SeminarInfo.jobRouteUrlId @unique` により 1 行 = 最大 1 セミナー。ステップを 2 つ作れば、それぞれが自分のセミナーを作る（§5-2） |
-| 別セミナーなら `seminarAccessUid` は必ず異なる | `seminarAccessUid @unique`（`prisma/schema.prisma:829`）。生成は `sha256(SALT + companyCode + seminarId)`（`company-web/src/libs/seminars.server.ts:248-250`）で **id が異なれば異なる** |
+| 2 つの動画説明会ステップは別々のセミナーを持つ | `SeminarInfo.jobRouteUrlId @member-10` により 1 行 = 最大 1 セミナー。ステップを 2 つ作れば、それぞれが自分のセミナーを作る（§5-2） |
+| 別セミナーなら `seminarAccessUid` は必ず異なる | `seminarAccessUid @member-10`（`prisma/schema.prisma:829`）。生成は `sha256(SALT + companyCode + seminarId)`（`company-web/src/libs/seminars.server.ts:248-250`）で **id が異なれば異なる** |
 | 異なる uid なら解決後の URL 文字列が異なる | `/movie-seminar/<uidA>/1` ≠ `/movie-seminar/<uidB>/1` |
 | 異なる URL なら Route Plan が一意に照合できる | `decideUrlSyncAction` の `state.routes.findIndex((r) => normalize(r.url) === currentPath)`（`route-plan-url-sync.ts:41`）が 1 つだけマッチ |
 | ルート形状が変わらない | パスのセグメント数・型（`[seminar_access_uid]/[movie_id]`）が同一 |
-| middleware に影響しない | `/movie-seminar/:path*`（`ilink-frontend/src/middleware.ts:118`）は配下すべてを既にカバー |
-| uid 形式のガードを通る | `SEMINAR_ACCESS_UID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/`（`ilink-frontend/src/libs/seminar-access-uid.ts:8`）。64 hex は通る。**未解決の `{seminar_access_uid}` は波括弧のため通らず 400 になる**（fail loud で望ましい） |
+| middleware に影響しない | `/movie-seminar/:path*`（`wing-frontend/src/middleware.ts:118`）は配下すべてを既にカバー |
+| uid 形式のガードを通る | `SEMINAR_ACCESS_UID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/`（`wing-frontend/src/libs/seminar-access-uid.ts:8`）。64 hex は通る。**未解決の `{seminar_access_uid}` は波括弧のため通らず 400 になる**（fail loud で望ましい） |
 
 ### 4-2. `{seminar_access_uid}` の解決をステップ単位にする
 
-**現状は job 単位で 1 セミナーしか解決していない**（`ilink-frontend/src/libs/route-urls-extension.ts:46`）。
+**現状は job 単位で 1 セミナーしか解決していない**（`wing-frontend/src/libs/route-urls-extension.ts:46`）。
 ここが本設計で唯一の非自明な変更になる。
 
 現状（`:39-58`）:
@@ -458,7 +458,7 @@ UI 側の不変条件として入れる。既存データについては §7 の
 
 | 旧（暗黙・破れている） | 新（明示・DB で強制） |
 |---|---|
-| 1 募集 = 1 セミナー | **1 `job_route_urls` 行 = 最大 1 セミナー**（`jobRouteUrlId @unique`） |
+| 1 募集 = 1 セミナー | **1 `job_route_urls` 行 = 最大 1 セミナー**（`jobRouteUrlId @member-10`） |
 | — | **1 セミナー = 最大 1 行**（同じ unique の裏返し） |
 | — | 1 募集のセミナー数に上限は設けない（**明示的に複数許容へ振る**） |
 
@@ -477,8 +477,8 @@ issue 本文は「共有ライブラリ側で強制するか」を論点に挙�
 - job 単位の重複ガードを入れると、**本 issue が実現したい「1 募集に 2 つの動画説明会ステップ」が
   そのガードで弾かれる**。目的と矛盾する
 - 必要なガードは「1 行に 2 つ目のセミナーを束縛しない」であり、それは
-  `jobRouteUrlId @unique` が DB レベルで担う。アプリ側の重複実装にしない
-  （`ilink-1/CLAUDE.md`「型・ロジック・定数を複数ファイルに重複定義しない」）
+  `jobRouteUrlId @member-10` が DB レベルで担う。アプリ側の重複実装にしない
+  （`wing-1/CLAUDE.md`「型・ロジック・定数を複数ファイルに重複定義しない」）
 - `createSeminarInfoWithMovies` は `/movie-seminar/new` `/copy` と採用フローの
   **3 つの UI 入口から呼ばれる 1 つの API**（`POST /api/companies/{companyCode}/seminars`）の実体。
   入口ごとに違う不変条件を持たせるより、**引数（`jobRouteUrlId` の有無）で意図を表明させる**ほうが素直
@@ -520,21 +520,21 @@ job `bf9f1b94…` の id 1（「業務内容の確認」）と id 5（「業務�
 
 ## 6. スキーマ変更案と migration 手順
 
-### 6.1 `prisma/schema.prisma` の差分（ilink-frontend が真実源）
+### 6.1 `prisma/schema.prisma` の差分（wing-frontend が真実源）
 
 ```prisma
 model SeminarInfo {
   id                          Int       @id @default(autoincrement())
-  companyId                   String    @map("company_id")
-  jobId                       String    @map("job_id") @db.VarChar(191)
+  companyId                   String    @member-12("company_id")
+  jobId                       String    @member-12("job_id") @member-11VarChar(191)
   // 採用フローの動画説明会ステップ（job_route_urls の行）との紐付け。
   // NULL は「ステップに紐付かない募集単位のセミナー」（/movie-seminar/new 由来など）を意味し、恒久的に残る。
   // 単一カラム unique により「1 行 : 最大 1 セミナー」を保証する（Postgres は NULL 同士を衝突させない）。
-  jobRouteUrlId               BigInt?   @unique @map("job_route_url_id")   // ← 追加
-  seminarAccessUid            String    @unique @map("seminar_access_uid") @db.Text
+  jobRouteUrlId               BigInt?   @member-10 @member-12("job_route_url_id")   // ← 追加
+  seminarAccessUid            String    @member-10 @member-12("seminar_access_uid") @member-11Text
   // ...（他の既存フィールドは変更なし）
-  job                         Job          @relation(fields: [jobId], references: [id])
-  jobRouteUrl                 JobRouteUrl? @relation(fields: [jobRouteUrlId], references: [id])  // ← 追加
+  job                         Job          @member-13(fields: [jobId], references: [id])
+  jobRouteUrl                 JobRouteUrl? @member-13(fields: [jobRouteUrlId], references: [id])  // ← 追加
 
   @@index([jobId])
   @@map("seminar_infos")
@@ -561,7 +561,7 @@ model JobRouteUrl {
 - FK の `ON DELETE` は **`SET NULL`** を提案する。`job_route_urls` は論理削除（`deleted` フラグ）が主で
   物理 DELETE は通常発生しないため実質発火しないが、発火したときにセミナーを道連れにしない
 
-### 6.2 ilink-frontend 側の migration 発行手順
+### 6.2 wing-frontend 側の migration 発行手順
 
 `prisma/migrations/` の命名規則を実際に確認した結果（2026-07-30 時点）:
 
@@ -583,7 +583,7 @@ model JobRouteUrl {
 | S1 | `<ts>_add_job_route_url_id_to_seminar_infos` | `job_route_url_id` 追加（BIGINT nullable）+ FK + unique index + backfill |
 
 ```bash
-# ilink-frontend で
+# wing-frontend で
 npx prisma migrate dev --name add_job_route_url_id_to_seminar_infos
 #   または .claude/skills/prisma/migrate.sh add_job_route_url_id_to_seminar_infos
 ```
@@ -591,7 +591,7 @@ npx prisma migrate dev --name add_job_route_url_id_to_seminar_infos
 **生成された `migration.sql` は必ず手で確認し、§7 の backfill `UPDATE` を追記する**
 （Prisma は backfill を生成しない）。
 
-`ilink-frontend/.claude/skills/prisma/SKILL.md` の「スキーマ変更時の包括チェックリスト」に従い、以下も確認する:
+`wing-frontend/.claude/skills/prisma/SKILL.md` の「スキーマ変更時の包括チェックリスト」に従い、以下も確認する:
 
 - [ ] `prisma/schema.prisma`
 - [ ] `prisma/migrations/`
@@ -599,16 +599,16 @@ npx prisma migrate dev --name add_job_route_url_id_to_seminar_infos
 - [ ] production seed
 - [ ] `prisma/types.ts`（`routeUrls` の型）— 変更不要の見込み（`RouteUrlEntry` を変えないため）
 - [ ] `npx prisma generate`
-- [ ] ilink（company-web）へ schema 同期
+- [ ] wing（company-web）へ schema 同期
 
 ### 6.3 company-web への同期手順
 
-`ilink-1/.claude/skills/schema-sync/SKILL.md` に準拠。**company-web で `prisma migrate` は使わない。**
+`wing-1/.claude/skills/schema-sync/SKILL.md` に準拠。**company-web で `prisma migrate` は使わない。**
 
 ```bash
-# ilink-frontend を main・pull 済みにしてから
-cd ilink-1/services/company-web
-npm run db:setup           # ilink-frontend から schema 同期 + prisma generate
+# wing-frontend を main・pull 済みにしてから
+cd wing-1/services/company-web
+npm run db:setup           # wing-frontend から schema 同期 + prisma generate
 git status
 git diff services/company-web/prisma/schema.prisma
 ```
@@ -714,7 +714,7 @@ ALTER TABLE "seminar_infos" DROP COLUMN "job_route_url_id";  -- FK・index も�
 ```
 
 S1 は additive なので、**コードを revert しても DB 側は放置して問題ない**
-（`ilink-1/.claude/skills/release-strategy` の「ロールバック計画」に一致）。
+（`wing-1/.claude/skills/release-strategy` の「ロールバック計画」に一致）。
 
 ---
 
@@ -723,7 +723,7 @@ S1 は additive なので、**コードを revert しても DB 側は放置し�
 ### 8-1. 進行中の応募者
 
 進行中の Route Plan は **sessionStorage にしか無く、企業側の変更に追従しない**
-（`ilink-frontend/src/app/providers/route-plan-provider.tsx:215`。#2031-2 と同じ根）。
+（`wing-frontend/src/app/providers/route-plan-provider.tsx:215`。#2031-2 と同じ根）。
 
 **本設計では URL 文字列が変わらないため、進行中の plan はそのまま有効。**
 
@@ -746,7 +746,7 @@ company-web の非テストコードでの呼び出しは **1 箇所のみ**:
 `src/app/api/companies/[companyCode]/seminars/[seminarId]/route.ts:26` と
 `src/libs/movie-logs.server.ts:34` の 2 箇所。**いずれも影響なし。**
 
-ilink-frontend の `getPublishedSeminarInfoByJobId` の呼び出しも **1 箇所のみ**
+wing-frontend の `getPublishedSeminarInfoByJobId` の呼び出しも **1 箇所のみ**
 （`src/libs/route-urls-extension.ts:46`）。
 
 **#2027 が 9 箇所の呼び出し元を抱えていたのに比べ、影響範囲が桁違いに小さい。**
@@ -851,7 +851,7 @@ ilink-frontend の `getPublishedSeminarInfoByJobId` の呼び出しも **1 箇�
 
 重なるのは 2 箇所。
 
-**(a) `ilink-frontend/src/libs/route-urls-extension.ts` — テキストコンフリクトが確実に起きる**
+**(a) `wing-frontend/src/libs/route-urls-extension.ts` — テキストコンフリクトが確実に起きる**
 
 | | #2027 PR 3 | 本件 |
 |---|---|---|
@@ -919,18 +919,18 @@ PR 1〜5 は今すぐ着手でき、PR 6 だけが #2027 PR 7・8 と #2034 の�
 
 ## 11. PR 分割案
 
-`ilink-1/.claude/skills/release-strategy` の「安全な追加を先にマージし、既存変更は検証後」に従う。
+`wing-1/.claude/skills/release-strategy` の「安全な追加を先にマージし、既存変更は検証後」に従う。
 リスクレベル: **低 = DB の additive 変更・新規ファイル / 中 = 既存コード変更 / 高 = 既存ロジック変更**。
 
 | PR | リポジトリ | 内容 | リスク | 依存 |
 |---|---|---|---|---|
-| **1** | ilink-frontend | **S1 migration**（`seminar_infos.job_route_url_id` 追加 + FK + unique index + backfill）+ `schema.prisma`（`SeminarInfo.jobRouteUrlId` / `JobRouteUrl.seminarInfo`） | 低 | — |
-| **2** | ilink | **schema 同期**（`npm run db:setup` の差分コミット） | 低 | 1 |
-| **3** | ilink-frontend | **`{seminar_access_uid}` の行単位解決**（`route-urls-extension.ts` の `select` に `id` 追加・`resolveServerSidePlaceholders` を Map + fallback 方式へ・warn ログに行情報を追加）+ `getPublishedSeminarInfoByJobId` に `id` タイブレーク + テスト | 中 | 1 |
-| **4** | ilink | **`getSeminarInfoByJobId` に `jobRouteUrlId` オプション**（`seminars.server.ts:325-337`）+ GET `?jobRouteUrlId=`（`jobs/[jobCode]/seminars/route.ts:25`）+ フォールバックの決定的順序 | 中 | 2 |
-| **5** | ilink | **作成 API が `jobRouteUrlId` を受ける**（`CreateSeminarInput` / `validateCreateSeminarInfoInput` / `createSeminarInfoWithMovies`）+ **`body.jobId` と `jobRouteUrlId` のテナント突合**（§5-4） | 中 | 4 |
-| **6** | ilink | **採用フロー UI を行単位へ**（`RecruitmentFlowContent` → `MovieSeminarContent` に `jobRouteUrlId` を渡す・`use-seminar.hook.ts` の query key を行単位化・GET/POST に反映） | **高** | 5 + **#2027 PR 7/8** + **#2034 が base にあること** |
-| **7** | ilink | **E2E**（`src/e2e/specs/pages/recruitment-flow/movie-seminar-content.spec.ts` に「動画説明会ステップを 2 つ作り、片方を編集してもう片方が変わらない」を追加） | 中 | 6 |
+| **1** | wing-frontend | **S1 migration**（`seminar_infos.job_route_url_id` 追加 + FK + unique index + backfill）+ `schema.prisma`（`SeminarInfo.jobRouteUrlId` / `JobRouteUrl.seminarInfo`） | 低 | — |
+| **2** | wing | **schema 同期**（`npm run db:setup` の差分コミット） | 低 | 1 |
+| **3** | wing-frontend | **`{seminar_access_uid}` の行単位解決**（`route-urls-extension.ts` の `select` に `id` 追加・`resolveServerSidePlaceholders` を Map + fallback 方式へ・warn ログに行情報を追加）+ `getPublishedSeminarInfoByJobId` に `id` タイブレーク + テスト | 中 | 1 |
+| **4** | wing | **`getSeminarInfoByJobId` に `jobRouteUrlId` オプション**（`seminars.server.ts:325-337`）+ GET `?jobRouteUrlId=`（`jobs/[jobCode]/seminars/route.ts:25`）+ フォールバックの決定的順序 | 中 | 2 |
+| **5** | wing | **作成 API が `jobRouteUrlId` を受ける**（`CreateSeminarInput` / `validateCreateSeminarInfoInput` / `createSeminarInfoWithMovies`）+ **`body.jobId` と `jobRouteUrlId` のテナント突合**（§5-4） | 中 | 4 |
+| **6** | wing | **採用フロー UI を行単位へ**（`RecruitmentFlowContent` → `MovieSeminarContent` に `jobRouteUrlId` を渡す・`use-seminar.hook.ts` の query key を行単位化・GET/POST に反映） | **高** | 5 + **#2027 PR 7/8** + **#2034 が base にあること** |
+| **7** | wing | **E2E**（`src/e2e/specs/pages/recruitment-flow/movie-seminar-content.spec.ts` に「動画説明会ステップを 2 つ作り、片方を編集してもう片方が変わらない」を追加） | 中 | 6 |
 
 マージ順序: `1 → 2 → 3 → 4 → 5 → 6 → 7`。
 **3 は 1 の後であれば 2・4・5 と並行可**（別リポジトリ・別レイヤ）。
@@ -953,7 +953,7 @@ PR 6 のような広範な変更は**ローカルで tsc / vitest を回し、�
 ## 12. 未決事項（人間の判断が要る論点）
 
 1. **同一募集内で「1 つのセミナーを 2 つのステップから参照する」ユースケースを認めるか。**
-   本設計は `jobRouteUrlId @unique` でこれを禁じる。
+   本設計は `jobRouteUrlId @member-10` でこれを禁じる。
    「同じ動画をフローの前半と後半で 2 回見せたい」という要求があるなら、
    セミナーを 2 つ作って同じ動画を登録してもらう運用になる（GCS 上のファイルも 2 重になる）。
    **要求の有無を確認してから unique を確定させたい。**
@@ -994,7 +994,7 @@ PR 6 のような広範な変更は**ローカルで tsc / vitest を回し、�
 
 本書を書く過程で**確認できなかった**もの。実装前に埋める必要がある。
 
-- **本番・staging の実データ。** §1.5・§7.4 はすべてローカル DB（`localhost:5432/ilink`）の観測結果。
+- **本番・staging の実データ。** §1.5・§7.4 はすべてローカル DB（`localhost:5432/wing`）の観測結果。
   本番で以下を確認してから migration を確定する:
   - 同一 job に複数セミナーを持つ募集の件数と、`movieSeminar × 2` の募集の件数
   - **§1.5 の「企業側の編集対象（`id desc`）と応募者側の解決結果（公開中・`createdAt desc`）の乖離」件数。**
@@ -1004,7 +1004,7 @@ PR 6 のような広範な変更は**ローカルで tsc / vitest を回し、�
 - **`MovieLogsSeminarSummary` / `MovieLogsMovieSummary` の集計が「1 募集 = 1 セミナー」を前提にしていないか。**
   `SeminarInfo` に relation がある（`prisma/schema.prisma:844-845`）が、集計処理の実体は未読。
   1 募集に複数セミナーが正式に存在するようになると、レポートの粒度が変わる可能性がある。
-- **`ilink-ai-backend` が `seminar_infos` を参照しているか。** 本書では ilink / ilink-frontend の 2 リポジトリのみ確認した。
+- **`wing-ai-backend` が `seminar_infos` を参照しているか。** 本書では wing / wing-frontend の 2 リポジトリのみ確認した。
 - **seed が `SeminarInfo` を作っているか、作っているなら `jobRouteUrlId` が必要か。**
   `prisma/seeds/**` の seminar 関連を未確認（§6.2 のチェックリスト）。
 - **`/movie-seminar/copy/[seminarId]` の実装。** `POST /api/companies/{companyCode}/seminars` を使うと推測しているが、

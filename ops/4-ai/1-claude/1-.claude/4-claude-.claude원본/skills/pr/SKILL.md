@@ -107,14 +107,14 @@ bash .claude/skills/pr/sh/pr-report.sh
 出力の行をそのまま報告に貼る。
 
 ```
-[#2557](https://github.com/jsontyper/ilink/pull/2557) Draft / base: release/20260915 ← fix/xxx / fix(security): 〜
+[#2557](https://github.com/jsontyper/wing/pull/2557) Draft / base: release/20260915 ← fix/xxx / fix(security): 〜
 ```
 
 - base を間違えていたら作り直さず付け替える（`gh pr edit --base` は Projects(classic) エラーで失敗する）。ただし、後の release から切った（または取り込んだ）ブランチを日付が手前の release へ移すときは付け替えずに、移す先の release から切り直して cherry-pick する（手順は [release-strategy](../release-strategy/SKILL.md) の「PR の base を決める」）
 
 ## PR に言及するときは、番号を URL のリンクにする
 
-`#2557` と書くところは、必ず `[#2557](https://github.com/jsontyper/ilink/pull/2557)` の形にする。
+`#2557` と書くところは、必ず `[#2557](https://github.com/jsontyper/wing/pull/2557)` の形にする。
 番号だけの参照は開けず、どのリポジトリの番号かも判別できない。
 
 このルールは **作成直後の報告に限らない**。過去に作った PR・他リポジトリの PR・
@@ -128,7 +128,7 @@ bash .claude/skills/pr/sh/pr-report.sh
 
 ```bash
 bash .claude/skills/pr/sh/pr-report.sh 2557 2558
-bash .claude/skills/pr/sh/pr-report.sh --repo jsontyper/ilink-frontend 5610
+bash .claude/skills/pr/sh/pr-report.sh --repo jsontyper/wing-frontend 5610
 ```
 
 ### Stop hook が強制する
@@ -160,7 +160,7 @@ bash .claude/skills/pr/sh/pr-report.sh --repo jsontyper/ilink-frontend 5610
 言及する前に `pr-report.sh` を通す。状態・マージ日時・リンクが 1 回で揃う。
 
 ```
-[#2712](https://github.com/jsontyper/ilink/pull/2712) MERGED 2026-09-20 15:39 JST / base: release/20260929 ← fix/xxx / fix(company-web): 〜
+[#2712](https://github.com/jsontyper/wing/pull/2712) MERGED 2026-09-20 15:39 JST / base: release/20260929 ← fix/xxx / fix(company-web): 〜
 ```
 
 - 状態は `OPEN` / `Draft`（OPEN かつ draft）/ `MERGED` / `CLOSED` をそのまま書く。
@@ -181,7 +181,7 @@ bash .claude/skills/cleanup-branches/sh/cleanup-branches.sh
 保護条件と削除されなかった対象の扱いは [cleanup-branches](../cleanup-branches/SKILL.md) を参照する。
 
 ```bash
-gh api -X PATCH repos/jsontyper/ilink/pulls/<番号> -f base=<正しいブランチ>
+gh api -X PATCH repos/jsontyper/wing/pulls/<番号> -f base=<正しいブランチ>
 ```
 
 ## 終了コードと Claude の対応

@@ -4,11 +4,11 @@
 # 使い方:
 #   bash .claude/skills/pr/sh/pr-report.sh                              # 現在のブランチの PR
 #   bash .claude/skills/pr/sh/pr-report.sh 2557 2558                    # PR 番号・ブランチ名・URL を複数指定
-#   bash .claude/skills/pr/sh/pr-report.sh --repo jsontyper/ilink-frontend 5610
+#   bash .claude/skills/pr/sh/pr-report.sh --repo jsontyper/wing-frontend 5610
 #
 # 出力形式（1 PR につき 1 行。番号が URL へのリンクになっている）:
-#   [#2557](https://github.com/jsontyper/ilink/pull/2557) Draft / base: release/20260915 ← fix/xxx / fix(security): 〜
-#   [#2712](https://github.com/jsontyper/ilink/pull/2712) MERGED 2026-09-20 15:39 JST / base: release/20260929 ← fix/yyy / fix(company-web): 〜
+#   [#2557](https://github.com/jsontyper/wing/pull/2557) Draft / base: release/20260915 ← fix/xxx / fix(security): 〜
+#   [#2712](https://github.com/jsontyper/wing/pull/2712) MERGED 2026-09-20 15:39 JST / base: release/20260929 ← fix/yyy / fix(company-web): 〜
 #
 # 状態は gh から毎回取り直す。記憶や前回の出力から「未マージ」「マージ済み」を書かない
 # （マージ済みの PR を未マージと報告する事故が実際に起きている）。

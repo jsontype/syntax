@@ -6,7 +6,7 @@
 
 ## 0. 検証対象
 
-PR [#2324](https://github.com/jsontyper/ilink/pull/2324) はドキュメントのみ（`.claude/work/20260822-external-api-sms-notification/` 8 ファイル、コード差分ゼロ）。
+PR [#2324](https://github.com/jsontyper/wing/pull/2324) はドキュメントのみ（`.claude/work/20260822-external-api-sms-notification/` 8 ファイル、コード差分ゼロ）。
 検証するのは、この設計に沿って入った実装 PR。
 
 | Phase | PR | 内容 |
@@ -29,14 +29,14 @@ PR [#2324](https://github.com/jsontyper/ilink/pull/2324) はドキュメント�
 gcloud auth login   # ローカルのトークンが切れている場合
 
 gcloud run services describe developers-api-entry-interview-production \
-  --region asia-northeast1 --project terras-entry-interview-prod \
+  --region asia-northeast1 --project nest-entry-interview-prod \
   --format="yaml(status.latestReadyRevisionName, spec.template.spec.serviceAccountName, spec.template.metadata.annotations, spec.template.spec.containers[0].env)"
 ```
 
 | # | 確認すること | 落ちたときの症状 | 2026-09-13 時点 |
 |---:|---|---|---|
 | 1 | 現行リビジョンが #2444 マージ後のイメージか | `send_notification` が未知キーで **422**（`extra: "forbid"`） | #2444 は #2467 で本番ブランチに到達済み |
-| 2 | `MESSAGE_PLATFORM_BASE_URL` / `MESSAGE_PLATFORM_AUDIENCE` が設定済みか | **未設定だと接続先が `"/sms-messages"` になり必ず失敗**（既定値は空文字） | terras-gcp-infra #904 が本番ブランチに到達済み（§7） |
+| 2 | `MESSAGE_PLATFORM_BASE_URL` / `MESSAGE_PLATFORM_AUDIENCE` が設定済みか | **未設定だと接続先が `"/sms-messages"` になり必ず失敗**（既定値は空文字） | nest-gcp-infra #904 が本番ブランチに到達済み（§7） |
 | 3 | VPC egress（共有 VPC）と PSC 経路 | 名前解決・接続失敗 → `applicant_sms_failed`（`http_status=None`） | **OK**（送信が通っている） |
 | 4 | external-api の SA に配信基盤側で `roles/run.invoker` | **401 / 403**（IAM 層は非 JSON 応答） | **OK** |
 | 5 | prod の既定差出人が基盤側で設定済みか | メールが **500 `MAIL_FROM_NOT_CONFIGURED`** で 1 通も出ない | **OK**（メールが届いている＝差出人は設定済み） |
@@ -47,7 +47,7 @@ gcloud run services describe developers-api-entry-interview-production \
 ## 2. データ準備
 
 - 本番の検証用募集（`company_code` / `job_code`）。SMS 本文に URL は載らないので `job_code` の長さは無関係。メール本文には載る
-- API 認証情報: harutaka 企業情報編集 > システム連携 > API・システム連携 > API認証情報の取得（`client_id` / `client_secret`）
+- API 認証情報: tsubasa 企業情報編集 > システム連携 > API・システム連携 > API認証情報の取得（`client_id` / `client_secret`）
 - 宛先電話番号: **自分の実機の国内携帯**。固定電話は基盤が `400 PHONE_NUMBER_NOT_MOBILE`
 - 宛先メール: **自分が受信確認できる実在アドレス**。実送信・課金あり。実在しない宛先は bounce で送信ドメインのレピュテーションを毀損する
 - `client_entry_id` は毎ケース新しい値。既存があると冪等の早期 return で通知は送られない
@@ -57,22 +57,22 @@ gcloud run services describe developers-api-entry-interview-production \
 
 ## 3. 実行手順
 
-ホスト: `https://developers.entry-interview.harutaka.jp`（`/api/v1/oauths/...` 複数形。
-ilink-frontend `docs/ats/aol/integration-check-guide.md` のパスは単数形で古い）
+ホスト: `https://developers.entry-interview.tsubasa.example`（`/api/v1/oauths/...` 複数形。
+wing-frontend `docs/ats/aol/integration-check-guide.md` のパスは単数形で古い）
 
 ### Step 1. アクセストークン取得
 
 ```bash
 CLIENT_ID="xxxx"; CLIENT_SECRET="xxxx"
-ACCESS_TOKEN=$(curl -s "https://developers.entry-interview.harutaka.jp/api/v1/oauths/authorizations?client_id=${CLIENT_ID}&client_secret=${CLIENT_SECRET}" | jq -r .access_token)
+ACCESS_TOKEN=$(curl -s "https://developers.entry-interview.tsubasa.example/api/v1/oauths/authorizations?client_id=${CLIENT_ID}&client_secret=${CLIENT_SECRET}" | jq -r .access_token)
 ```
 
 ### Step 2. 既存 AOL 連携のリグレッション（`send_notification` 省略）
 
 ```bash
-curl -s -X POST "https://developers.entry-interview.harutaka.jp/api/v1/oauths/job_candidates" \
+curl -s -X POST "https://developers.entry-interview.tsubasa.example/api/v1/oauths/job_candidates" \
   -H "Authorization: Bearer ${ACCESS_TOKEN}" -H "Content-Type: application/json" \
-  -d '{"client_entry_id":"prodtest-'$(date +%s)'","job_code":"<job_code>","email":"me@example.com","name":"テスト太郎"}' | jq
+  -d '{"client_entry_id":"prodtest-'$(date +%s)'","job_code":"<job_code>","email":"mail@example.com","name":"テスト太郎"}' | jq
 ```
 
 → **200**。`send_notification` の既定は `false`（`app/api/v1/oauths/job_candidates.py:49`）で通知処理自体を呼ばないため、
@@ -81,7 +81,7 @@ SMS もメールも出ず、ログにも通知イベントが残らない。
 ### Step 3. 通知 ON（本番検証の主目的）
 
 ```bash
-curl -s -X POST "https://developers.entry-interview.harutaka.jp/api/v1/oauths/job_candidates" \
+curl -s -X POST "https://developers.entry-interview.tsubasa.example/api/v1/oauths/job_candidates" \
   -H "Authorization: Bearer ${ACCESS_TOKEN}" -H "Content-Type: application/json" \
   -d '{
     "client_entry_id":"prodtest-sms-'$(date +%s)'",
@@ -115,7 +115,7 @@ Step 3 と**同じ** `client_entry_id` で再 POST → 200 が返るが SMS も�
 ```bash
 gcloud logging read \
   'resource.type="cloud_run_revision" AND resource.labels.service_name="developers-api-entry-interview-production" AND jsonPayload.client_entry_id="<使った client_entry_id>"' \
-  --project=terras-entry-interview-prod --limit=50 --format=json
+  --project=nest-entry-interview-prod --limit=50 --format=json
 ```
 
 | event | 見るフィールド |
@@ -128,7 +128,7 @@ PII が出ていないことも確認する（`detail.payload` は記録しな�
 
 ```bash
 gcloud logging read '... AND ("090xxxxxxxx" OR "<自分のメール>")' \
-  --project=terras-entry-interview-prod --limit=10
+  --project=nest-entry-interview-prod --limit=10
 ```
 
 → **0 件**が期待値。
@@ -143,7 +143,7 @@ gcloud logging read '... AND ("090xxxxxxxx" OR "<自分のメール>")' \
 | Step 4 で二重送信なし | 未確認 |
 | Step 5・6 で片方の失敗が他方を止めない | 未確認 |
 | ログに PII なし | 未確認 |
-| **対象外**: URL をタップして受検画面に到達できること（Phase D 未着手） | — |
+| **対象外**: URL をサンプル社3して受検画面に到達できること（Phase D 未着手） | — |
 
 **送信経路は通った。** 以下の未確認分は経路ではなく、冪等・部分失敗・ログ衛生の確認。
 
@@ -151,11 +151,11 @@ gcloud logging read '... AND ("090xxxxxxxx" OR "<自分のメール>")' \
 
 1. **SMS 本文に URL が入っていない（最優先）。** `app/services/applicant_notifications/main.py:62` の
    `# body = f"{SMS_FIXED_PART}\n{url}"` はコメントアウトされたままで、`:63` の `body = SMS_FIXED_PART` が生きている。
-   固定部 34 文字（`【harutaka】面接のご案内です。下記URLからお進みください。`）だけを送る。
+   固定部 34 文字（`【tsubasa】面接のご案内です。下記URLからお進みください。`）だけを送る。
    **送信経路が通った今、「下記URL」と書いてあるのに URL が無い SMS が実際に応募者の端末へ届く。**
    本番の宛先・文面は業務側の合意を取ってから送る。文面を直すか URL を戻すかの判断が要る
 2. **メール本文の URL はクリックしても受検できない。** `{APP_URL}/aol?company_code=..&job_code=..` を載せるが、
-   ilink-frontend の `src/app/(ats)/aol/route.ts` は `origin/release/20260929` でも **`POST` のみで `GET` ハンドラが無い**ため
+   wing-frontend の `src/app/(ats)/aol/route.ts` は `origin/release/20260929` でも **`POST` のみで `GET` ハンドラが無い**ため
    クリック（GET）は 405。Phase D の担当範囲で、着手されていない
 3. 設計書の完了条件に残る `APPLICANT_MAIL_ENABLED` / `POST /mock/sms-messages` は**実装に存在しない**（フラグは持たない判断、送信先パスは `SMS_PATH` / `MAIL_PATH` の定数固定）。#2442 の `send_notification` が実際の制御手段
 4. dev はアクセストークン取得の段階で `Invalid client credentials` になるため、本番以外で経路を確認する手段が今も無い
@@ -179,15 +179,15 @@ gcloud logging read '... AND ("090xxxxxxxx" OR "<自分のメール>")' \
 ### 原因: 接続先ホストが実在しない
 
 当時の `app/core/message_platform.py:21` は `BASE_URL = "https://message.internal"` を定数で持っていたが、
-**共有 VPC のプライベートゾーンに `message.internal` は存在しない**。実在するのは `internal.harutaka.ai` で、
+**共有 VPC のプライベートゾーンに `message.internal` は存在しない**。実在するのは `internal.tsubasa.example` で、
 message-api のレコードは配信基盤側の Terraform（`jsontyper-message-platform/infra/environments/production/main.tf:381`）と
 Cloud DNS の実レコードの双方で次のとおり。
 
 | 環境 | 接続先（**HTTP・ポート 80**） | audience（LB の host_rewrite 先） |
 |---|---|---|
-| dev | `http://jsontyper-message-platform-dev.message-api.internal.harutaka-dev.jp` | `https://message-api-dev-978584903313.asia-northeast1.run.app` |
-| stg | `http://jsontyper-message-platform-stg.message-api.internal.harutaka-dev.jp` | `https://message-api-stg-211029713368.asia-northeast1.run.app` |
-| prod | `http://jsontyper-message-platform-prod.message-api.internal.harutaka.ai` | `https://message-api-prod-1076128788871.asia-northeast1.run.app` |
+| dev | `http://jsontyper-message-platform-dev.message-api.internal.tsubasa-dev.example` | `https://message-api-dev-xxxxxx.asia-northeast1.run.app` |
+| stg | `http://jsontyper-message-platform-stg.message-api.internal.tsubasa-dev.example` | `https://message-api-stg-xxxxxx.asia-northeast1.run.app` |
+| prod | `http://jsontyper-message-platform-prod.message-api.internal.tsubasa.example` | `https://message-api-prod-xxxxxx.asia-northeast1.run.app` |
 
 出典は network-platform の `infra/environments/*/psc_list_*.json`（`origin/main`。ローカル checkout は 2026-07-15 で古い）。
 PSC の内部 LB は `targetHttpProxies` で **80/HTTP**（`psc-lb-fw-rule-tokyo-prod` = 10.100.0.210:80）なので、
@@ -201,17 +201,17 @@ ID トークンの `aud` はその run.app URL になる。
 | 1 | リビジョンが #2442 入り | **OK**（`developers-api-entry-interview-production-00043-z4g`。`send_notification` が 422 にならない） |
 | 2 | `MESSAGE_PLATFORM_AUDIENCE` | **未設定**（env は 9 件で当該キー無し）→ 既定で `https://message.internal` が audience になる |
 | 3 | VPC egress / PSC 経路 | **OK**（`shared-vpc-prod` / `run-tokyo-prod`、`vpc-access-egress: all-traffic`） |
-| 4 | `roles/run.invoker` | **OK**（`cloudrun-sa@terras-entry-interview-prod` が `message-api-prod` の invoker） |
+| 4 | `roles/run.invoker` | **OK**（`cloudrun-sa@nest-entry-interview-prod` が `message-api-prod` の invoker） |
 | 5 | メール既定差出人 | 未確認（ホストを直すまで到達しないため判定不能） |
 
-インフラ側の依頼事項（3・4）は**すでに揃っていた**。残る差分は ilink 側の接続先定数と audience の 2 点だった。
+インフラ側の依頼事項（3・4）は**すでに揃っていた**。残る差分は wing 側の接続先定数と audience の 2 点だった。
 
 ### 必要だった変更と、その完了状況（2026-09-13 時点）
 
 | # | 変更 | 状況 |
 |---:|---|---|
 | 1 | `BASE_URL` を環境別の値にする（スキームは `http`） | **完了**（#2444）。`message_platform.py:106,107` が `settings.MESSAGE_PLATFORM_BASE_URL` / `...AUDIENCE` を読む。定数は削除済み |
-| 2 | `MESSAGE_PLATFORM_AUDIENCE` を各環境の run.app URL に設定する | **本番のみ完了**（terras-gcp-infra #904）。dev / stg は未確認 |
+| 2 | `MESSAGE_PLATFORM_AUDIENCE` を各環境の run.app URL に設定する | **本番のみ完了**（nest-gcp-infra #904）。dev / stg は未確認 |
 | 3 | パスは `/sms-messages` / `/mail-messages` のまま | **変更不要**（`SMS_PATH` / `MAIL_PATH` 定数。配信基盤の `message-api/app/main.py:104,107` はプレフィックス無し） |
 
 ### 配信基盤ドキュメントとの食い違い
@@ -222,8 +222,8 @@ ID トークンの `aud` はその run.app URL になる。
 
 | 環境 | 接続先（http・80） | audience |
 |---|---|---|
-| stg | `http://jsontyper-message-platform-stg.message-api.internal.harutaka-dev.jp` | `https://message-api-stg-211029713368.asia-northeast1.run.app` |
-| prod | `http://jsontyper-message-platform-prod.message-api.internal.harutaka.ai` | `https://message-api-prod-1076128788871.asia-northeast1.run.app` |
+| stg | `http://jsontyper-message-platform-stg.message-api.internal.tsubasa-dev.example` | `https://message-api-stg-xxxxxx.asia-northeast1.run.app` |
+| prod | `http://jsontyper-message-platform-prod.message-api.internal.tsubasa.example` | `https://message-api-prod-xxxxxx.asia-northeast1.run.app` |
 
 内部 LB の IP は全サービス共通で Host ヘッダ振り分けのため、IP ではなくホスト名で呼ぶ。
 （dev は回答に含まれず。値は `psc_list_dev.json` にある）
@@ -237,14 +237,14 @@ ID トークンの `aud` はその run.app URL になる。
 
 | リポジトリ | PR | 内容 | 本番適用ブランチへの到達 |
 |---|---|---|---|
-| ilink | [#2444](https://github.com/jsontyper/ilink/pull/2444) | 接続先と audience を設定値から取得（`BASE_URL` 定数を削除） | **到達済み**。`main` 2026-09-08 → #2467「Release/AI面接（管理画面）」で `live_production_entry_interview`（2026-09-10） |
-| terras-gcp-infra | [#904](https://github.com/jsontyper/terras-gcp-infra/pull/904) | 本番 developers-api の `environment_variables` に 2 件追加 | **到達済み**。`main` 2026-09-08 → #905（main→live、2026-09-08 14:20 JST）。以降 #906 / #909 も適用 |
+| wing | [#2444](https://github.com/jsontyper/wing/pull/2444) | 接続先と audience を設定値から取得（`BASE_URL` 定数を削除） | **到達済み**。`main` 2026-09-08 → #2467「Release/AI面接（管理画面）」で `live_production_entry_interview`（2026-09-10） |
+| nest-gcp-infra | [#904](https://github.com/jsontyper/nest-gcp-infra/pull/904) | 本番 developers-api の `environment_variables` に 2 件追加 | **到達済み**。`main` 2026-09-08 → #905（main→live、2026-09-08 14:20 JST）。以降 #906 / #909 も適用 |
 
 **両方が本番に届かないと通知は動かない**という前提条件は満たされた。
 → **本番での受信確認まで完了。残るのは §5 の他の条件と、§6 の文面・導線の問題。**
 
-- terras-gcp-infra: apply は `live_production_entry_interview` への push で発火する（`terraform-production-entry-interview.yml`）
-- ilink: prod は `live_production_entry_interview` からデプロイ（`setup_developers_api.tf` の `push_condition = "^live_production_entry_interview$"`）
+- nest-gcp-infra: apply は `live_production_entry_interview` への push で発火する（`terraform-production-entry-interview.yml`）
+- wing: prod は `live_production_entry_interview` からデプロイ（`setup_developers_api.tf` の `push_condition = "^live_production_entry_interview$"`）
 - 本番の Cloud Run に実際に 2 キーが載っていることの直接確認（`gcloud run services describe`）は**このセッションでは未実施**
 
 #### #904 の plan で見えた既存ドリフト（私の変更とは無関係）

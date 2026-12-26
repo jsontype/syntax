@@ -1,4 +1,4 @@
-# 西松屋 リクオプ CSV からの応募者登録 論点と決定
+# サンプル社87 サンプル社C CSV からの応募者登録 論点と決定
 
 作成日: 2026-10-26
 最終更新: 2026-10-31
@@ -6,7 +6,7 @@
 
 ## このファイルの役割
 
-西松屋様のリクオプ応募者 CSV から応募者を登録する件で、決めるべき論点とその決定を置く。事実は [research](../../research/2026/20261026-nishimatsuya-recop-csv-registration.md)、設計と TODO は [plan](../../plan/2026/20261026-nishimatsuya-recop-csv-registration.md)。
+サンプル社87様のサンプル社C応募者 CSV から応募者を登録する件で、決めるべき論点とその決定を置く。事実は [research](../../research/2026/20261026-customer-a-partner-c-csv-registration.md)、設計と TODO は [plan](../../plan/2026/20261026-customer-a-partner-c-csv-registration.md)。
 
 ## 論点
 
@@ -25,7 +25,7 @@
 
 ### 4. どの募集に登録するか
 
-- 決定: 募集ラベルで引く。「店舗：{CSV の店舗}」と「職種：{CSV の職種}」の 2 つのラベルが両方付いた募集に登録する。ラベル名のルールは西松屋様側で整備する
+- 決定: 募集ラベルで引く。「店舗：{CSV の店舗}」と「職種：{CSV の職種}」の 2 つのラベルが両方付いた募集に登録する。ラベル名のルールはサンプル社87様側で整備する
 - 当てはまる募集が無い行は失敗にする。複数あるときは公開中（`is_active`）の募集のうち作成日時が最新のものを使う
 - 検討した代替: 店舗 × 職種 → 募集の対応表テーブルと、それを入れる画面を作る案。募集ラベルで足りるため採らない（migration も画面も要らない）
 
@@ -44,8 +44,8 @@
 ### 8. 何に登録し、応募者はどこから入るか
 
 - 決定: `users` と `job_applicants`（招待コード付き）に登録し、応募者は `/v/{招待コード}` から入場する。登録の流れは company-web の内部 API `POST /api/internal/companies/[companyCode]/jobs/[jobCode]/job_candidates` と同じにし、external-api に書く
-- 受検結果はリクオプへ返さない
-- 検討した代替: AOL と同じ事前登録（`temporary_ats_sessions`）と ATS 種別 recop・受検入口 `/recop` を足す案。受検入口が POST しか受けず、SMS・メールのリンクで開けないため採らない（PR jsontyper/ilink#3424・jsontyper/ilink-frontend#6030 は close）
+- 受検結果はサンプル社Cへ返さない
+- 検討した代替: AOL と同じ事前登録（`temporary_ats_sessions`）と ATS 種別 partner-c・受検入口 `/partner-c` を足す案。受検入口が POST しか受けず、SMS・メールのリンクで開けないため採らない（PR jsontyper/wing#3424・jsontyper/wing-frontend#6030 は close）
 - 検討した代替: external-api から company-web の内部 API を呼ぶ案。external-api から内部サービスへ届くかの確認が要るため採らない
 
 ### 9. 電話番号

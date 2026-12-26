@@ -44,7 +44,7 @@ NOT NULL default false にすると、
 ### 着手前に確認する
 
 1. **履歴リストの取得元**: いまの `thank-you` は `useGetInterviewSessions` でレポート生成済みだけを出す。
-   再利用したい `FeedbackReportList`（`ilink-frontend/src/components/features/feedback-report-list/`）は内側に
+   再利用したい `FeedbackReportList`（`wing-frontend/src/components/features/feedback-report-list/`）は内側に
    `useGetFeedbackHistory` を持つ。コンポーネントごと使うと取得経路が変わるので、履歴の件数・並びが変わらないか実データで確認する。
 2. **旧募集の個別移行の窓口**: Job のフラグに値が入った時点でその募集は新方式になる。[CS用] ゲート内に
    Job フラグの UI を置けば 1 募集ずつ移行できる。置かないなら旧募集は作り直すまで旧方式のまま。
@@ -63,10 +63,10 @@ NOT NULL default false にすると、
 | レポート提供可否のプラン判定 | `src/types/company-feature-plan.ts`（`COMPANY_FEATURE_FLAGS_BY_PLAN[plan].feedbackReport`）/ `src/utils/interview-end-url.ts:60-70` |
 | 旧導線側のレポート導線定義（**history が実装と逆**） | `src/utils/interview-end-url.ts:17-21` |
 | config テーブル（`ending_message` と同型の Boolean 列が既に並ぶ） | `prisma/schema.prisma:1313-1353` |
-| **このリポジトリでは migration を書かない。Prisma schema は ilink-frontend が正** | `.claude/skills/schema-sync/SKILL.md` |
+| **このリポジトリでは migration を書かない。Prisma schema は wing-frontend が正** | `.claude/skills/schema-sync/SKILL.md` |
 | feature guard の作法（`access_code` で [CS用] 項目を出す） | `src/hooks/use-feature-accessible.hook.ts` / `src/components/features/job-form/job-form.tsx:801,950`（**募集フォームには既に `[CS用]着地画面のURL` がゲート配下にある**） |
 
-### ilink-frontend
+### wing-frontend
 
 | 事実 | 参照 |
 |---|---|
@@ -125,8 +125,8 @@ job_route_urls.url           '/interview-results/thank-you' 固定
   - [ ] AI面接ステップを含まないフローに `{sessionId}` 付きの値が残っていないか
 - [ ] 「着手前に確認する」1〜2 を確定させる
 
-### Phase 1: スキーマ（ilink-frontend が正）
-- [ ] ilink-frontend 側で `Job` / `JobEntryMovieConfig` に `requires_submission` / `shows_feedback_report`（`Boolean?`）を追加し migration を作る
+### Phase 1: スキーマ（wing-frontend が正）
+- [ ] wing-frontend 側で `Job` / `JobEntryMovieConfig` に `requires_submission` / `shows_feedback_report`（`Boolean?`）を追加し migration を作る
 - [ ] nullable の理由をスキーマコメントに書く（false と未設定の区別が優先順の前提）
 - [ ] company-web に schema を同期（`.claude/skills/schema-sync`）し `prisma generate`
 - [ ] ローカル DB を `migrate deploy` で追随させる
@@ -153,7 +153,7 @@ job_route_urls.url           '/interview-results/thank-you' 固定
 - [ ] サーバー側でもプランゲート・AI面接ゲートを強制（管理画面の非表示だけに頼らない）
 - [ ] 募集複製（`POST /jobs/{jobCode}/duplicate`）でフラグを引き継ぐ／落とすかを決めて実装
 
-### Phase 4: ilink-frontend 応募者側
+### Phase 4: wing-frontend 応募者側
 - [ ] 解決順（config → Job → url 読み替え）を 1 関数に実装し、`thank-you-content.tsx` から呼ぶ
   - [ ] 本文（`getEndingStepBodyText`）と同じ 1 回の取得で済ませる
 - [ ] `thank-you-client.tsx` をフラグでセクション出し入れ（**提出は選択＋一括提出**）
@@ -176,12 +176,12 @@ job_route_urls.url           '/interview-results/thank-you' 固定
 
 | # | 内容 | リポジトリ | base |
 |---|---|---|---|
-| 1 | schema に 2 列追加（migration） | ilink-frontend | 判定は `bash .claude/skills/pr/sh/pr-base.sh --base <予定>` |
-| 2 | schema 同期 | ilink | 同上 |
-| 3 | 管理画面のトグル化＋保存 | ilink | 本番に出るので `release/YYYYMMDD` |
-| 4 | API の受理・既定値・ゲート | ilink | 同上 |
-| 5 | 応募者側の解決順とセクション出し入れ | ilink-frontend | 同上 |
-| 6 | e2e 追随 | ilink | `release/YYYYMMDD`（main だと走らない） |
+| 1 | schema に 2 列追加（migration） | wing-frontend | 判定は `bash .claude/skills/pr/sh/pr-base.sh --base <予定>` |
+| 2 | schema 同期 | wing | 同上 |
+| 3 | 管理画面のトグル化＋保存 | wing | 本番に出るので `release/YYYYMMDD` |
+| 4 | API の受理・既定値・ゲート | wing | 同上 |
+| 5 | 応募者側の解決順とセクション出し入れ | wing-frontend | 同上 |
+| 6 | e2e 追随 | wing | `release/YYYYMMDD`（main だと走らない） |
 
 3 → 5 の順にマージする（管理画面で値を入れられるようになってから応募者側を切り替える）。
 2 フラグは nullable なので、5 が先に入っても旧挙動（③ の url 読み替え）で動く。

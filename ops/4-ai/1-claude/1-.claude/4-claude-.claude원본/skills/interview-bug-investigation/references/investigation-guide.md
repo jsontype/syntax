@@ -68,14 +68,14 @@ grep -E "ERROR|Exception|Failed" log.csv
 #### 正常フロー
 ```
 IDLE → USER_SPEAKING → USER_STOPS_SPEAKING → IDLE
-  → CHECK_USER_SPEECH → VH_START_PROCESSING → VH_PROCESSING
-  → VH_START_SPEAKING → VH_SPEAKING → VH_STOPS_SPEAKING → IDLE
+  → CHECK_USER_SPEECH → AI_START_PROCESSING → AI_PROCESSING
+  → AI_START_SPEAKING → AI_SPEAKING → AI_STOPS_SPEAKING → IDLE
 ```
 
 #### 異常パターン
 1. **CHECK_USER_SPEECHコールバック未発火**
    - 状態がUSER_SPEECH_CHECKに遷移したがコールバックログがない
-   - VH_FORCE_START_PROCESSINGが'do nothing'で無視される
+   - AI_FORCE_START_PROCESSINGが'do nothing'で無視される
 
 2. **Web Speech APIタイムアウト**
    - `recognition.stop()`が呼ばれず14秒待機
@@ -89,8 +89,8 @@ IDLE → USER_SPEAKING → USER_STOPS_SPEAKING → IDLE
 ```
 ## Change state:     # 状態遷移
 CHECK_USER_SPEECH:  # 発話内容確認
-VH_START_PROCESSING: # VH処理開始
-VH_READY_TO_SPEAK:  # VH応答準備完了
+AI_START_PROCESSING: # AI処理開始
+AI_READY_TO_SPEAK:  # AI応答準備完了
 stopVoiceToText:    # 音声認識停止
 onSpeechEndCallback: # 発話終了検知
 caseType:           # CASE判定結果
@@ -125,7 +125,7 @@ sequenceDiagram
     participant User
     participant WSA as Web Speech API
     participant SM as 状態マシン
-    participant VH as Virtual Human
+    participant AI as AI avatar
     participant BE as Backend
 
     User->>WSA: 発話
@@ -134,7 +134,7 @@ sequenceDiagram
     BE-->>SM: LLM応答
     SM->>BE: synthesize_speech API
     BE-->>SM: 音声データ
-    SM->>VH: VH_START_SPEAKING
+    SM->>AI: AI_START_SPEAKING
 ```
 
 ## 5. 既知の問題パターン
@@ -143,9 +143,9 @@ sequenceDiagram
 
 #### 状態遷移・状態管理
 
-**パターン1: VH応答停止/30秒遅延**
-- 症状: VHが応答しない、または30秒遅延
-- 原因: CHECK_USER_SPEECHコールバック未発火 + VH_FORCE_START_PROCESSING 'do nothing'
+**パターン1: AI応答停止/30秒遅延**
+- 症状: AIが応答しない、または30秒遅延
+- 原因: CHECK_USER_SPEECHコールバック未発火 + AI_FORCE_START_PROCESSING 'do nothing'
 - 参照: `.claude/bug/20251212-30sec-latency-edge-webspeechapi.md`
 
 **パターン2: 状態遷移定義の不足**
@@ -185,7 +185,7 @@ sequenceDiagram
 #### OS/ブラウザ固有
 
 **パターン9: iOS Safari 音声入力不可**
-- 症状: iPhone 14 Proで音声入力不可、画面白化、VH音声ガビガビ
+- 症状: iPhone 14 Proで音声入力不可、画面白化、AI音声ガビガビ
 - 原因: AudioContext suspended状態 + メモリ不足（48MP + ProMotion 120Hz）
 - 対象: iOS 17/18
 
@@ -194,7 +194,7 @@ sequenceDiagram
 - 原因: WebM/Opus未サポート（MP4/H.264/AACのみ対応）
 
 **パターン11: Edge Web Speech API 遅延**
-- 症状: 約30秒の遅延（VH応答停止と同様の症状）
+- 症状: 約30秒の遅延（AI応答停止と同様の症状）
 - 原因: Web Speech API 14秒タイムアウト + 再初期化後の音声入力待機12秒
 
 #### 通信・デバイス
@@ -214,7 +214,7 @@ sequenceDiagram
 - 原因: バックエンドのturn管理と状態遷移の同期不整合
 
 **パターン15: API遅延（10秒+）**
-- 症状: VH応答が10秒程度遅延
+- 症状: AI応答が10秒程度遅延
 - 原因: interview_response API遅延（LLM処理）+ TTS処理時間
 - 調査: Backendログで各APIの処理時間を確認
 

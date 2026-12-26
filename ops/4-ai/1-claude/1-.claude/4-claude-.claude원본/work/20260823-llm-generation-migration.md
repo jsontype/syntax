@@ -225,7 +225,7 @@ CSV（ヘッダーなし・カンマ区切り）で受け取る。
 psql -A -F, -t -f used-sections.sql > used-sections.csv
 ```
 
-ilink-ai-backend のルートで突き合わせる。
+wing-ai-backend のルートで突き合わせる。
 
 ```bash
 while IFS=, read -r code version; do

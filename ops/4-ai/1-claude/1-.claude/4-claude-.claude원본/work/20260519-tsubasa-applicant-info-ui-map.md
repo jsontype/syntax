@@ -1,9 +1,9 @@
-# harutaka 応募者基本情報 / フリーエリア UI マップ
+# tsubasa 応募者基本情報 / フリーエリア UI マップ
 
-harutaka 側の「応募者基本情報27項目」と「フリーエリア30項目」について、**どのページに何が表示されて、どこで ON/OFF を切り替えられるか** を UI 視点で整理する。
+tsubasa 側の「応募者基本情報27項目」と「フリーエリア30項目」について、**どのページに何が表示されて、どこで ON/OFF を切り替えられるか** を UI 視点で整理する。
 
 調査日: 2026-05-19
-調査対象: `~/jsontyper/harutaka-v1-headquarter/src/HARUTAKA_{Frontend,Server}/`
+調査対象: `~/jsontyper/tsubasa-v1-headquarter/src/TSUBASA_{Frontend,Server}/`
 
 ---
 
@@ -204,13 +204,13 @@ OFF のとき: 一般マネージャーは下記 2-B のラベル設定パネル
 
 ---
 
-## 4. ilink への移行で UI 観点で押さえるべき差分
+## 4. wing への移行で UI 観点で押さえるべき差分
 
 (参考情報、UI 設計確認時のチェックリスト)
 
 - **募集編集ページ側で 27 項目の選択 UI を作る必要がある**（4 セクション × 質問/必須/注釈の 3 軸 + 連動ルール 3 セット）。
 - **応募者の詳細情報入力ページが新規ページとして必要**（応募エントリー後の追加ステップ）。応募エントリー本体で電話番号を聞くかどうかが企業設定で分岐する仕様も移植対象。
-- **フリーエリアを応募者入力にするのか管理者メモにするのか**は、harutaka の現状では「管理者メモ運用」になっているので、ilink で「応募者入力」に作り変えるなら新規設計。プロダクト側に要件確認が必要。
+- **フリーエリアを応募者入力にするのか管理者メモにするのか**は、tsubasa の現状では「管理者メモ運用」になっているので、wing で「応募者入力」に作り変えるなら新規設計。プロダクト側に要件確認が必要。
 
 ---
 
@@ -220,19 +220,19 @@ UI 本体のソースを掘りたい場合の入口。詳細はファイルを�
 
 ### 機能 1 関連
 
-- 企業設定 ON/OFF トグル: `HARUTAKA_Frontend/packages/company/src/scripts/pages/Companies/components/Form.tsx:1735-1748`
-- 募集編集 27 項目セクション: `HARUTAKA_Frontend/packages/legacy/src/scripts/company/containers/Jobs/components/CandidateAdditionalInfo/index.tsx`
-- 募集編集の表示制御: `HARUTAKA_Frontend/packages/legacy/src/scripts/company/containers/Jobs/components/Form.js:361-380`
-- 応募エントリーの電話番号分岐: `HARUTAKA_Frontend/packages/candidate/src/scripts/pages/Entry/SignupPage/InputForm/index.tsx:161-175`
-- 詳細情報入力ページ: `HARUTAKA_Frontend/packages/candidate/src/scripts/pages/Interview/AdditionalInfoPage/index.tsx`
-- 企業設定 DB カラム: `HARUTAKA_Server/db/schemas/company_settings.schema:85` (`enable_candidate_additional_info`)
+- 企業設定 ON/OFF トグル: `TSUBASA_Frontend/packages/company/src/scripts/pages/Companies/components/Form.tsx:1735-1748`
+- 募集編集 27 項目セクション: `TSUBASA_Frontend/packages/legacy/src/scripts/company/containers/Jobs/components/CandidateAdditionalInfo/index.tsx`
+- 募集編集の表示制御: `TSUBASA_Frontend/packages/legacy/src/scripts/company/containers/Jobs/components/Form.js:361-380`
+- 応募エントリーの電話番号分岐: `TSUBASA_Frontend/packages/candidate/src/scripts/pages/Entry/SignupPage/InputForm/index.tsx:161-175`
+- 詳細情報入力ページ: `TSUBASA_Frontend/packages/candidate/src/scripts/pages/Interview/AdditionalInfoPage/index.tsx`
+- 企業設定 DB カラム: `TSUBASA_Server/db/schemas/company_settings.schema:85` (`enable_candidate_additional_info`)
 - 項目 DB テーブル: `candidate_additional_info_items` (`job_id`, `position`, `is_enabled`, `is_required`, `remarks`, `name`, `input_type`, `is_basic_info`, `basic_info_column_name`, `is_fixed`)
 
 ### 機能 2 関連
 
-- 企業設定 ON/OFF トグル: `HARUTAKA_Frontend/packages/company/src/scripts/pages/Companies/components/Form.tsx:1623-1636`
-- ラベル設定パネル: `HARUTAKA_Frontend/packages/company/src/scripts/pages/Companies/components/Form.tsx:1527-1565`
-- ラベル設定コンポーネント: `HARUTAKA_Frontend/packages/company/src/scripts/pages/Companies/components/FreeAreaSettings.tsx`
-- 管理画面値入力: `HARUTAKA_Frontend/packages/legacy/src/scripts/company/containers/Candidates/components/CandidateTabs/JobCandidateEditForm/index.js`
-- 企業設定 DB カラム: `HARUTAKA_Server/db/schemas/company_settings.schema:104` (`enable_candidate_free_area`)
+- 企業設定 ON/OFF トグル: `TSUBASA_Frontend/packages/company/src/scripts/pages/Companies/components/Form.tsx:1623-1636`
+- ラベル設定パネル: `TSUBASA_Frontend/packages/company/src/scripts/pages/Companies/components/Form.tsx:1527-1565`
+- ラベル設定コンポーネント: `TSUBASA_Frontend/packages/company/src/scripts/pages/Companies/components/FreeAreaSettings.tsx`
+- 管理画面値入力: `TSUBASA_Frontend/packages/legacy/src/scripts/company/containers/Candidates/components/CandidateTabs/JobCandidateEditForm/index.js`
+- 企業設定 DB カラム: `TSUBASA_Server/db/schemas/company_settings.schema:104` (`enable_candidate_free_area`)
 - ラベル DB テーブル: `company_candidate_free_areas` (`company_id`, `position` 1〜30, `name` 255 文字)

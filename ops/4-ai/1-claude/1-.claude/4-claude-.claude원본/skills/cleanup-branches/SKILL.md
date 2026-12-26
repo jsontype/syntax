@@ -103,7 +103,7 @@ bash .claude/skills/cleanup-branches/sh/cleanup-branches.sh --discard-local
    - 対象の洗い出し: `gh pr list --state open --json number,baseRefName,headRefName`
    - 付け替え: `gh pr edit <番号> --base main`
      - このリポジトリでは `gh pr edit` が Projects (classic) 由来のエラーで失敗することがある。
-       その場合は `gh api -X PATCH repos/jsontyper/ilink/pulls/<番号> -f base=main` を使う
+       その場合は `gh api -X PATCH repos/jsontyper/wing/pulls/<番号> -f base=main` を使う
    - base を付け替えたら差分が正しくなったか `gh pr view <番号> --json baseRefName,mergeable` で確認する
 4. 依存 PR に main 取り込みが必要なら、そちらのブランチで `git merge origin/main` する（`git rebase` は使わない）
 

@@ -98,15 +98,15 @@ sequenceDiagram
 
 | 変更 | 場所 |
 |---|---|
-| 画面: リクエスト番号を、応答が返った時点ではなく送る時点で進める | `ilink-frontend: src/components/features/v2/virtual-human-viewer/hooks/use-get-dialogue-request.hook.ts:111,182` |
-| 画面: 確定結果の通知（1.0 秒のタイマーを張り直す所で、連結済みの確定テキストを渡す） | `ilink-frontend: src/components/contents/interview-screen/v2/stt/hooks/use-speech-to-text.hook.ts:524-547` |
-| 画面: 「送る」と「採用する（履歴に足す・状態を進める）」を分ける | `ilink-frontend: src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx:250-267,494-497` |
+| 画面: リクエスト番号を、応答が返った時点ではなく送る時点で進める | `wing-frontend: src/components/features/v2/virtual-human-viewer/hooks/use-get-dialogue-request.hook.ts:111,182` |
+| 画面: 確定結果の通知（1.0 秒のタイマーを張り直す所で、連結済みの確定テキストを渡す） | `wing-frontend: src/components/contents/interview-screen/v2/stt/hooks/use-speech-to-text.hook.ts:524-547` |
+| 画面: 「送る」と「採用する（履歴に足す・状態を進める）」を分ける | `wing-frontend: src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx:250-267,494-497` |
 | 画面: 話し直し待ちの間に捨てるときにも、捨てた印を立てる（いまは割り込みの状態だけ） | 同 `:341-360,588-605` |
-| 画面: 結果の受け渡し（「リクエストを送る」を「先に作った結果があればそれを待つ」に変える）と、用意できた音声を持って直接鳴らす | `ilink-frontend: src/components/features/v2/virtual-human-viewer/components/vh-orchestrator.tsx:166-221` |
-| バックエンド: 保存を「番号が自分以下のときだけ更新する」1 つの条件付き更新にする | `ilink-ai-backend: app/services/session_manager.py:49-67` |
-| バックエンド: 保存が弾かれたら、対話ログのアップロードもしない | `ilink-ai-backend: app/api/v1/interview_response.py:213-231` |
-| バックエンド: 聞き返し・無言と判定されたターンも、ターン数を戻す | `ilink-ai-backend: app/services/dialogue_manager.py:517-519,606-627` |
-| バックエンド: 聞き返し・無言などの回数と「直前が聞き返しだったか」の記録を戻す | `ilink-ai-backend: app/services/virtual_human_service/response_strategy/for_special_request.py:44-54,128-137` |
+| 画面: 結果の受け渡し（「リクエストを送る」を「先に作った結果があればそれを待つ」に変える）と、用意できた音声を持って直接鳴らす | `wing-frontend: src/components/features/v2/virtual-human-viewer/components/vh-orchestrator.tsx:166-221` |
+| バックエンド: 保存を「番号が自分以下のときだけ更新する」1 つの条件付き更新にする | `wing-ai-backend: app/services/session_manager.py:49-67` |
+| バックエンド: 保存が弾かれたら、対話ログのアップロードもしない | `wing-ai-backend: app/api/v1/interview_response.py:213-231` |
+| バックエンド: 聞き返し・無言と判定されたターンも、ターン数を戻す | `wing-ai-backend: app/services/dialogue_manager.py:517-519,606-627` |
+| バックエンド: 聞き返し・無言などの回数と「直前が聞き返しだったか」の記録を戻す | `wing-ai-backend: app/services/virtual_human_service/response_strategy/for_special_request.py:44-54,128-137` |
 
 - 返答 API の入出力は変えない。新しい API・テーブル・migration は無い。
 - `vh-orchestrator.tsx` の行番号だけ `origin/main` `d9880b0e4`（[current-flow.md](current-flow.md) と同じ版）。
@@ -117,12 +117,12 @@ sequenceDiagram
 
 | 順 | リポ | 内容 | 単独で出せるか |
 |---|---|---|---|
-| 1 | `ilink-ai-backend` | 保存を条件付き更新にし、弾かれたら対話ログのアップロードもしない | 出せる |
-| 2 | `ilink-frontend` | リクエスト番号を送る時点で進める | 出せる（1 と揃って競合が直る） |
-| 3 | `ilink-ai-backend` | 聞き返し・無言と判定されたターンの巻き戻し（ターン数・回数・直前の判定） | 出せる |
-| 4 | `ilink-frontend` | 画面のログに時刻を足す（先に送った時刻・採用した時刻・音声が用意できた時刻・捨てた記録） | 出せる |
-| 5 | `ilink-frontend` | 確定結果の通知。「送る」と「採用する」を分ける（切り替えを付け、既定は無効） | 1〜3 の後 |
-| 6 | `ilink-frontend` | 話し直し待ちの間に捨てる処理。用意できた音声を持って直接鳴らす | 5 の後 |
+| 1 | `wing-ai-backend` | 保存を条件付き更新にし、弾かれたら対話ログのアップロードもしない | 出せる |
+| 2 | `wing-frontend` | リクエスト番号を送る時点で進める | 出せる（1 と揃って競合が直る） |
+| 3 | `wing-ai-backend` | 聞き返し・無言と判定されたターンの巻き戻し（ターン数・回数・直前の判定） | 出せる |
+| 4 | `wing-frontend` | 画面のログに時刻を足す（先に送った時刻・採用した時刻・音声が用意できた時刻・捨てた記録） | 出せる |
+| 5 | `wing-frontend` | 確定結果の通知。「送る」と「採用する」を分ける（切り替えを付け、既定は無効） | 1〜3 の後 |
+| 6 | `wing-frontend` | 話し直し待ちの間に捨てる処理。用意できた音声を持って直接鳴らす | 5 の後 |
 
 ### テスト
 
@@ -141,7 +141,7 @@ sequenceDiagram
 | | いまのリセットに足す（採る） | 準備と確定の 2 段を新しく作る |
 |---|---|---|
 | バックエンドの変更 | 保存の順番の判定と、巻き戻しの穴の修正 | 確定の API、一時置き場のテーブル、保存しない経路 |
-| migration | なし | あり（`ilink-frontend`） |
+| migration | なし | あり（`wing-frontend`） |
 | 採用時の追加の往復 | なし | 毎ターン 1 回 |
 | 捨てた返答が状態に入るか | 一度入る（作り直しの保存まで残る） | 入らない |
 | 危なさ | 巻き戻しは項目ごとの手書きで、状態の項目が増えるたびに追随が要る | 2 つの呼び出しの順番が崩れると壊れる。古い行の掃除が要る |
@@ -161,10 +161,10 @@ sequenceDiagram
 
 KPI は [README.md](README.md) の 2 つ。(A) 固定の待ちをどれだけ減らせたか、(B) 処理待ちが話し終わりの確定より後ろに残っている時間をどれだけ減らせたか。(B) の見込みは上の図の右の列「残る処理待ち」。
 
-- 画面のログに次の時刻を足す（どの案でも共通）: 先に送った時刻・確定した時刻（いまの `vh_processing_start` の位置）・音声が用意できた時刻（デコード完了）・捨てた記録。
+- 画面のログに次の時刻を足す（どの案でも共通）: 先に送った時刻・確定した時刻（いまの `ai_processing_start` の位置）・音声が用意できた時刻（デコード完了）・捨てた記録。
 - (A) いま: 重なりなし（② 1.0 秒がそのまま足される）。
 - (A) 案 1: `確定した時刻 − 先に送った時刻` のうち、処理と重なった長さ。見込みは ②③ の全量 1.19 秒。あわせて、捨てた割合を出す。
-- (B) いま: `vh_processing_start` → `vh_speaking_start`。中央値 3.98 秒。
+- (B) いま: `ai_processing_start` → `ai_speaking_start`。中央値 3.98 秒。
 - (B) 案 1: `音声が用意できた時刻 − 確定した時刻`（負なら 0）。
 - ログを足す場所は、[../../02-measurement/](../../02-measurement/) の計測の方針と合わせて決める。
 
@@ -173,7 +173,7 @@ KPI は [README.md](README.md) の 2 つ。(A) 固定の待ちをどれだけ減
 [feasibility.md](feasibility.md) の「未確認」に加えて:
 
 - 先に作ることで増える LLM の費用の見積もり（作り直し 約 0.34 回からの見積もりは、まだしていない）。
-- 先に作った返答を持っている間に面接の残り時間・セクションの経過時間の判定がずれないか（④ はセクションの経過時間を見て進み方を決める。`ilink-ai-backend: app/services/dialogue_manager.py:765-767`。先に送ってから採用まで最大でも数秒なので影響は小さいとみているが、確かめていない）。
+- 先に作った返答を持っている間に面接の残り時間・セクションの経過時間の判定がずれないか（④ はセクションの経過時間を見て進み方を決める。`wing-ai-backend: app/services/dialogue_manager.py:765-767`。先に送ってから採用まで最大でも数秒なので影響は小さいとみているが、確かめていない）。
 
 ## 対応しない案
 

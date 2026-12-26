@@ -1,6 +1,6 @@
 # 言い終わりの時刻と無音の判定
 
-対象は v2/stt（`ilink-frontend` の `src/components/contents/interview-screen/v2/stt/`）を `stt_ver=v2`（Google STT v2・chirp_3）で使う経路。調査日 2026/12/20、両リポジトリの `origin/main` を読んだ結果。
+対象は v2/stt（`wing-frontend` の `src/components/contents/interview-screen/v2/stt/`）を `stt_ver=v2`（Google STT v2・chirp_3）で使う経路。調査日 2026/12/20、両リポジトリの `origin/main` を読んだ結果。
 
 ## 結論
 
@@ -52,7 +52,7 @@ sequenceDiagram
     Note over FE: ② 話し直しがないか待つ: VAD_FINAL_GRACE_MS=1000
     FE->>S: user_speech_end（ターン確定）
     S->>L: Cloud Logging へ出力
-    Note over FE,L: ③ 以降: user_speech_check_start → user_speech_check_complete → vh_processing_start → vh_speaking_start
+    Note over FE,L: ③ 以降: user_speech_check_start → user_speech_check_complete → ai_processing_start → ai_speaking_start
 ```
 
 ### 分岐（END を受けてからターン確定まで）
@@ -131,16 +131,16 @@ sequenceDiagram
 | `voice_activity_timeout`（`speech_start_timeout`・`speech_end_timeout`） | ストリームを自動で閉じるまでの時間（500ms 超〜60 秒未満）。END を出す早さの設定ではない。時間は送った音声のバイト数で数える | 同上、[RPC リファレンス](https://docs.cloud.google.com/speech-to-text/docs/reference/rpc/google.cloud.speech.v2) |
 | `endpointing_sensitivity` | 公開の proto の `StreamingRecognitionFeatures` にある。STANDARD（既定）・SHORT（1 文程度の短い発話向け）・SUPERSHORT（単語や一言向け）。説明は「結果の遅れを小さくしたい用途向け。品質が下がり、発話が複数に割れることがある」。秒数の記載はない | [cloud_speech.proto](https://github.com/googleapis/googleapis/blob/master/google/cloud/speech/v2/cloud_speech.proto) |
 | chirp_3 での `endpointing_sensitivity` | chirp_3 のページの雑音除去の節に「STANDARD か SHORT を使って意図しない文字起こしを減らせる」とある。END のイベントの早さに効くかは書かれていない。RPC リファレンスのページにはこの項目が載っていなかった | [Chirp 3 のページ](https://docs.cloud.google.com/speech-to-text/docs/models/chirp-3) |
-| いまの設定 | `interim_results=True` と `enable_voice_activity_events=True` だけ。`voice_activity_timeout` も `endpointing_sensitivity` も指定していない | `ilink-ai-backend: app/services/v2/speech_recognition_streaming.py:371-377` |
-| 使っている SDK | google-cloud-speech 2.33.0 に固定（2025/6 公開。PyPI の最新は 2.41.0）。2.33.0 の定義に `endpointing_sensitivity` は無い。入ったのは 2.37.0（[../../04-issues-and-kpi-map/02-turn-detection/design.md](../../04-issues-and-kpi-map/02-turn-detection/design.md)） | `ilink-ai-backend: uv.lock:703-704`、[PyPI](https://pypi.org/project/google-cloud-speech/) |
+| いまの設定 | `interim_results=True` と `enable_voice_activity_events=True` だけ。`voice_activity_timeout` も `endpointing_sensitivity` も指定していない | `wing-ai-backend: app/services/v2/speech_recognition_streaming.py:371-377` |
+| 使っている SDK | google-cloud-speech 2.33.0 に固定（2025/6 公開。PyPI の最新は 2.41.0）。2.33.0 の定義に `endpointing_sensitivity` は無い。入ったのは 2.37.0（[../../04-issues-and-kpi-map/02-turn-detection/design.md](../../04-issues-and-kpi-map/02-turn-detection/design.md)） | `wing-ai-backend: uv.lock:703-704`、[PyPI](https://pypi.org/project/google-cloud-speech/) |
 
 ## 言い終わりの時刻を測る方法の案
 
 | 案 | 変更箇所 | 精度 | 手間 |
 |---|---|---|---|
-| A. 画面で最後に声が出ていた時刻を持ち、操作ログに載せる | `ilink-frontend` の 3 ファイル。`src/hooks/use-mic-level-meter.hook.ts`（しきい値を超えた最後の時刻を持つ）、v2/stt の hook（END を受けた時刻を持つ）、v2/stt の画面（`user_speech_end` に「言い終わり → END 受信」「END 受信 → ターン確定」のミリ秒を載せる） | 中。いまの計測は 200ms おきなので ±0.2 秒（間隔を縮めれば小さくなる）。しきい値は既存の値がなく、新しく決める必要がある。面接 ID が付き、③ 以降と同じ時計でつながる | 中（画面だけ。リリースが要る） |
+| A. 画面で最後に声が出ていた時刻を持ち、操作ログに載せる | `wing-frontend` の 3 ファイル。`src/hooks/use-mic-level-meter.hook.ts`（しきい値を超えた最後の時刻を持つ）、v2/stt の hook（END を受けた時刻を持つ）、v2/stt の画面（`user_speech_end` に「言い終わり → END 受信」「END 受信 → ターン確定」のミリ秒を載せる） | 中。いまの計測は 200ms おきなので ±0.2 秒（間隔を縮めれば小さくなる）。しきい値は既存の値がなく、新しく決める必要がある。面接 ID が付き、③ 以降と同じ時計でつながる | 中（画面だけ。リリースが要る） |
 | B. バックエンドのログの offset の差で出す | 変更なし。同じ `conn_id` で、END の `offset` から、その発話の確定結果の `end_offset` を引く | 低〜不明。chirp_3 は発話単位の時刻を自動で付けると公式にあるが、その終端が最後の声の位置かは書かれていない。面接 ID が付かない。**実ログで試した結果、差は常にほぼ 0（同じ値が入る）で、無音の長さは出せなかった**（[../../04-issues-and-kpi-map/02-turn-detection/research.md](../../04-issues-and-kpi-map/02-turn-detection/research.md) の「無音の判定の長さ」） | 小（クエリだけ） |
-| C. バックエンドで音声そのものから最後の声の位置を出す | `ilink-ai-backend`。Google へ送る PCM の音量から最後の声の位置を持ち、END の `offset` との差をログに出す。面接 ID を付けるには接続開始のメッセージの変更も要る | 中〜高。Google と同じ音声の軸で比べられる。しきい値の問題は A と同じ | 大 |
+| C. バックエンドで音声そのものから最後の声の位置を出す | `wing-ai-backend`。Google へ送る PCM の音量から最後の声の位置を持ち、END の `offset` との差をログに出す。面接 ID を付けるには接続開始のメッセージの変更も要る | 中〜高。Google と同じ音声の軸で比べられる。しきい値の問題は A と同じ | 大 |
 | （不採用）語ごとの時刻を使う | — | chirp_3 のストリーミングは語ごとの時刻に非対応 | — |
 | （不採用）設定値を固定値として扱う | — | 無音の長さは公開も設定もされていない | — |
 
@@ -188,7 +188,7 @@ sequenceDiagram
 
 ## 根拠
 
-`ilink-frontend`（`origin/main`。v2/stt は `src/components/contents/interview-screen/v2/stt/`）
+`wing-frontend`（`origin/main`。v2/stt は `src/components/contents/interview-screen/v2/stt/`）
 
 | 内容 | 場所 |
 |---|---|
@@ -210,7 +210,7 @@ sequenceDiagram
 | スマートフォンの振り分け | `src/middleware/mobile-interview-redirect.ts:6-19` |
 | 1/7 のリリースとの差分 | `git diff origin/main origin/release/20270107 -- src/components/contents/interview-screen/v2/stt src/hooks/use-vh-dialogue-logger.hook.ts src/hooks/use-action-logger.hook.ts src/app/api/action-logs src/types/vh-dialogue-log.ts` |
 
-`ilink-ai-backend`（`origin/main`）
+`wing-ai-backend`（`origin/main`）
 
 | 内容 | 場所 |
 |---|---|

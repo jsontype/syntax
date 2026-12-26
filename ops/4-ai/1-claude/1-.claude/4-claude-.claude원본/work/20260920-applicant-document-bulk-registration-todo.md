@@ -18,7 +18,7 @@
 - **API は 1 本も新設しなかった。** プレビューは既存の応募者一覧をそのまま引いてクライアントで突合する。
   当初案の `?names=` は、GET のクエリが監査ログの `parameters` に丸ごと入るため取りやめた
   （`AUDIT_LOG.APPLICANTS.POST` は氏名を理由に `skipBodyParams` を付けているのに GET は素通し）
-- **登録名の検証は応募者側（ilink-frontend の `useNameValidation`）に合わせた。** 32 文字以内・
+- **登録名の検証は応募者側（wing-frontend の `useNameValidation`）に合わせた。** 32 文字以内・
   姓と名の間に空白・文字種は制限しない。当初は文字種を絞る案だったが、応募者側が漢字欄に
   文字種チェックを掛けていないため、ここだけ厳しくすると本人が入場後に直せなくなる（#2712）
 - **正規化は突き合わせる両側に掛ける。** `normalizeApplicantName` を切り出した。片側だけだと
@@ -68,11 +68,11 @@
 **メールアドレス未入力の登録を既にサポートしている**。
 
 - `validateManualApplicantInput`（`libs/resources/job-applicants/job-applicants.server.ts`）が、email 未指定なら
-  `{uuid}@example.com` のダミーアドレスを採番する。`users.email` が unique なので、
+  `{uuid}@member-2` のダミーアドレスを採番する。`users.email` が unique なので、
   同じダミー値を使い回さず 1 件ごとに採番している
 - `findOrCreateUserByEmail` が `users` を作る。`name_kana` は空文字
 - ダミーアドレスのときは Cognito ユーザーを作らない（バウンス防止）
-- `@example.com` は本番の一覧フィルタ（`getFilteredEmailDomainCondition`）の対象外なので、
+- `@member-2` は本番の一覧フィルタ（`getFilteredEmailDomainCondition`）の対象外なので、
   一覧に出る
 
 つまり「氏名だけで応募者を作る」経路は既にあり、一括はそれを N 回呼ぶ形で成立する。
@@ -170,7 +170,7 @@
 
 - **`limit` を明示する。** 既定は 20 件なので、そのままだと 20 人しか見ずに同名を取りこぼす
 - **本番のフィルタに注意。** 一覧の GET は `getFilteredEmailDomainCondition` で
-  `@jsontyper.jp` と `[QA]` で始まる氏名を本番では除外する。除外された応募者は
+  `@member-7` と `[QA]` で始まる氏名を本番では除外する。除外された応募者は
   同名判定からも漏れ、同じ人をもう 1 人作ってしまう。**表示のためのフィルタを重複判定に流用しない**
   判断が要る（判断事項に挙げた）
 
@@ -223,7 +223,7 @@
   - [x] `src/types/job-applicant.ts:44` と `src/types/audit-log.ts:195`（どちらもコメント）
 - [x] 作業記録側のパス表記も直す（`.claude/work/20260905-applicant-document-ingestion-research.md`）
 
-**外部からの参照は無い。** company-web の `src` 以外（external-api / ilink-frontend / e2e）に
+**外部からの参照は無い。** company-web の `src` 以外（external-api / wing-frontend / e2e）に
 このパスの文字列は無く、BFF ルートで CSRF 前提のため固定 URL を持つ外部連携も無い。
 画面から叩く経路だけなので、改名は 1 PR で閉じられる。
 
@@ -257,7 +257,7 @@
 入れて HR_STAFF 以上に絞ってある。#2686 で `job-applicant-documents` を同じ扱いにしたのと
 同じ食い違いが、応募者一覧本体に残っている。
 
-招待コードについては、`/v/{invitationCode}` も `/i/{invitationCode}` も ilink-frontend 側で
+招待コードについては、`/v/{invitationCode}` も `/i/{invitationCode}` も wing-frontend 側で
 ログイン画面を描画するため、コードだけで入場できるわけではない。ただし一括登録は
 **メールアドレスを持たない応募者を大量に作る**（`needsEmailRegistration` が true の状態）ので、
 その状態の招待コードが誰に見えてよいかは、一括を入れる前に決めておきたい。

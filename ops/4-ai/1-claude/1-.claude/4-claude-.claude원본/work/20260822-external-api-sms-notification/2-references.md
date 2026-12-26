@@ -21,17 +21,17 @@
 
 | 内容 | 参照先 |
 |---|---|
-| 業務要件（連携項目・業務フロー） | ilink-frontend `docs/requirements/custom/20260723-nishimatsuya/ap-ai-interviewer-proposal.md` |
-| 応募者事前登録の仕様書（リクオプ様向け） | `services/external-api/docs/api-spec/recop/20260716_AI面接_外部連携API_登録.md` |
+| 業務要件（連携項目・業務フロー） | wing-frontend `docs/requirements/custom/20260723-customer-a/ap-ai-interviewer-proposal.md` |
+| 応募者事前登録の仕様書（サンプル社C様向け） | `services/external-api/docs/api-spec/partner-c/20260716_AI面接_外部連携API_登録.md` |
 
 ### 動作確認の手順
 
 | 内容 | 参照先 |
 |---|---|
-| 事前登録 → 面接までの通し確認手順（トークン取得・`POST /job_candidates` の curl・入場） | ilink-frontend `docs/ats/aol/integration-check-guide.md` |
-| 求人（Jobs）側の確認 | ilink-frontend `docs/ats/aol/integration-check-guide-2.md` |
-| 社内 QA 向け動作確認ガイド | ilink-frontend `docs/ats/aol/qa-check-guide.md` |
-| ブラウザ用の擬似入場ツール（`POST /aol` のフォーム） | ilink-frontend `docs/ats/aol/aol-test.html` |
+| 事前登録 → 面接までの通し確認手順（トークン取得・`POST /job_candidates` の curl・入場） | wing-frontend `docs/ats/aol/integration-check-guide.md` |
+| 求人（Jobs）側の確認 | wing-frontend `docs/ats/aol/integration-check-guide-2.md` |
+| 社内 QA 向け動作確認ガイド | wing-frontend `docs/ats/aol/qa-check-guide.md` |
+| ブラウザ用の擬似入場ツール（`POST /aol` のフォーム） | wing-frontend `docs/ats/aol/aol-test.html` |
 
 > **注意**: `integration-check-guide.md` の API パスは `/api/v1/oauth/...`（単数形）で書かれているが、
 > 実装のルーターは `/api/v1/oauths/...`（**複数形**）である（`services/external-api/app/main.py:141`）。
@@ -51,7 +51,7 @@
 | `src/app/(ats)/aol/route.ts:21` が POST のみで GET ハンドラを持たない | 一致 |
 | `services/company-web/prisma/schema.prisma:61` `Company` / `:510` `TemporaryAtsSession` / `:532` `@@index([registrationCode])` | 一致 |
 | Prisma に `phoneNumber` / `phone_number` は 0 件 | 一致（`gender`・`store_code` も 0 件であることを追加確認） |
-| ilink-frontend `src/` に `registrationCode` / `registration_code` の参照は 0 件 | 一致 |
+| wing-frontend `src/` に `registrationCode` / `registration_code` の参照は 0 件 | 一致 |
 | `registration_code` に実 DB の UNIQUE 制約が無い | 一致（マイグレーションでも通常インデックスのみ） |
 | `APP_URL` は 39 文字 | 一致（`services/external-api/app/core/settings.py:38` の既定値） |
 | `/loginless?...` の URL 例が 138 文字 / コード長別の文字数表 | 一致（再計算で確認） |
@@ -65,13 +65,13 @@
 （いずれも [Phase C §1](./7-phase-c-additional-info.md#1-連携-8-項目の現在地) と
 [README §3.2](./README.md#32-仕様書どおりのボディは現状-422-で拒否される) に反映済み）。
 
-### ilink-frontend PR #5307 由来（2026-08-30 追加）
+### wing-frontend PR #5307 由来（2026-08-30 追加）
 
 | 記述 | 根拠 |
 |---|---|
-| ATS 種別の定数は 5 つのみで `recop` が無い | ilink-frontend `src/types/ats-integration.ts:5-9` |
-| `src/app/(ats)/recop` が存在しない | ilink-frontend `src/app/(ats)/`（`aol` / `i-web` / `kanrikun` / `rpm` / `sonar` / `test`） |
-| 未知の `ats_integration` は sonar のエンドポイントへ黙ってフォールバックする | ilink-frontend `src/components/contents/loginless-entry/loginless-entry.tsx:28`・同 `:87` |
+| ATS 種別の定数は 5 つのみで `partner-c` が無い | wing-frontend `src/types/ats-integration.ts:5-9` |
+| `src/app/(ats)/partner-c` が存在しない | wing-frontend `src/app/(ats)/`（`aol` / `i-web` / `kanrikun` / `rpm` / `sonar` / `test`） |
+| 未知の `ats_integration` は sonar のエンドポイントへ黙ってフォールバックする | wing-frontend `src/components/contents/loginless-entry/loginless-entry.tsx:28`・同 `:87` |
 
 ---
 

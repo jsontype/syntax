@@ -44,7 +44,7 @@ QA で挙がった `r-4-co` の 3 募集（通称「詳細 / 標準 / 簡易」�
 - [x] 面接シーンの案内文とアジェンダの食い違い（観点 3）→ デッドコードで実害なしと確定
 - [x] スマホ受験の経路（観点 4）→ 到達可・404 なし。PC レイアウトが出る点は UX 課題
 - [ ] スマホ実機で v1 面接画面の見た目を確認する（レスポンシブ未対応）
-- [ ] 応募者側 E2E の要否を判断する（ilink-frontend 側。本番では実施しない）
+- [ ] 応募者側 E2E の要否を判断する（wing-frontend 側。本番では実施しない）
 
 ### Phase 4: 波及の確認（今回の 3 募集の外）
 
@@ -183,7 +183,7 @@ ai-backend に YAML が一切存在しない。company-web の seed には残っ
 **が、この定数は両リポジトリで完全な未使用コードだった。**
 
 - company-web: 定義行（`src/types/interview-scene.ts:35`）以外に参照が 0 件
-- ilink-frontend: 参照は `interview-sidebar` / `interview-sidebar-plain` の 2 コンポーネントだけで、
+- wing-frontend: 参照は `interview-sidebar` / `interview-sidebar-plain` の 2 コンポーネントだけで、
   そのどちらも**どこからも import / mount されていない**。最後の描画箇所（`presentation-screen.tsx`）
   からは 2025-09-15 の `415b1ba01` で削除済み
 - ai-backend の挨拶（`greeting_part_time_start.yaml`）も設問項目を読み上げない
@@ -263,9 +263,9 @@ iPadOS Safari では未実装のため失敗し、`isRecording` が false のま
 ```bash
 cd services/company-web
 npx playwright codegen --save-storage=src/e2e/.auth/state.json \
-  "https://company.development.terras.harutaka-dev.jp/"
+  "https://company.development.nest.tsubasa-dev.example/"
 
-E2E_BASE_URL=https://company.development.terras.harutaka-dev.jp \
+E2E_BASE_URL=https://company.development.nest.tsubasa-dev.example \
   npm run e2e -- src/e2e/specs/flows/default/light-plan-template.reader.spec.ts
 ```
 
@@ -296,5 +296,5 @@ VPN が切れた状態で codegen すると空の Cookie で上書きされる�
 - `interview-config` の GET は `depthMode` / `depthMin` / `depthMax` / `promptVersion` /
   `category` をすべて返す（`getInterviewConfig`）
 - 繁忙期の項目に `busy_season_availability`（`long_vacation` と表示名が同じ）を選ぶと、
-  ilink-ai-backend に対応する YAML が無いため面接の初回リクエストが 500 になる。
+  wing-ai-backend に対応する YAML が無いため面接の初回リクエストが 500 になる。
   テンプレートが `long_vacation` を指定しているのはこのため

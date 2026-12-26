@@ -18,13 +18,13 @@
 「余計に待った」の定義と限界:
 
 - ログから言えるのは「続きが来ないまま AI が話し始めた」まで。AI が話し始めると録音を止めるので、言い終わっていた人と、黙って考えていた人を分けられない。904 回は上限。
-- 待つ場所は 1 か所。確定と同時に 4.85 秒のタイマーを張り、切れたら同じ文字起こしで返答を作り始める（ilink-frontend `origin/release/20270107` の `src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx:84, 399-409`）。形態素解析の往復（1 回 約 0.2 秒、文末が助詞なら 8 回で約 1.1〜1.4 秒）は、この 4.85 秒の中に入る。
+- 待つ場所は 1 か所。確定と同時に 4.85 秒のタイマーを張り、切れたら同じ文字起こしで返答を作り始める（wing-frontend `origin/release/20270107` の `src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx:84, 399-409`）。形態素解析の往復（1 回 約 0.2 秒、文末が助詞なら 8 回で約 1.1〜1.4 秒）は、この 4.85 秒の中に入る。
 
 ## 文末の形ごとの内訳
 
 判定は文末だけを見る。「言い切った」の 99.4% は句点・疑問符・感嘆符で終わっており（実測）、**実質は「音声認識が文末に句点を付けたか」で決まる**。句点が付かなかったときだけ、文末の品詞で決まる。
 
-例は説明用に作った文で、実際の発話ではない。品詞は同じ辞書（MeCab）で確かめた。判定の場所は ilink-frontend `origin/release/20270107` の `src/components/contents/interview-screen/hooks/use-speech-sufficiency-check.hook.ts:106-125`。
+例は説明用に作った文で、実際の発話ではない。品詞は同じ辞書（MeCab）で確かめた。判定の場所は wing-frontend `origin/release/20270107` の `src/components/contents/interview-screen/hooks/use-speech-sufficiency-check.hook.ts:106-125`。
 
 | 文末の形 | 例 | 判定と待ち | 余計に待った回数 | 続きが来なかった割合 | 扱い |
 |---|---|---|---|---|---|

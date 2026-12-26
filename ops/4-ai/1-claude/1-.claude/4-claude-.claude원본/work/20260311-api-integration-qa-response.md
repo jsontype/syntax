@@ -9,10 +9,10 @@
 
 ### 1. 受験用URLの生成仕様について
 応募者情報の送付時、レスポンスに受験用URLが含まれるという認識で相違ないでしょうか。
-（例：POST https://app.entry-interview.harutaka.jp/{事業者コード}?company_code=xxx&job_code=yyy の実行時など）
+（例：POST https://app.entry-interview.tsubasa.example/{事業者コード}?company_code=xxx&job_code=yyy の実行時など）
 
 ### 2. Webhook URLの登録方法について
-Webhook URLの登録は、Harutakaの管理画面上から設定可能という理解でよろしいでしょうか。
+Webhook URLの登録は、Tsubasaの管理画面上から設定可能という理解でよろしいでしょうか。
 
 ### 3. Webhookの認証・検証方法について
 ご提示いただいている資料では「User-Agent情報」の記載のみとなっておりますが、その他の認証や検証（署名検証など）についてはどのような仕様を想定されていますでしょうか。
@@ -45,14 +45,14 @@ API呼び出しのレート制限に関する具体的な数値等の情報が�
 はい、相違ございません。API仕様書に記載の通り、以下のエンドポイントに対して企業コードと求人コードを指定してPOSTする形式となります。
 
 ```
-POST https://app.entry-interview.harutaka.jp/{事業者コード}?company_code=xxx&job_code=yyy
+POST https://app.entry-interview.tsubasa.example/{事業者コード}?company_code=xxx&job_code=yyy
 ```
 
 送信データ: `client_entry_id=zzz`
 
 ### 2. Webhook URLの登録方法について
 
-現時点では管理画面上からのAI面接用のWebhook URL設定機能はございませんが、今後、harutaka管理画面からWebhook URLを設定可能にする予定です。
+現時点では管理画面上からのAI面接用のWebhook URL設定機能はございませんが、今後、tsubasa管理画面からWebhook URLを設定可能にする予定です。
 
 ### 3. Webhookの認証・検証方法について
 
@@ -111,8 +111,8 @@ POST https://app.entry-interview.harutaka.jp/{事業者コード}?company_code=x
 | `services/company-web/next.config.ts` | セキュリティヘッダー設定 |
 | `services/company-web/src/types/ats-integration.ts` | ATS連携型定義 |
 | `infra/modules/cloudrun-webhook/` | Webhookインフラ構成 |
-| `ilink-frontend/src/services/ats/iweb/webhook.ts` | i-web Webhook送信・リトライ実装 |
-| `ilink-frontend/src/services/ats/iweb/types.ts` | i-web Webhook定数（リトライ回数・間隔・タイムアウト） |
+| `wing-frontend/src/services/ats/iweb/webhook.ts` | i-web Webhook送信・リトライ実装 |
+| `wing-frontend/src/services/ats/iweb/types.ts` | i-web Webhook定数（リトライ回数・間隔・タイムアウト） |
 
 ### 各回答の論拠
 
@@ -121,7 +121,7 @@ POST https://app.entry-interview.harutaka.jp/{事業者コード}?company_code=x
 - `POST /api/v1/oauths/job_candidates` のレスポンスに `interview_url` が含まれる
 - URL形式: `{APP_URL}/{ats_integration}?company_code={company_code}&job_code={job_code}`
 - 同一候補者（企業 x ATS x client_entry_id）が既に登録済みの場合は既存データを返却（冪等性あり）
-- API仕様書の「往路：応募者情報の送付」にはブラウザリダイレクト方式（`POST https://app.entry-interview.harutaka.jp/{事業者コード}?company_code=xxx&job_code=yyy`）も記載あり。外部連携APIとしては `POST /api/v1/oauths/job_candidates` を使用
+- API仕様書の「往路：応募者情報の送付」にはブラウザリダイレクト方式（`POST https://app.entry-interview.tsubasa.example/{事業者コード}?company_code=xxx&job_code=yyy`）も記載あり。外部連携APIとしては `POST /api/v1/oauths/job_candidates` を使用
 
 #### 2. Webhook URLの登録方法
 
@@ -144,7 +144,7 @@ POST https://app.entry-interview.harutaka.jp/{事業者コード}?company_code=x
 #### 4. Webhookのリトライポリシー
 
 - API仕様書記載のレスポンス要件: HTTP 200、10秒以内に応答、レスポンスボディは512バイト以内
-- `ilink-frontend` のi-web Webhook実装（`src/services/ats/iweb/webhook.ts`）に基づく:
+- `wing-frontend` のi-web Webhook実装（`src/services/ats/iweb/webhook.ts`）に基づく:
   - 最大リトライ回数: 3回（`IWEB_CONSTANTS.MAX_RETRIES`）
   - リトライ間隔: 2秒 × attempt（線形バックオフ、`IWEB_CONSTANTS.RETRY_DELAY = 2000`）
   - タイムアウト: 10秒（`IWEB_CONSTANTS.API_TIMEOUT = 10000`）
@@ -154,7 +154,7 @@ POST https://app.entry-interview.harutaka.jp/{事業者コード}?company_code=x
 
 | 項目 | report_url (Webhook内) | 閲覧用URL (oauths/candidate) |
 |------|----------------------|------------------------------|
-| 形式 | `https://app.entry-interview.harutaka.jp/report/{interview_uuid}` | `https://company.entry-interview.harutaka.jp/oauths/candidate?access_token={token}&client_entry_id={id}` |
+| 形式 | `https://app.entry-interview.tsubasa.example/report/{interview_uuid}` | `https://company.entry-interview.tsubasa.example/oauths/candidate?access_token={token}&client_entry_id={id}` |
 | 用途 | Webhook通知時のレポート直接参照 | ATS側からの企業向けレポート閲覧 |
 | 認証 | URLに含まれるuuidのみ | access_token + client_entry_id（OAuthセッション + HMAC-SHA256署名Cookie） |
 | 有効期限 | なし（UUID知得で恒久アクセス可） | access_tokenは現在無期限（将来的に有効期限設定予定）、Cookieセッションは30分 |

@@ -144,6 +144,6 @@ svg text { fill: var(--ink); }
   <li><i class="m">C</i><span><b>余計に待ったターンは、確定から 4.85 秒のあいだ返答を作らない。</b>通常の 4.1 秒が 8.7 秒になる（＋4.6 秒）。</span></li>
   <li><i class="m">D</i><span><b>全ターンの 1.5% だが、10 秒超の 22% を占める。</b>同じ種類の待ち（5 秒固定待ち）を足すと 36%。</span></li>
 </ul>
-<p class="src">対象: 2026-12-07 の週と 2026-12-14 の週（12/20 途中まで）の v2/stt の画面。A・B は操作ログの <code>user_speech_check_complete</code> 1 回を 1 件とし、そのあとに <code>user_speech_start</code>（続き）と <code>vh_speaking_start</code>（AI の話し始め）のどちらが先に来たかで分けた。発話の本文は見ていない。<br>C・D は <code>user_speech_end</code> → <code>vh_speaking_start</code> の実測（120 秒以下のターン。904 回のうち 902 件。90% 点は 10.9 秒）。帯の長さは秒数に合わせている。「返答を作る 3.9 秒」は、作り始めてから AI が話し始めるまでの中央値。<br>904 回は「余計に待った」の上限。AI が話し始めると録音を止めるので、言い終わっていた人と、黙って考えていた人を分けられない。</p>
+<p class="src">対象: 2026-12-07 の週と 2026-12-14 の週（12/20 途中まで）の v2/stt の画面。A・B は操作ログの <code>user_speech_check_complete</code> 1 回を 1 件とし、そのあとに <code>user_speech_start</code>（続き）と <code>ai_speaking_start</code>（AI の話し始め）のどちらが先に来たかで分けた。発話の本文は見ていない。<br>C・D は <code>user_speech_end</code> → <code>ai_speaking_start</code> の実測（120 秒以下のターン。904 回のうち 902 件。90% 点は 10.9 秒）。帯の長さは秒数に合わせている。「返答を作る 3.9 秒」は、作り始めてから AI が話し始めるまでの中央値。<br>904 回は「余計に待った」の上限。AI が話し始めると録音を止めるので、言い終わっていた人と、黙って考えていた人を分けられない。</p>
 </body>
 </html>

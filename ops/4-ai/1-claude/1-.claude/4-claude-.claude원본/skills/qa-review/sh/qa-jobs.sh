@@ -20,12 +20,12 @@
 #   一覧は最大 30 件（入場できる募集を先に、更新が新しい順）。募集の多い企業は --url で絞る。
 #
 # 環境:
-#   dev   QA環境（https://app.development.terras.harutaka-dev.jp/）の DB
-#   prod  本番環境（https://app.entry-interview.harutaka.jp/）の DB（読み取り用レプリカ）
+#   dev   QA環境（https://app.development.nest.tsubasa-dev.example/）の DB
+#   prod  本番環境（https://app.entry-interview.tsubasa.example/）の DB（読み取り用レプリカ）
 #   どちらも BigQuery の EXTERNAL_QUERY で読むだけで、書き込みはしない。
 #
 # enterable（入場できる）の条件は、入場時に呼ばれる募集取得 API
-# （ilink-frontend の src/app/api/companies/[companyCode]/jobs/[jobCode]/route.ts）と同じ:
+# （wing-frontend の src/app/api/companies/[companyCode]/jobs/[jobCode]/route.ts）と同じ:
 #   企業・募集が削除されておらず有効（is_active）で、募集期間があるなら現在がその期間内
 #
 # state:
@@ -39,7 +39,7 @@
 #                       flow  採用フロー（job_route_urls）の順路。面接系の URL を順に並べる（チュートリアルを含む）
 #                       job   募集設定の面接 URL（jobs.interview_url）。空なら環境の既定の面接画面
 #                     採用フローがある募集は、募集設定の面接 URL ではなく順路で進む
-#                     （ilink-frontend の src/libs/job-route-urls.server.ts の findJobRouteUrls）
+#                     （wing-frontend の src/libs/job-route-urls.server.ts の findJobRouteUrls）
 #   limit             受験回数の上限（jobs.interview_limit。空は上限なし）
 #   smartphone / tutorial / db_agenda / ats
 #                     スマホ対応 / チュートリアル / DB アジェンダ（job_interview_configs）の有無 /
@@ -59,7 +59,7 @@
 #   0  読めた（0 件でも 0）
 #   1  引数の誤り・bq や jq が無い・DB を読めなかった
 
-# ilink・ilink-frontend・ilink-ai-backend の .claude/skills/qa-review/sh/ に同じファイルを置いている。直すときは 3 つとも同じ内容にする。
+# wing・wing-frontend・wing-ai-backend の .claude/skills/qa-review/sh/ に同じファイルを置いている。直すときは 3 つとも同じ内容にする。
 set -uo pipefail
 
 LIST_LIMIT=30
@@ -109,14 +109,14 @@ done
 
 case "$ENV_KEY" in
   dev)
-    PROJECT="terras-development"
-    CONNECTION="561750815405.asia-northeast1.terras_replica"
-    APP_ORIGIN="https://app.development.terras.harutaka-dev.jp"
+    PROJECT="nest-development"
+    CONNECTION="561750815405.asia-northeast1.nest_replica"
+    APP_ORIGIN="https://app.development.nest.tsubasa-dev.example"
     ;;
   prod)
-    PROJECT="terras-entry-interview-prod"
+    PROJECT="nest-entry-interview-prod"
     CONNECTION="588741146294.asia-northeast1.entry_interview_replica"
-    APP_ORIGIN="https://app.entry-interview.harutaka.jp"
+    APP_ORIGIN="https://app.entry-interview.tsubasa.example"
     ;;
   *)
     err "環境（dev か prod）を指定してください"

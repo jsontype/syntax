@@ -12,7 +12,7 @@ issue #2892（開始時・終了時の挨拶文言を切り替えられるよう
 
 | 挨拶 | 作り方 | 根拠 |
 |---|---|---|
-| 開始の挨拶 | yaml の `template` に値を差し込んだ文をそのまま話す（`MANUAL`）。`{greeting}` は面接開始時刻（JST）で 6〜10 時「おはようございます」、10〜18 時「こんにちは」、それ以外「こんばんは」。`{interviewer_name}` は選んだ面接官名 | ilink-ai-backend `app/services/virtual_human_service/response_strategy/main.py`（START の分岐・`_get_time_based_greeting`）、`app/yaml/prompts/ja/status/greeting_*_start.yaml` |
+| 開始の挨拶 | yaml の `template` に値を差し込んだ文をそのまま話す（`MANUAL`）。`{greeting}` は面接開始時刻（JST）で 6〜10 時「おはようございます」、10〜18 時「こんにちは」、それ以外「こんばんは」。`{interviewer_name}` は選んだ面接官名 | wing-ai-backend `app/services/virtual_human_service/response_strategy/main.py`（START の分岐・`_get_time_based_greeting`）、`app/yaml/prompts/ja/status/greeting_*_start.yaml` |
 | 開始の挨拶（アルバイト） | yaml の先頭が `{greeting}` ではなく「こんにちは。」と直接書かれている | `greeting_part_time_start.yaml` |
 | 締めのあいさつ | `closing.yaml` の指示文で LLM が「{応募者の姓}さん、（面接内容の感想の一言）。本日は以上となります。お忙しい中お時間いただき、感謝申し上げます。」を作る（`DIALOGUE`） | `main.py`（END の分岐）、`app/yaml/prompts/ja/status/closing.yaml` |
 
@@ -28,7 +28,7 @@ issue #2892（開始時・終了時の挨拶文言を切り替えられるよう
 
 ## `job_interview_sections.initial_question` の扱い
 
-- ilink-ai-backend は `initial_question` をどこでも読んでいない（`JobInterviewSection` のモデルに列が無い。origin/main と release/* のすべてで確認）
+- wing-ai-backend は `initial_question` をどこでも読んでいない（`JobInterviewSection` のモデルに列が無い。origin/main と release/* のすべてで確認）
 - company-web の PUT `interview-config` はアジェンダを作るたびに行を作り直し、開始の挨拶の行には、マスタの置換文字列を固定値で埋めた文を入れる（`resolveSectionInitialQuestion`。「こんにちは」「田中美咲」と面接シーンごとの問いかけ）
 - 締めのあいさつの行は置換文字列を持たないので NULL のまま。画面の文はマスタの既定の文（「本日は以上となります。お忙しい中お時間いただき、感謝申し上げます。」）
 
@@ -52,10 +52,10 @@ issue #2892（開始時・終了時の挨拶文言を切り替えられるよう
 
 ## TTS の版
 
-| 順 | 決まる場所 | terras 本番 |
+| 順 | 決まる場所 | nest 本番 |
 |---|---|---|
 | 1 | 面接画面の URL のクエリ `tts_ver` | 付いていない |
-| 2 | ilink-frontend の環境変数 `NEXT_PUBLIC_TTS_VER` | 設定されていない |
+| 2 | wing-frontend の環境変数 `NEXT_PUBLIC_TTS_VER` | 設定されていない |
 | 3 | 既定 | v1（録音済みの音声を再生） |
 
 - アジェンダ v2 の AI面接ステップの面接画面の URL は `job_route_urls` の行にあり、ステップを作った時点の募集の面接 URL・面接シーンから作られる。募集編集で面接 URL を変えても既存の行は変わらない

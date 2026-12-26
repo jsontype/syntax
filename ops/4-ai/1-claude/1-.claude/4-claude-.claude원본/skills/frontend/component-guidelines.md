@@ -8,10 +8,10 @@ Jsontyperコンポーネントライブラリは以下の4つのパッケージ�
 
 | パッケージ                       | 説明                     | 参照元                        |
 | -------------------------------- | ------------------------ | ----------------------------- |
-| `@jsontyper-inc/component-ui`     | コンポーネントライブラリ | `/packages/component-ui/`     |
-| `@jsontyper-inc/component-theme`  | テーマ関連の設定         | `/packages/component-theme/`  |
-| `@jsontyper-inc/component-config` | Tailwind CSSの設定       | `/packages/component-config/` |
-| `@jsontyper-inc/component-icons`  | アイコンコンポーネント   | `/packages/component-icons/`  |
+| `@member-3inc/component-ui`     | コンポーネントライブラリ | `/packages/component-ui/`     |
+| `@member-3inc/component-theme`  | テーマ関連の設定         | `/packages/component-theme/`  |
+| `@member-3inc/component-config` | Tailwind CSSの設定       | `/packages/component-config/` |
+| `@member-3inc/component-icons`  | アイコンコンポーネント   | `/packages/component-icons/`  |
 
 ## 利用可能なコンポーネント
 
@@ -35,7 +35,7 @@ Jsontyperコンポーネントライブラリは以下の4つのパッケージ�
 **使用例:**
 
 ```tsx
-import { Button } from '@jsontyper-inc/component-ui';
+import { Button } from '@member-3inc/component-ui';
 
 <Button variant="fill" size="medium">送信</Button>
 <Button elementAs="a" href="/link">リンクボタン</Button>
@@ -63,7 +63,7 @@ import { Button } from '@jsontyper-inc/component-ui';
 **使用例:**
 
 ```tsx
-import { TextInput } from '@jsontyper-inc/component-ui';
+import { TextInput } from '@member-3inc/component-ui';
 
 // 通常のテキスト入力
 <TextInput
@@ -122,8 +122,8 @@ import { TextInput } from '@jsontyper-inc/component-ui';
 **使用例:**
 
 ```tsx
-import { Select } from '@jsontyper-inc/component-ui';
-import type { IconName } from '@jsontyper-inc/component-icons';
+import { Select } from '@member-3inc/component-ui';
+import type { IconName } from '@member-3inc/component-icons';
 
 const options = [
   { id: '1', label: '選択肢A', value: 'A', icon: 'add' as IconName },
@@ -158,7 +158,7 @@ const options = [
 **使用例:**
 
 ```tsx
-import { Modal } from '@jsontyper-inc/component-ui';
+import { Modal } from '@member-3inc/component-ui';
 
 <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}>
   <Modal.Header>タイトル</Modal.Header>
@@ -222,8 +222,8 @@ import { Modal } from '@jsontyper-inc/component-ui';
 ### アイコンの使用
 
 ```tsx
-import { Icon } from '@jsontyper-inc/component-ui';
-import type { IconName } from '@jsontyper-inc/component-icons';
+import { Icon } from '@member-3inc/component-ui';
+import type { IconName } from '@member-3inc/component-icons';
 
 <Icon name="add" size="medium" />
 <IconButton icon="close" variant="text" />
@@ -340,12 +340,12 @@ jsontyper-component v2 は Tailwind CSS v4 専用です。`tailwind.config.mjs` 
 ```css
 /* src/app/globals.css */
 @import 'tailwindcss' source('../');
-@import '@jsontyper-inc/component-ui/styles';
+@import '@member-3inc/component-ui/styles';
 ```
 
-- `@jsontyper-inc/component-ui/styles` が、デザイントークンの読み込みと、コンポーネントが内部で使うクラスの検出（`@source`）をまとめて行います。`.pnpm` の実体パスを指す `@source` や safelist は書きません。
+- `@member-3inc/component-ui/styles` が、デザイントークンの読み込みと、コンポーネントが内部で使うクラスの検出（`@member-4`）をまとめて行います。`.pnpm` の実体パスを指す `@member-4` や safelist は書きません。
 - `source('../')` は、アプリ側のクラスを探す起点を `src` に固定する指定です。外すと、Turbopack でアプリ自身のクラスが生成されなくなります。
-- `package.json` に直接書く依存は `@jsontyper-inc/component-ui` と `@jsontyper-inc/component-icons` の 2 つです。必ず同じバージョンに揃えます。`component-config` と `component-theme` は `component-ui` の依存として入ります。
+- `package.json` に直接書く依存は `@member-3inc/component-ui` と `@member-3inc/component-icons` の 2 つです。必ず同じバージョンに揃えます。`component-config` と `component-theme` は `component-ui` の依存として入ります。
 
 ### カスタムユーティリティ
 
@@ -404,10 +404,10 @@ jsontyper-component v2 は Tailwind CSS v4 専用です。`tailwind.config.mjs` 
 - デザイントークン（色、サイズ、フォーカススタイル等）が正しく適用される
 - 手動でのTailwindクラスによるスタイリングが不要になり、lint エラーを防止
 
-**ilink-frontendでの参考実装:**
+**wing-frontendでの参考実装:**
 
 ```tsx
-// ilink-frontend の date-input コンポーネントパターン
+// wing-frontend の date-input コンポーネントパターン
 // TextInput に type="date" を渡してネイティブ日付入力として使用
 <TextInput type="date" value={value} onChange={handleChange} onBlur={handleBlur} />
 ```
@@ -435,5 +435,5 @@ jsontyper-component v2 は Tailwind CSS v4 専用です。`tailwind.config.mjs` 
 ## 参考リンク
 
 - [コンポーネントライブラリリポジトリ](https://github.com/jsontyper/jsontyper-component)
-- [Storybook](https://storybook.jsontyper.co.jp/) - コンポーネントの確認
+- [Storybook](https://storybook.jsontyper.example/) - コンポーネントの確認
 - 迷ったときにどの資料を見るかは [figma-to-code.md](figma-to-code.md) の「迷ったときに見る資料」を参照

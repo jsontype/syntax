@@ -62,7 +62,7 @@ flowchart LR
 
 決定は discussion 論点 12。既存テーブルの読み取りだけで作り、ai-backend と DB は変えない。D の差し替え後は、人物要約と評価観点を `interview_metric_evaluations` から読む（読み取り API は `GET /api/companies/{companyCode}/jobs/{jobCode}/interview-sessions/{sessionId}/interview-report/interview-metric-evaluations`）。
 
-- 対象: 企業別カスタム（nishimatsuya-ap）を持たない全企業。default の SessionSummary（いまは EmptyState）を新しい実装に置き換える。nishimatsuya-ap のカスタム（動画チャプター）は当面そのまま
+- 対象: 企業別カスタム（customer-a-ap）を持たない全企業。default の SessionSummary（いまは EmptyState）を新しい実装に置き換える。customer-a-ap のカスタム（動画チャプター）は当面そのまま
 - 取得（既存 API のみ）: 発話は `GET /api/interview-sessions/[id]/feedback-report/dialogue-evaluation`、要約は `GET /api/interview-sessions/[id]/interview-report/interview-summaries`（state 省略で全行）。セクション区間と開始秒は発話の timestamp から算出する（既存チャプターと同じ方法。`useGetAgendas` は他コンポーネントの hook なので参照せず、必要なら実体を shared へ移す。移す場合はリファクタ PR を先に出す）
 - 突き合わせ: 発話の `section_text` と要約行の `state` の文字列一致（既存どおり）。要約が無いセクション（挨拶・終わりなど）は話題行を出さない
 - 画面の並び（上から。データが無い部位は見出しごと出さない）。大見出し（人物像・評価観点・アジェンダ毎の要約・情報収集項目）の下には罫線を引く。時刻の再生ボタンは、リンク色の 12px 太字。開閉ボタンは矢印のアイコンだけで、aria-label は残す（論点 21）
@@ -86,27 +86,27 @@ flowchart LR
 - [x] 人物要約の扱いを決める（論点 12-3: D レーンまで非表示）
 - [x] 取得 API と画面の設計（既存部品のみ）: 上の「設計 › A」
 - [x] 設計の確認と、載せる列車の決定（2026-10-17 着手承認。列車は release/20261027）
-- [x] 実装 PR（company-web）: [#3257](https://github.com/jsontyper/ilink/pull/3257)（base release/20261027、ブランチ feature/session-summary-default-existing-data）
+- [x] 実装 PR（company-web）: [#3257](https://github.com/jsontyper/wing/pull/3257)（base release/20261027、ブランチ feature/session-summary-default-existing-data）
 - [x] #3257 のレビュー指摘の対応（判定区分だけの観点を除外、話題名を Heading level 4 に。component-ui の丸ごとモックは vitest が CSS を扱えないため据え置き）。2026-10-17 release/20261027 にマージ
-- [x] E2E（access_code 付きのサマリータブ）: [#3259](https://github.com/jsontyper/ilink/pull/3259)（base release/20261027、6 シナリオ実走 pass）。release/20261027 にマージ
-- [x] 対話ログか面接レポートが無い回で、サマリーが約 7 秒読み込み表示のままになる（取得 API の 404 に既定 retry 3 回が効く）: [#3261](https://github.com/jsontyper/ilink/pull/3261) で 404 をリトライしないようにした
-- [x] interview-logs の README の SummaryComponent 表を #3257 に合わせる: [#3260](https://github.com/jsontyper/ilink/pull/3260)
-- [x] 話題行の中身を「AIの所見を見る」で開閉するアコーディオンに入れる: [#3271](https://github.com/jsontyper/ilink/pull/3271)
-- [x] 要約の「・」の文を見出しの下（アコーディオンの外）に出し、中は追加見極め内容とよかった点にする: [#3274](https://github.com/jsontyper/ilink/pull/3274)
-- [x] 評価観点の見出しの下に罫線と注意文を置く: [#3269](https://github.com/jsontyper/ilink/pull/3269)
-- [x] 点数を評価軸名のすぐ右に寄せる（評価軸名 | 点数 | 一言コメント | 開閉）: [#3270](https://github.com/jsontyper/ilink/pull/3270)（#3269 のブランチにマージし、#3269 と一緒に release へ）
-- [x] 一言コメント（short_comment）を出す: [#3273](https://github.com/jsontyper/ilink/pull/3273)
-- [x] 評価理由の「応募者の発言」に動画の時刻を付ける（対話ログとの照合）: [#3276](https://github.com/jsontyper/ilink/pull/3276)
-- [x] 動画モーダルの状態の変数名を `playingChapter`（型 `PlayingChapter`）に整理する（挙動は変えない）: [#3299](https://github.com/jsontyper/ilink/pull/3299)
-- [x] サマリータブ先頭の注意書きの文字を、評価観点の注意文と同じ `typography-body12regular text-text03`（12px）にする（AI面接タブの注意書きは変えない）: [#3297](https://github.com/jsontyper/ilink/pull/3297)
-- [x] 評価観点の注意文の文言を「AI評価は参考情報です。最終的な判断は、動画・文字起こしをご確認のうえで行ってください。」にする: [#3298](https://github.com/jsontyper/ilink/pull/3298)
-- [x] サマリータブの先頭に AI 生成の注意書きを出す: [#3284](https://github.com/jsontyper/ilink/pull/3284)
-- [x] 大見出しの下に罫線を引き、人物要約の見出しを「人物像」にする（人物要約が無ければセクションを出さない）: [#3285](https://github.com/jsontyper/ilink/pull/3285)
-- [x] 話題行を評価観点の下の「アジェンダ毎の要約」に移し、話題行の間の罫線をやめて間隔を 24px にする: [#3286](https://github.com/jsontyper/ilink/pull/3286)
-- [x] 話題行と評価観点の開閉ボタンを下矢印のアイコンだけにする（aria-label は残す）: [#3287](https://github.com/jsontyper/ilink/pull/3287)
-- [x] 評価観点の行の間の罫線をやめ、行送りを 52px に広げる: [#3288](https://github.com/jsontyper/ilink/pull/3288)
-- [x] 時刻の再生ボタンをリンク色の 12px 太字にする: [#3289](https://github.com/jsontyper/ilink/pull/3289)
-- [x] 開いた所見の文字の大きさをモックに合わせる（SummaryContent に任意の size small を足す。評価理由はもともとモックと同じ大きさ）: [#3292](https://github.com/jsontyper/ilink/pull/3292)
+- [x] E2E（access_code 付きのサマリータブ）: [#3259](https://github.com/jsontyper/wing/pull/3259)（base release/20261027、6 シナリオ実走 pass）。release/20261027 にマージ
+- [x] 対話ログか面接レポートが無い回で、サマリーが約 7 秒読み込み表示のままになる（取得 API の 404 に既定 retry 3 回が効く）: [#3261](https://github.com/jsontyper/wing/pull/3261) で 404 をリトライしないようにした
+- [x] interview-logs の README の SummaryComponent 表を #3257 に合わせる: [#3260](https://github.com/jsontyper/wing/pull/3260)
+- [x] 話題行の中身を「AIの所見を見る」で開閉するアコーディオンに入れる: [#3271](https://github.com/jsontyper/wing/pull/3271)
+- [x] 要約の「・」の文を見出しの下（アコーディオンの外）に出し、中は追加見極め内容とよかった点にする: [#3274](https://github.com/jsontyper/wing/pull/3274)
+- [x] 評価観点の見出しの下に罫線と注意文を置く: [#3269](https://github.com/jsontyper/wing/pull/3269)
+- [x] 点数を評価軸名のすぐ右に寄せる（評価軸名 | 点数 | 一言コメント | 開閉）: [#3270](https://github.com/jsontyper/wing/pull/3270)（#3269 のブランチにマージし、#3269 と一緒に release へ）
+- [x] 一言コメント（short_comment）を出す: [#3273](https://github.com/jsontyper/wing/pull/3273)
+- [x] 評価理由の「応募者の発言」に動画の時刻を付ける（対話ログとの照合）: [#3276](https://github.com/jsontyper/wing/pull/3276)
+- [x] 動画モーダルの状態の変数名を `playingChapter`（型 `PlayingChapter`）に整理する（挙動は変えない）: [#3299](https://github.com/jsontyper/wing/pull/3299)
+- [x] サマリータブ先頭の注意書きの文字を、評価観点の注意文と同じ `typography-body12regular text-text03`（12px）にする（AI面接タブの注意書きは変えない）: [#3297](https://github.com/jsontyper/wing/pull/3297)
+- [x] 評価観点の注意文の文言を「AI評価は参考情報です。最終的な判断は、動画・文字起こしをご確認のうえで行ってください。」にする: [#3298](https://github.com/jsontyper/wing/pull/3298)
+- [x] サマリータブの先頭に AI 生成の注意書きを出す: [#3284](https://github.com/jsontyper/wing/pull/3284)
+- [x] 大見出しの下に罫線を引き、人物要約の見出しを「人物像」にする（人物要約が無ければセクションを出さない）: [#3285](https://github.com/jsontyper/wing/pull/3285)
+- [x] 話題行を評価観点の下の「アジェンダ毎の要約」に移し、話題行の間の罫線をやめて間隔を 24px にする: [#3286](https://github.com/jsontyper/wing/pull/3286)
+- [x] 話題行と評価観点の開閉ボタンを下矢印のアイコンだけにする（aria-label は残す）: [#3287](https://github.com/jsontyper/wing/pull/3287)
+- [x] 評価観点の行の間の罫線をやめ、行送りを 52px に広げる: [#3288](https://github.com/jsontyper/wing/pull/3288)
+- [x] 時刻の再生ボタンをリンク色の 12px 太字にする: [#3289](https://github.com/jsontyper/wing/pull/3289)
+- [x] 開いた所見の文字の大きさをモックに合わせる（SummaryContent に任意の size small を足す。評価理由はもともとモックと同じ大きさ）: [#3292](https://github.com/jsontyper/wing/pull/3292)
 
 ### B. 基盤
 - [x] 実装イメージの Artifact（現行 / 企画 / 仮実装の経路を図で）: [評価生成の経路](https://claude.ai/artifact/P3qEJQCe6iZ9SGJsFyk6hj)
@@ -116,20 +116,20 @@ flowchart LR
 ### C. DB
 - [x] ER 図の Artifact（既存テーブル＋ evaluation_results ＋ AI面接評価設定の案）: [評価データの ER 図](https://claude.ai/artifact/SPwtnmW8vENJPT64A1dTNW)
 - [x] 論点 8（評価結果の置き方）の決定（実行状態の置き場は B レーン）
-- [x] ilink-frontend に `interview_metric_evaluations` を追加する DB スキーマの PR: [ilink-frontend #5901](https://github.com/jsontyper/ilink-frontend/pull/5901)（base release/20261027。部分 unique index は migration の raw SQL、JSON 列は interview_summaries に合わせて json 型）。job_applicant_id / job_id / company_id（nullable・RESTRICT）を追加し、2026-10-17 release/20261027 にマージ
-- [x] company-web への schema 同期: [#3258](https://github.com/jsontyper/ilink/pull/3258)（base release/20261027、schema.prisma のみ。InterviewerMaster.code のコメントのずれと schema 以外の既存のずれは混ぜていない）。release/20261027 にマージ
-- [x] ai-backend の SQLAlchemy モデル: [ilink-ai-backend #2460](https://github.com/jsontyper/ilink-ai-backend/pull/2460)（base release/20261027。FK は interview_report_id のみ宣言、job_applicant_id / job_id / company_id は ai-backend に参照先モデルが無いため素の列。部分 unique index はモデルに宣言しない）。release/20261027 にマージ
+- [x] wing-frontend に `interview_metric_evaluations` を追加する DB スキーマの PR: [wing-frontend #5901](https://github.com/jsontyper/wing-frontend/pull/5901)（base release/20261027。部分 unique index は migration の raw SQL、JSON 列は interview_summaries に合わせて json 型）。job_applicant_id / job_id / company_id（nullable・RESTRICT）を追加し、2026-10-17 release/20261027 にマージ
+- [x] company-web への schema 同期: [#3258](https://github.com/jsontyper/wing/pull/3258)（base release/20261027、schema.prisma のみ。InterviewerMaster.code のコメントのずれと schema 以外の既存のずれは混ぜていない）。release/20261027 にマージ
+- [x] ai-backend の SQLAlchemy モデル: [wing-ai-backend #2460](https://github.com/jsontyper/wing-ai-backend/pull/2460)（base release/20261027。FK は interview_report_id のみ宣言、job_applicant_id / job_id / company_id は ai-backend に参照先モデルが無いため素の列。部分 unique index はモデルに宣言しない）。release/20261027 にマージ
 
 ### D. 評価指標
-- [x] ai-backend: 共通パイプラインの移植（保存先 interview_metric_evaluations、既存レポートは不変）: [#2461](https://github.com/jsontyper/ilink-ai-backend/pull/2461)
-- [x] ai-backend: 指標の YAML（人物要約・回答の傾向・自社の評価軸）と生成 API（`POST /api/interview_metric_evaluations/`）: [#2462](https://github.com/jsontyper/ilink-ai-backend/pull/2462)
-- [x] ai-backend: 評価軸を 1 軸 1 ファイルに切り出し、版を v4・指標名を person_summary / overall_evaluation / axis に整理（discussion 論点 18）: [#2463](https://github.com/jsontyper/ilink-ai-backend/pull/2463)
-- [x] ai-backend: LLM の出力を JSON Schema で縛り、保存前に score を満点の範囲で確かめる（論点 19）: [#2464](https://github.com/jsontyper/ilink-ai-backend/pull/2464)
-- [x] ai-backend: harutaka_live の aspect 47 個をすべて axis に写す（指標からはまだ参照しない）: [#2465](https://github.com/jsontyper/ilink-ai-backend/pull/2465)
-- [x] ai-backend: 評価軸の出力に一言コメント short_comment（30 文字程度、必須）を足す。プロンプトと schema の両方、版は v4 のまま: [#2466](https://github.com/jsontyper/ilink-ai-backend/pull/2466)
-- [x] company-web: ドロワーメニュー「評価指標を解析」から生成 API を呼ぶ: [#3262](https://github.com/jsontyper/ilink/pull/3262)
-- [x] ilink-frontend: ai-backend の生成クライアントを再生成し、評価指標 API の型を足す: [ilink-frontend #5903](https://github.com/jsontyper/ilink-frontend/pull/5903)
-- [x] company-web: サマリータブの人物要約・評価観点を interview_metric_evaluations 読みに差し替え: 読み取り API [#3264](https://github.com/jsontyper/ilink/pull/3264)、hooks（人物要約と評価軸グループを読み、解析後に取り直す）[#3265](https://github.com/jsontyper/ilink/pull/3265)、画面と E2E [#3266](https://github.com/jsontyper/ilink/pull/3266)
+- [x] ai-backend: 共通パイプラインの移植（保存先 interview_metric_evaluations、既存レポートは不変）: [#2461](https://github.com/jsontyper/wing-ai-backend/pull/2461)
+- [x] ai-backend: 指標の YAML（人物要約・回答の傾向・自社の評価軸）と生成 API（`POST /api/interview_metric_evaluations/`）: [#2462](https://github.com/jsontyper/wing-ai-backend/pull/2462)
+- [x] ai-backend: 評価軸を 1 軸 1 ファイルに切り出し、版を v4・指標名を person_summary / overall_evaluation / axis に整理（discussion 論点 18）: [#2463](https://github.com/jsontyper/wing-ai-backend/pull/2463)
+- [x] ai-backend: LLM の出力を JSON Schema で縛り、保存前に score を満点の範囲で確かめる（論点 19）: [#2464](https://github.com/jsontyper/wing-ai-backend/pull/2464)
+- [x] ai-backend: tsubasa_live の aspect 47 個をすべて axis に写す（指標からはまだ参照しない）: [#2465](https://github.com/jsontyper/wing-ai-backend/pull/2465)
+- [x] ai-backend: 評価軸の出力に一言コメント short_comment（30 文字程度、必須）を足す。プロンプトと schema の両方、版は v4 のまま: [#2466](https://github.com/jsontyper/wing-ai-backend/pull/2466)
+- [x] company-web: ドロワーメニュー「評価指標を解析」から生成 API を呼ぶ: [#3262](https://github.com/jsontyper/wing/pull/3262)
+- [x] wing-frontend: ai-backend の生成クライアントを再生成し、評価指標 API の型を足す: [wing-frontend #5903](https://github.com/jsontyper/wing-frontend/pull/5903)
+- [x] company-web: サマリータブの人物要約・評価観点を interview_metric_evaluations 読みに差し替え: 読み取り API [#3264](https://github.com/jsontyper/wing/pull/3264)、hooks（人物要約と評価軸グループを読み、解析後に取り直す）[#3265](https://github.com/jsontyper/wing/pull/3265)、画面と E2E [#3266](https://github.com/jsontyper/wing/pull/3266)
 - [ ] 面接終了時のリアルタイム生成（後で）
 
 上の PR はすべて release/20261027 にマージ済みで、release/20261215 へのバックマージも済み。

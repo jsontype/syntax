@@ -8,11 +8,11 @@
 
 **Architecture:** company-web と同一イメージを ingress=INTERNAL_ONLY・LB 非接続で 2 本目デプロイし、middleware で「内部サービスのみ `/api/internal/` を開放、公開側は 404」に出し分ける。冪等性は DB 部分 unique index + unique violation 捕捉で担保する。設計書: `docs/internal-api/20260816-company-web-internal-design.md`
 
-**Tech Stack:** Next.js 16 App Router / Prisma / Terraform (terras-gcp-infra) / Cloud Build / Cloud Run
+**Tech Stack:** Next.js 16 App Router / Prisma / Terraform (nest-gcp-infra) / Cloud Build / Cloud Run
 
 **前提知識:**
 - PR #2144(`feature/entry-movie-applicant-api` ブランチ)に旧実装がある。lib・テストは流用し、middleware 方式(Origin 照合 + allowlist)は採用しない。PR #2144 はこの計画の完了後にクローズする
-- このリポジトリ(ilink)では Prisma migration を書かない。migration は ilink-frontend 側で行い、`npm run db:setup`(sh/sync-ilink-frontend.sh)で schema を同期する
+- このリポジトリ(wing)では Prisma migration を書かない。migration は wing-frontend 側で行い、`npm run db:setup`(sh/sync-wing-frontend.sh)で schema を同期する
 - 品質ゲート: `npm run format` → `npm run lint` → `npx vitest run`(type-check スクリプトは無いので `npx tsc --noEmit` の対象ファイル grep で代替)
 - コミットは各タスク末尾で行う(git add はファイル明示。`git add .` 禁止。ツール帰属を書かない)
 
@@ -20,7 +20,7 @@
 
 ---
 
-## Part A: company-web アプリ変更(ilink リポジトリ)
+## Part A: company-web アプリ変更(wing リポジトリ)
 
 作業ブランチ: `main` から `feature/company-web-internal-api` を作成。
 
@@ -34,7 +34,7 @@
 - [ ] **Step 1: ブランチ作成**
 
 ```bash
-cd ~/vh/ilink-1 && git checkout main && git pull --ff-only
+cd ~/vh/wing-1 && git checkout main && git pull --ff-only
 git checkout -b feature/company-web-internal-api
 ```
 
@@ -81,7 +81,7 @@ git commit -m "feat(company-web): E動画応募者登録の lib・監査ログ�
 /**
  * internalApiGuard のテスト
  *
- * /api/internal/ は ws↔iLink サーバー間 API の namespace。
+ * /api/internal/ は ws↔Wing サーバー間 API の namespace。
  * - 内部専用サービス(ENABLE_WS_INTERNAL_API=true かつ K_SERVICE が company-web-internal 前綴り)
  *   でのみ通し、公開側では 404 で存在自体を隠す
  * - env 単独の誤設定で公開側に開かないよう二重条件とする
@@ -115,14 +115,14 @@ describe('internalApiGuard', () => {
   it('内部サービス(env + K_SERVICE 前綴り一致)では通す(undefined)', () => {
     vi.stubEnv('NEXT_PUBLIC_ENV', 'development');
     vi.stubEnv('ENABLE_WS_INTERNAL_API', 'true');
-    vi.stubEnv('K_SERVICE', 'company-web-internal-terras-development');
+    vi.stubEnv('K_SERVICE', 'company-web-internal-nest-development');
     expect(internalApiGuard(createRequest(INTERNAL_PATH))).toBeUndefined();
   });
 
   it('公開側(フラグ無し)では 404 を返す', async () => {
     vi.stubEnv('NEXT_PUBLIC_ENV', 'development');
     vi.stubEnv('ENABLE_WS_INTERNAL_API', '');
-    vi.stubEnv('K_SERVICE', 'company-web-terras-development');
+    vi.stubEnv('K_SERVICE', 'company-web-nest-development');
     const result = internalApiGuard(createRequest(INTERNAL_PATH));
     expect(result).toBeDefined();
     expect(result!.status).toBe(404);
@@ -131,7 +131,7 @@ describe('internalApiGuard', () => {
   it('env=true でも K_SERVICE が internal 前綴りでなければ 404(誤設定対策)', () => {
     vi.stubEnv('NEXT_PUBLIC_ENV', 'development');
     vi.stubEnv('ENABLE_WS_INTERNAL_API', 'true');
-    vi.stubEnv('K_SERVICE', 'company-web-terras-development');
+    vi.stubEnv('K_SERVICE', 'company-web-nest-development');
     const result = internalApiGuard(createRequest(INTERNAL_PATH));
     expect(result!.status).toBe(404);
   });
@@ -139,7 +139,7 @@ describe('internalApiGuard', () => {
   it('K_SERVICE が internal でも env が true でなければ 404(誤設定対策)', () => {
     vi.stubEnv('NEXT_PUBLIC_ENV', 'development');
     vi.stubEnv('ENABLE_WS_INTERNAL_API', 'false');
-    vi.stubEnv('K_SERVICE', 'company-web-internal-terras-development');
+    vi.stubEnv('K_SERVICE', 'company-web-internal-nest-development');
     const result = internalApiGuard(createRequest(INTERNAL_PATH));
     expect(result!.status).toBe(404);
   });
@@ -190,7 +190,7 @@ function isInternalApiHost(): boolean {
 }
 
 /**
- * ws↔iLink サーバー間 API(/api/internal/)の出し分けガード。
+ * ws↔Wing サーバー間 API(/api/internal/)の出し分けガード。
  * 内部専用サービス上では通し、公開側では存在自体を隠すため 404 を返す
  * (401 だと API の存在を教えてしまう)。
  */
@@ -219,7 +219,7 @@ import { internalApiGuard, isInternalApiPath } from './middleware/internal-api-g
 
 ```typescript
 export async function proxy(req: NextRequest) {
-  // /api/internal/ は ws↔iLink サーバー間 API。内部専用サービス以外では存在しない扱い(404)。
+  // /api/internal/ は ws↔Wing サーバー間 API。内部専用サービス以外では存在しない扱い(404)。
   // 内部サービス上では呼び出し元ユーザーが存在しないため、Firebase 認証・CSRF のチェーンを通さない。
   if (isInternalApiPath(req.nextUrl.pathname)) {
     return internalApiGuard(req) ?? withPathnameHeader(req);
@@ -468,7 +468,7 @@ import { Prisma } from '@prisma/client';
     });
     return { data: toEntryMovieApplicant(created, input.language, true), error: null };
   } catch (e) {
-    // client_entry_id の部分 unique index(ilink-frontend 側 migration)により、
+    // client_entry_id の部分 unique index(wing-frontend 側 migration)により、
     // 並行リクエストの同時作成は片方が P2002 で落ちる。冪等応答として既存行を返す。
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
       const existing = await prisma.jobApplicant.findFirst({
@@ -504,7 +504,7 @@ git commit -m "feat(company-web): E動画応募者登録の冪等性を DB 制�
 - [ ] **Step 1: format / lint / 全テスト**
 
 ```bash
-cd ~/vh/ilink-1/services/company-web
+cd ~/vh/wing-1/services/company-web
 npm run format && npm run lint && npx vitest run
 ```
 
@@ -528,9 +528,9 @@ git commit -m "style(company-web): format 適用"
 
 ---
 
-## Part B: ilink-frontend — client_entry_id 部分 unique index
+## Part B: wing-frontend — client_entry_id 部分 unique index
 
-作業リポジトリ: `~/vh/ilink-frontend`(**注意: 自分の worktree で作業する。他ペインの worktree を触らない**)。ブランチ: `feat/job-applicant-client-entry-id-unique`。
+作業リポジトリ: `~/vh/wing-frontend`(**注意: 自分の worktree で作業する。他ペインの worktree を触らない**)。ブランチ: `feat/job-applicant-client-entry-id-unique`。
 
 ### Task B1: migration 追加
 
@@ -541,7 +541,7 @@ git commit -m "style(company-web): format 適用"
 - [ ] **Step 1: ブランチ作成**
 
 ```bash
-cd ~/vh/ilink-frontend && git checkout main && git pull --ff-only
+cd ~/vh/wing-frontend && git checkout main && git pull --ff-only
 git checkout -b feat/job-applicant-client-entry-id-unique
 ```
 
@@ -599,7 +599,7 @@ git add prisma/migrations prisma/schema.prisma
 git commit -m "feat(prisma): job_applicants.client_entry_id に部分 unique index を追加"
 git push -u origin feat/job-applicant-client-entry-id-unique
 gh pr create --draft --title "feat(prisma): job_applicants.client_entry_id に部分 unique index を追加" \
-  --body "E動画応募者登録 API(ws 中継)の冪等性を DB で担保する。詳細: ilink リポジトリ docs/internal-api/20260816-company-web-internal-design.md"
+  --body "E動画応募者登録 API(ws 中継)の冪等性を DB で担保する。詳細: wing リポジトリ docs/internal-api/20260816-company-web-internal-design.md"
 ```
 
 ### Task B2: company-web への schema 同期(B1 マージ後)
@@ -607,7 +607,7 @@ gh pr create --draft --title "feat(prisma): job_applicants.client_entry_id に�
 - [ ] **Step 1: schema-sync 実行**
 
 ```bash
-cd ~/vh/ilink-1/services/company-web && npm run db:setup
+cd ~/vh/wing-1/services/company-web && npm run db:setup
 ```
 
 Expected: schema.prisma が同期され `npx prisma generate` が走る。差分は JobApplicant のコメントのみ(部分 index は schema 非表現のため)
@@ -616,14 +616,14 @@ Expected: schema.prisma が同期され `npx prisma generate` が走る。差分
 
 ```bash
 git add services/company-web/prisma/schema.prisma
-git commit -m "chore(company-web): ilink-frontend から Prisma schema を同期"
+git commit -m "chore(company-web): wing-frontend から Prisma schema を同期"
 ```
 
 ---
 
-## Part C: terras-gcp-infra + cloudbuild
+## Part C: nest-gcp-infra + cloudbuild
 
-作業リポジトリ: `~/vh/terras-gcp-infra`。ブランチ: `feature/company-web-internal-service`。まず development のみ。stg/prod は dev 検証(C-4)合格後に同じ差分を展開する。
+作業リポジトリ: `~/vh/nest-gcp-infra`。ブランチ: `feature/company-web-internal-service`。まず development のみ。stg/prod は dev 検証(C-4)合格後に同じ差分を展開する。
 
 ### Task C1: run-frontend module に ingress 変数を追加
 
@@ -672,9 +672,9 @@ git commit -m "feat(run-frontend): ingress を変数化(default は現行値で�
 `setup_company_web.tf` の既存 `module "run-company-admin"` ブロックの直後に、**同ブロックをコピーして**次の変更を加えた `module "run-company-web-internal"` を追加する:
 
 ```hcl
-# ws↔iLink サーバー間 API 専用の内部サービス。
+# ws↔Wing サーバー間 API 専用の内部サービス。
 # 公開ドメイン(外部 LB)経由では到達できないよう、LB に接続せず ingress も INTERNAL_ONLY にする。
-# NEG・バックエンドサービス・IAP は作らない。設計: ilink リポジトリ docs/internal-api/20260816-company-web-internal-design.md
+# NEG・バックエンドサービス・IAP は作らない。設計: wing リポジトリ docs/internal-api/20260816-company-web-internal-design.md
 module "run-company-web-internal" {
   source            = "../../modules/run-frontend"
   # ... run-company-admin と同一の引数をすべてコピーした上で、以下だけ変える:
@@ -703,14 +703,14 @@ Expected: `Plan: N to add, 0 to change, 0 to destroy.`(add は run-company-web-i
 
 ```bash
 git add environments/development/setup_company_web.tf
-git commit -m "feat(development): company-web-internal(ws↔iLink 内部 API 専用サービス)を追加"
+git commit -m "feat(development): company-web-internal(ws↔Wing 内部 API 専用サービス)を追加"
 ```
 
-### Task C3: cloudbuild.yaml に内部サービスへのデプロイを追加(ilink リポジトリ)
+### Task C3: cloudbuild.yaml に内部サービスへのデプロイを追加(wing リポジトリ)
 
 **Files:**
-- Modify: `services/company-web/cloudbuild.yaml`(ilink リポジトリ、Part A のブランチ)
-- Modify: `environments/development/setup_company_web.tf` の cloudbuild substitutions(terras-gcp-infra)
+- Modify: `services/company-web/cloudbuild.yaml`(wing リポジトリ、Part A のブランチ)
+- Modify: `environments/development/setup_company_web.tf` の cloudbuild substitutions(nest-gcp-infra)
 
 - [ ] **Step 1: substitutions のデフォルトを追加**
 
@@ -761,7 +761,7 @@ git commit -m "feat(development): company-web-internal(ws↔iLink 内部 API 専
           --project ${_PROJECT_ID}
 ```
 
-- [ ] **Step 3: terras-gcp-infra 側の cloudbuild substitutions に実値を追加(development)**
+- [ ] **Step 3: nest-gcp-infra 側の cloudbuild substitutions に実値を追加(development)**
 
 `environments/development/setup_company_web.tf` の `module "cloudbuild-company-admin"` の `substitutions` に追加:
 
@@ -774,10 +774,10 @@ git commit -m "feat(development): company-web-internal(ws↔iLink 内部 API 専
 - [ ] **Step 4: コミット(両リポジトリ)**
 
 ```bash
-# ilink リポジトリ
+# wing リポジトリ
 git add services/company-web/cloudbuild.yaml
 git commit -m "feat(company-web): 内部専用サービスへの同一イメージデプロイを cloudbuild に追加"
-# terras-gcp-infra リポジトリ
+# nest-gcp-infra リポジトリ
 git add environments/development/setup_company_web.tf
 git commit -m "feat(development): company-web-internal のデプロイ substitution を追加"
 ```
@@ -787,10 +787,10 @@ git commit -m "feat(development): company-web-internal のデプロイ substitut
 - [ ] **Step 1: terraform apply(development)**
 
 ```bash
-cd ~/vh/terras-gcp-infra/environments/development && terraform apply
+cd ~/vh/nest-gcp-infra/environments/development && terraform apply
 ```
 
-- [ ] **Step 2: ilink 側 PR をマージ or dev ブランチ反映後、Cloud Build 実行を確認**
+- [ ] **Step 2: wing 側 PR をマージ or dev ブランチ反映後、Cloud Build 実行を確認**
 
 dev トリガー(push_condition の dev 相当ブランチ)で build が走り、`deploy-internal` step が成功することを Cloud Build ログで確認。
 
@@ -825,11 +825,11 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST \
 - [ ] **Step 1: dev 検証(C4)後、以下を Slack スレッドに投稿**
 
 内容(文面はユーザーが調整):
-1. 内部サービスの dev URL と、env `ILINK_COMPANY_WEB_INTERNAL_HOST` としての設定依頼。E動画応募者登録 API はこの URL の `/api/internal/v1/companies/{companyCode}/jobs/{jobCode}/entry-movie-applicant` を呼ぶ
+1. 内部サービスの dev URL と、env `WING_COMPANY_WEB_INTERNAL_HOST` としての設定依頼。E動画応募者登録 API はこの URL の `/api/internal/v1/companies/{companyCode}/jobs/{jobCode}/entry-movie-applicant` を呼ぶ
 2. リクエスト/レスポンス仕様(client_entry_id 必須、201/200 冪等、entry_url 返却)
 3. **API 契約の前提の認識合わせ**: client_entry_id は応募単位に一意で、別募集への使い回し・企業間の重複がないこと(workspace 側保証)
 4. 認証ヘッダー・Origin ヘッダーは不要
-5. 大谷さん向け: 不在中の進捗一報(依頼どおり)
+5. 担当者Cさん向け: 不在中の進捗一報(依頼どおり)
 
 ---
 

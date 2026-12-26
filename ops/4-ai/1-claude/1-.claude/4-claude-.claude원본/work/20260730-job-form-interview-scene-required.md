@@ -18,7 +18,7 @@ socio-future の募集で `interviewUrl` に `/interview/custom/socio-future?stt
 
 ### 応募者側の契約
 
-`ilink-frontend/src/hooks/use-interview-config.ts`:
+`wing-frontend/src/hooks/use-interview-config.ts`:
 
 ```ts
 const jobConfig: InterviewConfig | null =
@@ -57,7 +57,7 @@ interviewUrl: interviewScene === CUSTOM_SCENE ? trimmedInterviewUrl : null,
 
 - シーンセレクターは 新卒 / 中途 / アルバイト・パート に戻し、**シーンを必須**にする
 - 面接URLの直接指定は独立した**トグル**にする（自由入力は維持）
-- 応募者側（ilink-frontend）は変更しない
+- 応募者側（wing-frontend）は変更しない
 
 ## 実装内容
 

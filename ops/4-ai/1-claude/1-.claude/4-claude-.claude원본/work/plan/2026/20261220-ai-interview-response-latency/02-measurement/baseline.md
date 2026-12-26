@@ -2,7 +2,7 @@
 
 週は月曜 0:00 〜 日曜 24:00（日本時間）。測る区間は [../01-kpi-definition/](../01-kpi-definition/)、数える対象は [README.md](README.md) を参照。
 
-いまの値は `user_speech_end` → `vh_speaking_start`（③〜⑥）の区間で、KPI の区間（言い終わり → 音が鳴る）より短い。無音の判定・①・②・⑦は入っていない。
+いまの値は `user_speech_end` → `ai_speaking_start`（③〜⑥）の区間で、KPI の区間（言い終わり → 音が鳴る）より短い。無音の判定・①・②・⑦は入っていない。
 
 10 秒超・20 秒超は件数と、その週の発話数に対する割合。
 

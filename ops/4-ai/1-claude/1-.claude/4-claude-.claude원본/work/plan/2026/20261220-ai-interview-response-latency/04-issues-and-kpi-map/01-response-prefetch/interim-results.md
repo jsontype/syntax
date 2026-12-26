@@ -2,7 +2,7 @@
 
 - 調査日: 2026-12-21。
 - 実測は本番ログ（BigQuery）の読み取りだけ。対象は 2026-12-15 9〜21 時（JST）の、本番の音声認識 v2 の全接続。
-- 実装は両リポの `origin/release/20270107`（ilink-ai-backend `a9c3bc717`、ilink-frontend `af8bc7323`）を読んだ。実装・設定の変更と、API への試験はしていない。
+- 実装は両リポの `origin/release/20270107`（wing-ai-backend `a9c3bc717`、wing-frontend `af8bc7323`）を読んだ。実装・設定の変更と、API への試験はしていない。
 - 「実測」「計算」「第三者の報告」「推測」を分けて書いている。
 - 用語: 途中結果＝`is_final: false` の認識結果、確定＝`is_final: true` の認識結果、END＝発話終了の検知（`SPEECH_ACTIVITY_END`）。
 - 案の番号は [roadmap.md](roadmap.md)（案 3 ＝ 途中の文字起こしで作り、使い回す ＝ 手段 B・C・D。対応しない案）。
@@ -111,15 +111,15 @@ sequenceDiagram
 
 | 見たところ | 結果 | 場所（`origin/release/20270107`） |
 |---|---|---|
-| 画面が音声を送る間隔 | 100ms ごと（`MediaRecorder.start(100)`） | `ilink-frontend: src/components/contents/interview-screen/v2/stt/hooks/use-speech-to-text.hook.ts:659`（`v2/ap` の `:650`、`v2/mobile-ap` の `:665` も同じ） |
-| サーバーでの変換（ffmpeg） | 溜めない設定（`-fflags +nobuffer`・`-flush_packets 1`）。16kHz・100ms 単位で読み出す | `ilink-ai-backend: app/services/audio_transcoder.py:26,117,129,362` |
-| Google への送信 | 100ms の音声を 1 つずつ、そのまま送る。まとめ送り・間引きは無い | `ilink-ai-backend: app/services/v2/speech_recognition_streaming.py:340-404` |
+| 画面が音声を送る間隔 | 100ms ごと（`MediaRecorder.start(100)`） | `wing-frontend: src/components/contents/interview-screen/v2/stt/hooks/use-speech-to-text.hook.ts:659`（`v2/ap` の `:650`、`v2/mobile-ap` の `:665` も同じ） |
+| サーバーでの変換（ffmpeg） | 溜めない設定（`-fflags +nobuffer`・`-flush_packets 1`）。16kHz・100ms 単位で読み出す | `wing-ai-backend: app/services/audio_transcoder.py:26,117,129,362` |
+| Google への送信 | 100ms の音声を 1 つずつ、そのまま送る。まとめ送り・間引きは無い | `wing-ai-backend: app/services/v2/speech_recognition_streaming.py:340-404` |
 | Google からの受信 | 応答を 1 件ずつ、そのまま画面へ送る。途中結果を捨てる・間引く処理は無い | `同 :657-731` |
 | ストリームの張り直し | エラーのときと、Google 側が閉じたときだけ。周期的な張り直しは無い | `同 :562-650` |
-| 5 秒前後の定数 | ログの集計間隔（5.0 秒）、ffmpeg の後始末の上限（5.0 秒）、画面の「音声が止まった」の検知（5,000ms）。どれも途中結果の経路には無い | `同 :71`、`audio_transcoder.py:42`、`ilink-frontend: .../v2/stt/hooks/use-speech-to-text.hook.ts:42` |
+| 5 秒前後の定数 | ログの集計間隔（5.0 秒）、ffmpeg の後始末の上限（5.0 秒）、画面の「音声が止まった」の検知（5,000ms）。どれも途中結果の経路には無い | `同 :71`、`audio_transcoder.py:42`、`wing-frontend: .../v2/stt/hooks/use-speech-to-text.hook.ts:42` |
 
-- 音声認識の設定: モデル `chirp_3`、`ja-JP`、`interim_results=True`、`enable_voice_activity_events=True`、LINEAR16・16kHz・モノラル、内蔵のノイズ除去あり、`profanity_filter=True`、リージョンは `us`。`voice_activity_timeout` と `endpointing_sensitivity` は指定していない（`ilink-ai-backend: app/services/v2/speech_recognition_streaming.py:344-377`、`app/core/settings.py:99-105`）。
-- ライブラリ: google-cloud-speech は 2.33.0 固定（`ilink-ai-backend: pyproject.toml:32`）。最新は 2.41.0。2.33.0 より後で増えたストリーミングの設定は `endpointing_sensitivity`（2.37.0）だけ。
+- 音声認識の設定: モデル `chirp_3`、`ja-JP`、`interim_results=True`、`enable_voice_activity_events=True`、LINEAR16・16kHz・モノラル、内蔵のノイズ除去あり、`profanity_filter=True`、リージョンは `us`。`voice_activity_timeout` と `endpointing_sensitivity` は指定していない（`wing-ai-backend: app/services/v2/speech_recognition_streaming.py:344-377`、`app/core/settings.py:99-105`）。
+- ライブラリ: google-cloud-speech は 2.33.0 固定（`wing-ai-backend: pyproject.toml:32`）。最新は 2.41.0。2.33.0 より後で増えたストリーミングの設定は `endpointing_sensitivity`（2.37.0）だけ。
 
 ### モデルの作りとみている根拠
 
@@ -207,7 +207,7 @@ WITH raw AS (
   SELECT JSON_VALUE(json_raw,'$.textPayload') tp
   FROM `jsontyper-logging-platform-prod.logging_app.raw_logs`
   WHERE event_timestamp >= '2026-12-15 00:00:00+00' AND event_timestamp < '2026-12-15 12:00:00+00'
-    AND gcp_pj_id = 'terras-entry-interview-prod' AND service_name = 'api-entry-interview-production'
+    AND gcp_pj_id = 'nest-entry-interview-prod' AND service_name = 'api-entry-interview-production'
 )
 SELECT REGEXP_EXTRACT(tp, r'^\[STT-[A-Z]+\]') tag,
   REGEXP_EXTRACT(tp, r'is_final=(\w+)') f,
@@ -227,7 +227,7 @@ WITH raw AS (
   SELECT event_timestamp et, JSON_VALUE(json_raw,'$.textPayload') tp
   FROM `jsontyper-logging-platform-prod.logging_app.raw_logs`
   WHERE event_timestamp >= '2026-12-15 00:00:00+00' AND event_timestamp < '2026-12-15 12:00:00+00'
-    AND gcp_pj_id = 'terras-entry-interview-prod' AND service_name = 'api-entry-interview-production'
+    AND gcp_pj_id = 'nest-entry-interview-prod' AND service_name = 'api-entry-interview-production'
 ),
 ev AS (
   SELECT REGEXP_EXTRACT(tp, r'conn_id=(\w+)') conn,
@@ -313,7 +313,7 @@ WITH raw AS (
   SELECT event_timestamp et, JSON_VALUE(json_raw,'$.textPayload') tp
   FROM `jsontyper-logging-platform-prod.logging_app.raw_logs`
   WHERE event_timestamp >= '2026-12-15 00:00:00+00' AND event_timestamp < '2026-12-15 12:00:00+00'
-    AND gcp_pj_id = 'terras-entry-interview-prod' AND service_name = 'api-entry-interview-production'
+    AND gcp_pj_id = 'nest-entry-interview-prod' AND service_name = 'api-entry-interview-production'
 ),
 ev AS (
   SELECT REGEXP_EXTRACT(tp, r'conn_id=(\w+)') conn,

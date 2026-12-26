@@ -51,7 +51,7 @@
 - 2025/9 から自社の対話モデルを「PeopleX Conversation API」として外部提供（ロボット・家電・アプリ向け）。[MONOist](https://monoist.itmedia.co.jp/mn/articles/2509/09/news015.html)
 - ロープレ用の対話モデルは自社の「Conversation AI」が土台で、2026/5 に「Model Raccoon」に更新（抑揚・読み間違い軽減）。他社モデル名の記述なし。[PR TIMES](https://prtimes.com/main/html/rd/p/000000246.000139786.html)
 - 人事特化 LLM を「自社環境で開発」中（シリーズA 54.5 億円、2026/9）。[THE BRIDGE](https://thebridge.jp/2026/09/peoplex-raises-series-a-to-develop-hr-llm-and-athena)。製品ページでは「人事特化ローカルLLM（Coming soon）」= 未リリース。[AI面接 製品ページ](https://peoplex.jp/ai-interview/)
-- テックブログ（Zenn）：
+- サンプル社47ブログ（Zenn）：
   - 音声エージェント入門の翻訳記事（2025/11）で「業務ではWebSocketを使っている」「PeopleXでは音声エージェントのサービスを開発しています」。カスケード型（STT→LLM→TTS）と speech-to-speech 型（OpenAI Realtime 等）を紹介し、後者は「本番利用にはまだ課題が多い」との原文を紹介。[Zenn](https://zenn.dev/peoplex_blog/articles/dc1ccfa43dca98)
   - 2026/10 に Microsoft **MAI-Transcribe-2-Streaming** と ElevenLabs Scribe v2 Realtime の日本語比較。話し終わってから確定結果まで MAI 約 0.22s・ElevenLabs 約 0.33s、最初の途中結果まで MAI 約 0.42s・ElevenLabs 約 1.64s（オフィス環境）。MAI はサーバー側 VAD が無く、クライアントが無音検出して commit を送る必要あり。どちらを本番で使っているかは書いていない。[Zenn](https://zenn.dev/peoplex_blog/articles/38169a03cca959)
 - 求人票には技術スタックの記述なし。[HRMOS](https://hrmos.co/pages/peoplex/jobs/00)
@@ -373,11 +373,11 @@
 - [「PeopleX AIロープレ」、AI対話モデルを「Model Raccoon」にアップデート](https://prtimes.com/main/html/rd/p/000000246.000139786.html)（PR TIMES・2026/5/1・自社 Conversation AI が土台、他社モデル名なし）
 - [自社製品にAI対話モデルを実装可能に PeopleXが外部提供を開始](https://monoist.itmedia.co.jp/mn/articles/2509/09/news015.html)（MONOist・2025/9/9・Conversation API の外部提供、遅延の記述なし）
 - [人事AIのPeopleX、54億5,000万円調達 人事特化LLMと「Athena」を開発](https://thebridge.jp/2026/09/peoplex-raises-series-a-to-develop-hr-llm-and-athena)（THE BRIDGE・2026/9/7・人事特化 LLM を自社環境で開発）
-- [音声AI & 音声エージェント図解入門](https://zenn.dev/peoplex_blog/articles/dc1ccfa43dca98)（PeopleX テックブログ・2025/11/11・「業務ではWebSocket」、speech-to-speech は本番に課題）
-- [「PeopleX AI面接」のLLMベースの多言語化戦略](https://zenn.dev/peoplex_blog/articles/edbc49d3bfe8d0)（PeopleX テックブログ・2026/2/2・翻訳運用のみ、音声構成の記述なし）
-- [MAI-Transcribe-2 の文字起こし性能を検証したら圧倒的だった](https://zenn.dev/peoplex_blog/articles/38169a03cca959)（PeopleX テックブログ・2026/10/4・MAI と ElevenLabs のストリーミング STT 比較、確定 0.22s/0.33s）
-- [PeopleX テックブログ RSS](https://zenn.dev/p/peoplex_blog/feed)（Zenn・2026/12 時点の直近 20 記事のタイトル。音声関連は MAI-Transcribe-2 の 1 本のみ）
-- [PeopleX テックブログ トップ](https://zenn.dev/p/peoplex_blog)（Zenn・記事一覧は取得できず）
+- [音声AI & 音声エージェント図解入門](https://zenn.dev/peoplex_blog/articles/dc1ccfa43dca98)（PeopleX サンプル社47ブログ・2025/11/11・「業務ではWebSocket」、speech-to-speech は本番に課題）
+- [「PeopleX AI面接」のLLMベースの多言語化戦略](https://zenn.dev/peoplex_blog/articles/edbc49d3bfe8d0)（PeopleX サンプル社47ブログ・2026/2/2・翻訳運用のみ、音声構成の記述なし）
+- [MAI-Transcribe-2 の文字起こし性能を検証したら圧倒的だった](https://zenn.dev/peoplex_blog/articles/38169a03cca959)（PeopleX サンプル社47ブログ・2026/10/4・MAI と ElevenLabs のストリーミング STT 比較、確定 0.22s/0.33s）
+- [PeopleX サンプル社47ブログ RSS](https://zenn.dev/p/peoplex_blog/feed)（Zenn・2026/12 時点の直近 20 記事のタイトル。音声関連は MAI-Transcribe-2 の 1 本のみ）
+- [PeopleX サンプル社47ブログ トップ](https://zenn.dev/p/peoplex_blog)（Zenn・記事一覧は取得できず）
 - [AI面接オープンポジション](https://hrmos.co/pages/peoplex/jobs/00)（PeopleX 求人・技術スタックの記述なし）
 - [Evaluating STT × LLM × TTS Combinations for AI Interview Systems](https://arxiv.org/html/2507.16835v2)（micro1 ほか・2025/8/21・Zara のカスケード構成と部品比較、遅延の数値なし）
 - [micro1 Zara](https://micro1.ai/zara)（micro1・音声・速度の記述なし）

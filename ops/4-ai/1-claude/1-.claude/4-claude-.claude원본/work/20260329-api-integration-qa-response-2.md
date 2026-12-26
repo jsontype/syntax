@@ -18,13 +18,13 @@ job_codeは「求人」を識別するユニークコードです。1つのjob_c
 
 #### b. データのライフサイクル
 
-- **作成**: harutaka管理画面より求人を作成する際に設定されます。
+- **作成**: tsubasa管理画面より求人を作成する際に設定されます。
 - **変更**: job_code自体は作成後に変更されません。求人の有効/無効の切り替え（is_active）や利用期間（start_date / end_date）の設定は管理画面から可能です。
 - **削除**: 論理削除方式です。管理画面から求人を削除した場合、APIからは参照不可となります。
 
 #### c. 想定される運用フロー
 
-harutaka管理画面にて、企業のご担当者様が求人を作成・管理いただく運用を想定しております。API連携開始前にharutaka管理画面で求人を作成し、そのjob_codeをATS側に連携いただく流れとなります。なお、求人一覧取得API（`GET /api/v1/oauths/jobs`）を使用して、現在有効なjob_codeの一覧をプログラム的に取得することも可能です。
+tsubasa管理画面にて、企業のご担当者様が求人を作成・管理いただく運用を想定しております。API連携開始前にtsubasa管理画面で求人を作成し、そのjob_codeをATS側に連携いただく流れとなります。なお、求人一覧取得API（`GET /api/v1/oauths/jobs`）を使用して、現在有効なjob_codeの一覧をプログラム的に取得することも可能です。
 
 ---
 
@@ -44,11 +44,11 @@ harutaka管理画面にて、企業のご担当者様が求人を作成・管理
 
 #### a. company_codeの概念
 
-はい、ご認識の通りです。company_codeはharutaka利用企業単位の識別子です。1つの企業（harutakaのご契約企業）に対して1つのcompany_codeが割り当てられます。
+はい、ご認識の通りです。company_codeはtsubasa利用企業単位の識別子です。1つの企業（tsubasaのご契約企業）に対して1つのcompany_codeが割り当てられます。
 
 #### b. どのように決定・提供されるか
 
-company_codeは企業がharutakaを契約する際に決定されます。harutaka管理画面からの直接確認に加え、認証API（`POST /api/v1/oauths/authorizations`）で取得したaccess_tokenを使用して求人一覧API（`GET /api/v1/oauths/jobs`）を呼び出すことで、レスポンスに含まれるcompany_codeから確認することも可能です。
+company_codeは企業がtsubasaを契約する際に決定されます。tsubasa管理画面からの直接確認に加え、認証API（`POST /api/v1/oauths/authorizations`）で取得したaccess_tokenを使用して求人一覧API（`GET /api/v1/oauths/jobs`）を呼び出すことで、レスポンスに含まれるcompany_codeから確認することも可能です。
 
 ---
 
@@ -128,7 +128,7 @@ AI面接では、応募者の受検方式として以下の2つをご用意し�
 
 #### ② 事業者コード
 
-- v5仕様書記載: `POST https://app.entry-interview.harutaka.jp/{事業者コード}?company_code=xxx&job_code=yyy`（`20260225_AI面接_外部連携API.md:259`）
+- v5仕様書記載: `POST https://app.entry-interview.tsubasa.example/{事業者コード}?company_code=xxx&job_code=yyy`（`20260225_AI面接_外部連携API.md:259`）
 - コード上では`ats_integration`に対応。現在AOL連携では `ats_integration = "aol"` を固定値として使用（`services/external-api/app/api/v1/oauths/job_candidates.py:96`）
 - 面接URL生成: `{APP_URL}/{ats_integration}?company_code={company_code}&job_code={job_code}`（`services/external-api/app/services/job_candidates/main.py:284-285`）
 

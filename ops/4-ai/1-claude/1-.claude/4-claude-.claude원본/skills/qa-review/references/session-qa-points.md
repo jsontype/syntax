@@ -44,7 +44,7 @@
 ### ▪️ 環境
 
 - 画面の種類を最初に書く：`AI面接(企業設定のみ)` / `AI面接（agenda v2）` / `AI面接応募者画面のみ` / `企業管理画面のみ` / `全環境`
-- 特定の企業だけの変更なら、企業コードと企業名を書く（例：`AI面接(企業設定のみ)　r-recruit（株式会社リクルート）`）
+- 特定の企業だけの変更なら、企業コードと企業名を書く（例：`AI面接(企業設定のみ)　r-recruit（株式会社サンプル社2）`）
 - レポート生成や CSV ダウンロードなど、面接画面以外にも影響があれば行を分けて書く
 
 ### ▪️ 観点
@@ -78,8 +78,8 @@
 
 | 画面 | QA環境 | 本番 |
 |------|--------|------|
-| 企業管理画面（company-web） | `https://company.development.terras.harutaka-dev.jp/` | `https://company.entry-interview.harutaka.jp/` |
-| 応募者画面（ilink-frontend） | `https://app.development.terras.harutaka-dev.jp/` | `https://app.entry-interview.harutaka.jp/` |
+| 企業管理画面（company-web） | `https://company.development.nest.tsubasa-dev.example/` | `https://company.entry-interview.tsubasa.example/` |
+| 応募者画面（wing-frontend） | `https://app.development.nest.tsubasa-dev.example/` | `https://app.entry-interview.tsubasa.example/` |
 
 - 応募者画面の入口：`/?company_code={companyCode}&job_code={jobCode}`
 - 面談ログ：`/jobs/{jobCode}/dashboard/interview-logs`
@@ -131,7 +131,7 @@
 
 ```
 ▪️ 環境
-・AI面接（応募者画面：ilink-frontend／管理画面：ilink company-web）
+・AI面接（応募者画面：wing-frontend／管理画面：wing company-web）
 
 ▪️ 観点
 【管理画面】
@@ -149,8 +149,8 @@
 ・スマホでアクセスした場合、既存のチュートリアル版入力画面と同じ挙動（入力画面は表示、次の画面でスマホ案内へ）になること
 
 ▪️ URL
-・QA環境（管理画面）：https://company.development.terras.harutaka-dev.jp/jobs/
-・QA環境（応募者）：https://app.development.terras.harutaka-dev.jp/?company_code=city-ukiha&job_code=（QA で上記設定にした募集の job_code）
+・QA環境（管理画面）：https://company.development.nest.tsubasa-dev.example/jobs/
+・QA環境（応募者）：https://app.development.nest.tsubasa-dev.example/?company_code=city-ukiha&job_code=（QA で上記設定にした募集の job_code）
 ・本番環境：リリース後、うきは市の募集を管理画面から切り替えてから確認
 ```
 
@@ -158,7 +158,7 @@
 
 ```
 ▪️ 環境
-・AI面接(企業設定のみ)　r-recruit（株式会社リクルート）
+・AI面接(企業設定のみ)　r-recruit（株式会社サンプル社2）
 ・面接後のレポート生成（総合評価）
 ・企業管理画面（面談ログの CSV ダウンロード）
 
@@ -216,11 +216,11 @@
 
 ▪️ URL
 （QA環境）
-・面談ログ：https://company.development.terras.harutaka-dev.jp/jobs/{jobCode}/dashboard/interview-logs
-・中継ページ：https://company.development.terras.harutaka-dev.jp/applicant-report/{sessionId}
+・面談ログ：https://company.development.nest.tsubasa-dev.example/jobs/{jobCode}/dashboard/interview-logs
+・中継ページ：https://company.development.nest.tsubasa-dev.example/applicant-report/{sessionId}
 （本番）
-・面談ログ：https://company.entry-interview.harutaka.jp/jobs/{jobCode}/dashboard/interview-logs
-・中継ページ：https://company.entry-interview.harutaka.jp/applicant-report/{sessionId}
+・面談ログ：https://company.entry-interview.tsubasa.example/jobs/{jobCode}/dashboard/interview-logs
+・中継ページ：https://company.entry-interview.tsubasa.example/applicant-report/{sessionId}
 ```
 
 ### 実例 8：条件で結果が分かれる修正（見出しで段落に分ける）

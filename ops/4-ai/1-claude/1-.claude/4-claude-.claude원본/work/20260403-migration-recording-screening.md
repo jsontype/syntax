@@ -2,44 +2,44 @@
 
 ## 概要
 
-harutakaの録画選考機能をAI面接（ilink / ilink-frontend）に移植する。
-harutakaには動画選考・動画解析・Web面接・管理画面の機能がある。
-今回の移行対象は**動画選考（動画をアップロードして投稿する機能）のみ**。移行先はilink-frontend。
+tsubasaの録画選考機能をAI面接（wing / wing-frontend）に移植する。
+tsubasaには動画選考・動画解析・Web面接・管理画面の機能がある。
+今回の移行対象は**動画選考（動画をアップロードして投稿する機能）のみ**。移行先はwing-frontend。
 管理画面については今回は対象外とし、必要に応じて今後移行する。
 
 ## 関連リポジトリ
 
 ### 移行先
 
-- `ilink` — 企業向け（company-web）
-- `ilink-frontend` — 応募者向け（今回の移行先）
+- `wing` — 企業向け（company-web）
+- `wing-frontend` — 応募者向け（今回の移行先）
 
 ### 移行元（調査対象）
 
-- `HARUTAKA_Frontend`
-- `HARUTAKA_Server`
-- `harutaka-v1-headquarter`
-- `harutaka-ef-nlp`：前処理ではあるが今回は不要だと考える：https://github.com/jsontyper/harutaka-ef-nlp
-- `harutaka-ef-nlp-infra`：上記のインフラ：https://github.com/jsontyper/harutaka-ef-nlp-infra/tree/main
+- `TSUBASA_Frontend`
+- `TSUBASA_Server`
+- `tsubasa-v1-headquarter`
+- `tsubasa-ef-nlp`：前処理ではあるが今回は不要だと考える：https://github.com/jsontyper/tsubasa-ef-nlp
+- `tsubasa-ef-nlp-infra`：上記のインフラ：https://github.com/jsontyper/tsubasa-ef-nlp-infra/tree/main
 
 ## 前提事項
 
-### ilink: 企業向け
+### wing: 企業向け
 
-- リポジトリ: `ilink`（モノレポ）
+- リポジトリ: `wing`（モノレポ）
 - 主要サービス: `services/company-web`（Next.js 16, App Router, React 19, Tailwind CSS 4, Prisma）
 - 用途: 企業が募集・応募者・面接結果を管理する画面
 - 主なページ:
   - `(entry)/` — 募集一覧（`/`）、募集ダッシュボード（`/jobs/[jobCode]/dashboard/`）、募集編集、面接レポート
   - `(ats)/` — ATS/OAuth連携（候補者登録、レポート参照）
 - API（BFF層）: `/api/companies/[companyCode]/...`、`/api/interview-sessions/[sessionId]/...` 等
-- DB: Prisma（PostgreSQL / AlloyDB）。**スキーマはilink-frontendから同期**（`npm run db:setup`）
+- DB: Prisma（PostgreSQL / AlloyDB）。**スキーマはwing-frontendから同期**（`npm run db:setup`）
 - コンポーネント構成: `contents/` → `features/` → `shared/` の3層構造
-- UIライブラリ: `@jsontyper-inc/component-ui`
+- UIライブラリ: `@member-3inc/component-ui`
 
-### ilink-frontend: 応募者向け
+### wing-frontend: 応募者向け
 
-- リポジトリ: `ilink-frontend`
+- リポジトリ: `wing-frontend`
 - スタック: Next.js 14, App Router, React, TypeScript, Tailwind CSS, Prisma
 - 用途: 応募者がAI面接を受ける画面
 - **DB管理はこちらが担当**（マイグレーション・Seed含む）
@@ -52,10 +52,10 @@ harutakaには動画選考・動画解析・Web面接・管理画面の機能が
 - API: `/api/` 配下に多数（interview-sessions, jobs, companies, feedback-reports, upload-video-chunk 等）
 - 認証: NextAuth.js + AWS Cognito
 - 特徴的な技術:
-  - 3D Virtual Human（VRM/Three.js）
+  - 3D AI avatar（VRM/Three.js）
   - リアルタイム音声処理（VAD/ONNX）
-  - マルチブランド対応（OfferBox, uCareer, Harutaka）
-- コンポーネント構成: `contents/` → `features/` → `shared/` の3層構造（ilinkと同じパターン）
+  - マルチブランド対応（jobsite-a, uCareer, Tsubasa）
+- コンポーネント構成: `contents/` → `features/` → `shared/` の3層構造（wingと同じパターン）
 - DB: Prisma（MySQL主体 + PostgreSQL/AlloyDB）。マイグレーション・Seedはこちらで管理
 
 ## 調査項目
@@ -64,7 +64,7 @@ harutakaには動画選考・動画解析・Web面接・管理画面の機能が
 
 #### 1-1. DB（スキーマ・テーブル構成・ER図）
 
-録画選考に関連するテーブル一覧（HARUTAKA_Server、Ridgepoleによるスキーマ管理）。
+録画選考に関連するテーブル一覧（TSUBASA_Server、Ridgepoleによるスキーマ管理）。
 
 ##### 中核テーブル
 
@@ -139,8 +139,8 @@ companies ─── jobs ─── job_basic_infos
 
 #### 1-2. API リスト
 
-HARUTAKA_Server（Rails API）の録画選考関連エンドポイント。全て `/api/v1/` 配下。
-参照: `HARUTAKA_Server/config/routes.rb`
+TSUBASA_Server（Rails API）の録画選考関連エンドポイント。全て `/api/v1/` 配下。
+参照: `TSUBASA_Server/config/routes.rb`
 
 ##### 応募者向け（front namespace）— 録画選考の中心
 
@@ -198,8 +198,8 @@ HARUTAKA_Server（Rails API）の録画選考関連エンドポイント。全�
 
 #### 1-3. ページリスト
 
-HARUTAKA_Frontend の `packages/candidate/` が応募者向けフロントエンド（SPA、React + webpack）。
-参照: `HARUTAKA_Frontend/packages/candidate/src/scripts/pages/`
+TSUBASA_Frontend の `packages/candidate/` が応募者向けフロントエンド（SPA、React + webpack）。
+参照: `TSUBASA_Frontend/packages/candidate/src/scripts/pages/`
 
 ##### Entry（エントリー・ログイン）
 
@@ -366,14 +366,14 @@ HARUTAKA_Frontend の `packages/candidate/` が応募者向けフロントエン
 - 文字起こしだけはリアルタイムで実行している
   - 動画を上げる → s3に入る → media converterが検知する → mp4に変換される → 文字起こしだけ対応する
 - 下記ドキュメント化
-  - https://www.notion.so/jsontyper/D_20221214_EF-096d852a32f34882aa4a65ef40a5987d
+  - https://example.com/internal-link
 - 途中離脱
   - 途中離脱等の場合に、current_question_idを都度設定する必要があるのでその点を考慮する
 ```
 create_table "job_candidates", id: :integer, options: "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=COMPRESSED", force: :cascade do |t|
   t.integer "current_question_id"
 ```
-- APIは、https://github.com/jsontyper/HARUTAKA_Server/blob/master/app/controllers/api/v1/questions_controller.rb
+- APIは、https://github.com/jsontyper/TSUBASA_Server/blob/master/app/controllers/api/v1/questions_controller.rb
 - 無音動画検出:これはリリースしたが動いていないかも
 - アップロードのところが、古い技術なので、その辺りの調査は行った方が良い (通信環境が悪くても対応できる仕組みにした方が良い)
 - フロントでキャッシュして、streamingで見なければいけない (動画セミナーに関して瀬戸さんに確認)

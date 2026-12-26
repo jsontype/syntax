@@ -179,4 +179,4 @@ AI面接プロジェクトのセキュリティ実装状況をまとめたドキ
 ## 最終更新
 
 - **更新日**: 2026年1月
-- **確認バージョン**: ilink-gcp-infra, terras-gcp-infra の最新コミット
+- **確認バージョン**: wing-gcp-infra, nest-gcp-infra の最新コミット

@@ -1,11 +1,11 @@
 # AOL連携に関するご質問への回答
 
 **作成日:** 2026-02-03
-**宛先:** 株式会社タップ 相原様
+**宛先:** 株式会社サンプル社3 担当者R様
 
 # 原文
 
-harutaka AI面接につきまして、資料を拝見させていただきまして、
+tsubasa AI面接につきまして、資料を拝見させていただきまして、
 いくつかご質問させていただきたく存じます。
 
 現在、録画・ライブ面接連携では GET /api/v1/oauths/jobs で募集一覧を取得し、
@@ -36,7 +36,7 @@ Q6. iframe表示を想定しておりますが、応募者情報取得 APIのレ
 
 # 回答内容
 
-harutaka AI面接につきまして、資料を拝見させていただきまして、
+tsubasa AI面接につきまして、資料を拝見させていただきまして、
 いくつかご質問させていただきたく存じます。
 
 現在、録画・ライブ面接連携では GET /api/v1/oauths/jobs で募集一覧を取得し、
@@ -106,7 +106,7 @@ Q6. iframe表示を想定しておりますが、応募者情報取得 APIのレ
 
 ```bash
 curl -H "Authorization: Bearer {access_token}" \
-     -X GET https://developers.entry-interview.harutaka.jp/api/v1/oauth/jobs
+     -X GET https://developers.entry-interview.tsubasa.example/api/v1/oauth/jobs
 ```
 
 レスポンス例：
@@ -179,13 +179,13 @@ curl -H "Authorization: Bearer {access_token}" \
 AI面接のレポートは、応募者情報取得APIのレスポンスに含まれる `company_report_url` から閲覧可能：
 ```json
 {
-  "company_report_url": "https://app.entry-interview.harutaka.jp/company-report/{interview_uuid}"
+  "company_report_url": "https://app.entry-interview.tsubasa.example/company-report/{interview_uuid}"
 }
 ```
 
 また、閲覧用URL形式でのアクセスも可能：
 ```
-https://app.entry-interview.harutaka.jp/oauth/candidate?access_token={ACCESS_TOKEN}&client_entry_id={CLIENT_ENTRY_ID}
+https://app.entry-interview.tsubasa.example/oauth/candidate?access_token={ACCESS_TOKEN}&client_entry_id={CLIENT_ENTRY_ID}
 ```
 
 **TODO:** AOL側で画面表示が必要な場合、要件を先方と詰める
@@ -219,7 +219,7 @@ https://app.entry-interview.harutaka.jp/oauth/candidate?access_token={ACCESS_TOK
 
 ### 現在のAI面接外部連携API仕様
 
-- **HOST:** `https://developers.entry-interview.harutaka.jp`
+- **HOST:** `https://developers.entry-interview.tsubasa.example`
 - **API仕様書:** AI面接_外部連携API_(v3).pdf
 
 ### 実装状況

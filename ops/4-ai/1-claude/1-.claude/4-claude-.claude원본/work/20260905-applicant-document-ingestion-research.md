@@ -16,7 +16,7 @@ ES・職務経歴書・適性試験結果などのファイルを、自社の解
 
 | # | 経路 | 分類 | 現状 |
 |---|---|---|---|
-| ① | 受験者本人がアップロード | 受験時登録 | **実装済み**（ilink-frontend の interview-forms `file-upload`） |
+| ① | 受験者本人がアップロード | 受験時登録 | **実装済み**（wing-frontend の interview-forms `file-upload`） |
 | ② | 採用担当者 / RPO が 1 名ずつ画面から | 事前登録 | 未実装 |
 | ③ | 採用担当者 / RPO が一括で | 事前登録 | 未実装 |
 | ④ | ATS から API 連携 | 事前登録 | 未実装（登録 API のみ存在） |
@@ -32,15 +32,15 @@ ES・職務経歴書・適性試験結果などのファイルを、自社の解
 
 「アップロード → 保管 → 解析 → AI面接 → 管理画面で閲覧」の縦串が既に 1 本通っている。**今回の新経路は、この縦串のどこに合流させるかを決める話**になる。
 
-### 1-1. 設問定義（ilink-frontend）
+### 1-1. 設問定義（wing-frontend）
 
 - `src/configs/interview-forms/configs/*.config.ts` に企業ごとの設問グループを **コードでハードコード**（canon / east-ntt / nichia / skylark / realizegroup / resume-demo 等）。
 - `component: 'file-upload'`、`validation: { maxFileSize, allowedTypes, message }`（例: canon は PDF のみ・10MB）。
 - 管理画面から「この募集ではどの書類を集めるか」を設定する仕組みは**無い**（企業ごとに config ファイルを足す運用）。
 
-参照: `ilink-frontend/src/configs/interview-forms/configs/canon-resume-interview-v1.config.ts`, `.../types.ts`
+参照: `wing-frontend/src/configs/interview-forms/configs/canon-resume-interview-v1.config.ts`, `.../types.ts`
 
-### 1-2. アップロード（ilink-frontend）
+### 1-2. アップロード（wing-frontend）
 
 `POST /api/upload-resume-file`（multipart / XHR で進捗表示）
 
@@ -49,9 +49,9 @@ ES・職務経歴書・適性試験結果などのファイルを、自社の解
 - 既定許可形式: pdf / doc / docx / xls / xlsx。既定上限 10MB。
 - ファイル内容の **SHA-256** を算出して返す（「同じ ES か」を内容ベースで判定するため）。
 
-参照: `ilink-frontend/src/app/api/upload-resume-file/route.ts`
+参照: `wing-frontend/src/app/api/upload-resume-file/route.ts`
 
-### 1-3. DB 保存（ilink-frontend）
+### 1-3. DB 保存（wing-frontend）
 
 `POST /api/user-form-responses` → `user_form_responses`
 
@@ -59,9 +59,9 @@ ES・職務経歴書・適性試験結果などのファイルを、自社の解
 - `responseData = { fileUrl(gs://...), fileName, fileSize, mimeType, uploadedAt, sha256 }`
 - `userFormSessionId` を持たせると「受験（回数）」単位に回答を分離できる（config の `enableExamHistory`）。ES 差し替え時の再解析・履歴保持がこれで成立している。
 
-参照: `company-web/prisma/schema.prisma:565`（UserFormResponse）, `ilink-frontend/src/app/api/user-form-responses/route.ts`
+参照: `company-web/prisma/schema.prisma:565`（UserFormResponse）, `wing-frontend/src/app/api/user-form-responses/route.ts`
 
-### 1-4. 解析（ilink-ai-backend）
+### 1-4. 解析（wing-ai-backend）
 
 `applicant-summary` API が `user_form_responses` を読みに行く。
 
@@ -71,7 +71,7 @@ ES・職務経歴書・適性試験結果などのファイルを、自社の解
 - `content_hash`（file-upload 行は `sha256`）でキャッシュ/再解析を判定。完了済み面接が参照するサマリは封印され上書きされない。
 - 出力は `user_applicant_summaries.summary_data`。AI面接は `applicantSummaryId` で参照する。
 
-参照: `ilink-ai-backend/app/services/applicant_info_service/data_sources/form_response_data_source/main.py:114,148,158`, `.../base_entry_sheet_source.py`, `app/utils/pdf_loader.py`
+参照: `wing-ai-backend/app/services/applicant_info_service/data_sources/form_response_data_source/main.py:114,148,158`, `.../base_entry_sheet_source.py`, `app/utils/pdf_loader.py`
 
 ### 1-5. 管理画面での閲覧（company-web）
 
@@ -152,7 +152,7 @@ ES・職務経歴書・適性試験結果などのファイルを、自社の解
 - バケットは **CORS で PUT/GET/POST を許可済み**（`origin = ["*"]`）→ ブラウザからの直接 PUT が可能。
 - `GCS_DIR` は `movie-seminar` / `entry-movie` の 2 つのみ。**書類用ディレクトリは未定義**（追加が要る）。
 - ローカル開発: 署名付きURLを作れない（ADC が authorized_user）ため、`NEXT_PUBLIC_ENV=local` では `.local-storage/` に実ファイルを保存し `/api/local-storage/...` から配信するフォールバックがある。
-- 応募者側（ilink-frontend）の `resume/...` は**別アプリの GCS バケット**だが、company-web からその `gs://` を署名付きURL化して閲覧できている実績がある（提出書類タブ）＝バケットを跨いだ読みは可能。書き込み先を揃えるかは要決定。
+- 応募者側（wing-frontend）の `resume/...` は**別アプリの GCS バケット**だが、company-web からその `gs://` を署名付きURL化して閲覧できている実績がある（提出書類タブ）＝バケットを跨いだ読みは可能。書き込み先を揃えるかは要決定。
 
 参照: `company-web/src/libs/gcs.server.ts`, `src/libs/movies.server.ts`, `src/libs/local-storage.server.ts`, `src/types/gcs.ts`, `infra/modules/gcs/main.tf`
 

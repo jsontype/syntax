@@ -1,7 +1,7 @@
 # 話し終わりの判断を並列にする: 設計
 
 - いまの仕組みと実測は [research.md](research.md)。この資料の「シミュレーション」は、実測のログに待ちの規則だけを変えて当てはめた値で、実測ではない。「計算」は資料の値どうしの足し引き。「未計測」は値を持っていないもの
-- 実装の行番号は ilink-frontend `origin/release/20270107`（`1a71c523e`）で読んだ。「T の値と調整」の「いまの値の届き方」だけは `origin/main`（`d9880b0e4`）で読んだときのまま。ilink-ai-backend は `origin/main`（`4e017c97a`）
+- 実装の行番号は wing-frontend `origin/release/20270107`（`1a71c523e`）で読んだ。「T の値と調整」の「いまの値の届き方」だけは `origin/main`（`d9880b0e4`）で読んだときのまま。wing-ai-backend は `origin/main`（`4e017c97a`）
 - 用語: 発話終了の検知 ＝ END、確定した文字起こし ＝ 確定結果、話し直し ＝ BEGIN（音声認識が画面に送るイベントの名前）
 
 ## 結論
@@ -33,7 +33,7 @@ sequenceDiagram
     Note over C: ④ 返答テキストの生成へ
 ```
 
-| 直列になっている所 | いまの実装（ilink-frontend `origin/release/20270107`） | 起きていること |
+| 直列になっている所 | いまの実装（wing-frontend `origin/release/20270107`） | 起きていること |
 |---|---|---|
 | ② は ① が終わってから数え始める | 確定結果を受けた時点で 1.0 秒のタイマーを張り直す（`src/components/contents/interview-screen/v2/stt/hooks/use-speech-to-text.hook.ts:540-547`、定数 `VAD_FINAL_GRACE_MS` `:23`） | ① が長いターンほど、確定が遅れる。END → 確定は中央値 1.79 秒・90% 点 2.75 秒・95% 点 3.42 秒（実測。23,273 回） |
 | END の時刻を覚えていない | END を受けたときは「確定結果を待つ 2.0 秒」のタイマーを張るだけ（同 `:639-645`、定数 `VAD_END_CONFIRM_TIMEOUT_MS` `:21`） | 「END から何秒たったか」で判断できない。待ちの長さが ① しだいで毎回変わる |
@@ -92,7 +92,7 @@ flowchart TD
 
 ### いまの実装で分かったこと
 
-| 項目 | 結果（ilink-frontend `origin/release/20270107`） |
+| 項目 | 結果（wing-frontend `origin/release/20270107`） |
 |---|---|
 | どこで走るか | 画面（面接の進行）。確定（`onSpeechEnd`）の 1 ミリ秒後に状態を「判定中」へ移し、その中で判定を呼ぶ（`…/v2/stt/interview-screen-client.tsx:399-400, 468-474, 315-336`）。判定の本体は `src/components/contents/interview-screen/hooks/use-speech-sufficiency-check.hook.ts:144-167` |
 | 何を入力にしているか | 確定の時点で hook から渡された文字起こしの全体（`…/interview-screen-client.tsx:366`）。文末の「、」と空白を除き、形態素解析の API を 1 往復して、文末の形で判定する（`…/use-speech-sufficiency-check.hook.ts:17-25, 106-125`） |
@@ -134,7 +134,7 @@ b の根拠と注意（[../06-speech-sufficiency-check/research.md](../06-speech
 
 ## 実装の変更点
 
-変えるのは ilink-frontend の v2/stt の画面。行番号は `origin/release/20270107`。PR の base は、着手時点の直近の `release/YYYYMMDD`（本番に出る変更）。
+変えるのは wing-frontend の v2/stt の画面。行番号は `origin/release/20270107`。PR の base は、着手時点の直近の `release/YYYYMMDD`（本番に出る変更）。
 
 | 項目 | いま | 変更 |
 |---|---|---|
@@ -145,7 +145,7 @@ b の根拠と注意（[../06-speech-sufficiency-check/research.md](../06-speech
 | `VAD_END_CONFIRM_TIMEOUT_MS`（2000。同 `:21`） | END のあと確定結果を待つ時間。確定結果が先なら、この 2.0 秒がそのまま待ちになる | なくす。確定結果が先なら END ＋ T、確定結果がまだなら待つだけ、になる。見送って待つ状態（`vadEndAwaitingFinalRef`）も式に吸収される |
 | `VAD_FINAL_WAIT_LIMIT_MS`（10000。同 `:27, 405-429`） | END から確定結果を待てる上限 | 変えない。T の最大は 10 秒未満にする |
 | 話し直し（BEGIN）の後始末 | タイマーと待ちの状態をすべて取り消す（同 `:618-628`） | 加えて、記録した 2 つの時刻と、判定の結果（a・b を入れる場合）を捨てる。録音の停止・再接続のときも同じ（同 `:966, 1091` の並び） |
-| END が来ない | バックエンドが 3.0 秒で END を補う（ilink-ai-backend `app/services/v2/speech_recognition_streaming.py:87`）。`stt_ver=v2` 以外は確定結果で待ちなしに確定（同 hook `:548-556`） | 変えない |
+| END が来ない | バックエンドが 3.0 秒で END を補う（wing-ai-backend `app/services/v2/speech_recognition_streaming.py:87`）。`stt_ver=v2` 以外は確定結果で待ちなしに確定（同 hook `:548-556`） | 変えない |
 | 確定結果が来ない | END から 10 秒で確定し、遅れて届いた確定結果は捨てる（同 `:405-429`） | 変えない |
 | 言い切りの判定（a・b を入れる場合） | 確定の 1 ミリ秒後（`…/v2/stt/interview-screen-client.tsx:399-400`） | 上の節の「妨げになるもの」の対応 |
 | テスト | `…/v2/stt/hooks/use-speech-to-text.hook.test.ts`（`VAD_FINAL_GRACE_MS` を前提にしたシナリオが `:12, 693-834` にある） | 純粋関数のテストを足す。hook のテストは、END を起点にした時刻で書き直す（確定結果が早い・遅い・先に届く・届かない・途中で BEGIN） |
@@ -156,18 +156,18 @@ b の根拠と注意（[../06-speech-sufficiency-check/research.md](../06-speech
 
 | # | PR | リポジトリ | 主なファイル | 見える結果 |
 |---|---|---|---|---|
-| 1 | END と確定結果を受けた時刻を記録し、操作ログに足す。hook が 2 つの時刻・分岐・取り消した回数を `onSpeechEnd` に渡し、`user_speech_end` の metadata に載せる | ilink-frontend | v2/stt の hook とテスト、`interview-screen-client.tsx`、`src/types/vh-dialogue-log.ts` | 面接・募集ごとに ①② と分岐が BigQuery で見える。並列の判断に使う時刻がそろう |
-| 2 | 確定の時刻の計算を純粋関数に切り出す（挙動は変えない） | ilink-frontend | 新しい関数とテスト、v2/stt の hook | なし（リファクタ） |
-| 3 | 並列の判断に切り替える。`確定 = max(END ＋ T, 確定結果 ＋ 下限)`。hook の引数 `turnEndWaitMs`（既定 1800）と下限 200 | ilink-frontend | 純粋関数とテスト、v2/stt の hook とテスト | 待ちのばらつきが縮む（KPI「待ちのずれ」） |
-| 4 | 言い切りの判定を、確定結果が届いた時点で走らせる（a）。06 の PR 3 のあと | ilink-frontend | v2/stt の hook（コールバック）、`interview-screen-client.tsx`、判定の hook とテスト | 判定の時間が確定の後ろに足されなくなる |
-| 5 | 判定の結果で待ちを変える（b）。「決めること」の 3・4 が決まってから | ilink-frontend | 純粋関数とテスト、v2/stt の hook、`interview-screen-client.tsx` | 言い切っていないときの待ちが、END 起点の 1 つの値にまとまる |
-| 6 | URL のクエリで T を変えられるようにする（置き場の候補 D。範囲つき） | ilink-frontend | 読み取る関数とテスト、3 つの `page.tsx`、v2/stt の Props | 検証環境で値を変えて試せる |
-| 7a | `jobs` に列を足す（置き場の候補 A。NULL = 既定値） | ilink-frontend | `prisma/schema.prisma`、migration、`prisma/README.md` | なし（列だけ） |
-| 7b | v2/stt のラッパーで列を読み、Props で hook へ渡す | ilink-frontend | v2/stt の `interview-screen.tsx`・client、読み取りの lib とテスト | DB の値で待ちが変わる |
-| 7c | 募集の API（PUT・POST・複製）と CS 用の入力欄 | ilink（company-web） | schema の同期、`jobs/[jobCode]/route.ts`、`jobs/route.ts`、`duplicate/route.ts`、`job-form.tsx` | 管理画面で変えられる |
-| 8 | スマホ用の画面（`v2/mobile`）へ計測と並列の判断を広げる | ilink-frontend | `v2/mobile` の hook と画面 | スマホも同じ動きになる |
-| 9 | 言い終わりの時刻の計測（マイク音量。起点を「言い終わり」に移す準備） | ilink-frontend | `use-mic-level-meter.hook.ts`、v2/stt の hook と画面 | 無音の判定の長さが見える |
-| 別 | `endpointing_sensitivity` の検証（SDK 2.37.0 以上へ） | ilink-ai-backend | `pyproject.toml`・`uv.lock`・`speech_recognition_streaming.py` | dev で END の早さを比較 |
+| 1 | END と確定結果を受けた時刻を記録し、操作ログに足す。hook が 2 つの時刻・分岐・取り消した回数を `onSpeechEnd` に渡し、`user_speech_end` の metadata に載せる | wing-frontend | v2/stt の hook とテスト、`interview-screen-client.tsx`、`src/types/vh-dialogue-log.ts` | 面接・募集ごとに ①② と分岐が BigQuery で見える。並列の判断に使う時刻がそろう |
+| 2 | 確定の時刻の計算を純粋関数に切り出す（挙動は変えない） | wing-frontend | 新しい関数とテスト、v2/stt の hook | なし（リファクタ） |
+| 3 | 並列の判断に切り替える。`確定 = max(END ＋ T, 確定結果 ＋ 下限)`。hook の引数 `turnEndWaitMs`（既定 1800）と下限 200 | wing-frontend | 純粋関数とテスト、v2/stt の hook とテスト | 待ちのばらつきが縮む（KPI「待ちのずれ」） |
+| 4 | 言い切りの判定を、確定結果が届いた時点で走らせる（a）。06 の PR 3 のあと | wing-frontend | v2/stt の hook（コールバック）、`interview-screen-client.tsx`、判定の hook とテスト | 判定の時間が確定の後ろに足されなくなる |
+| 5 | 判定の結果で待ちを変える（b）。「決めること」の 3・4 が決まってから | wing-frontend | 純粋関数とテスト、v2/stt の hook、`interview-screen-client.tsx` | 言い切っていないときの待ちが、END 起点の 1 つの値にまとまる |
+| 6 | URL のクエリで T を変えられるようにする（置き場の候補 D。範囲つき） | wing-frontend | 読み取る関数とテスト、3 つの `page.tsx`、v2/stt の Props | 検証環境で値を変えて試せる |
+| 7a | `jobs` に列を足す（置き場の候補 A。NULL = 既定値） | wing-frontend | `prisma/schema.prisma`、migration、`prisma/README.md` | なし（列だけ） |
+| 7b | v2/stt のラッパーで列を読み、Props で hook へ渡す | wing-frontend | v2/stt の `interview-screen.tsx`・client、読み取りの lib とテスト | DB の値で待ちが変わる |
+| 7c | 募集の API（PUT・POST・複製）と CS 用の入力欄 | wing（company-web） | schema の同期、`jobs/[jobCode]/route.ts`、`jobs/route.ts`、`duplicate/route.ts`、`job-form.tsx` | 管理画面で変えられる |
+| 8 | スマホ用の画面（`v2/mobile`）へ計測と並列の判断を広げる | wing-frontend | `v2/mobile` の hook と画面 | スマホも同じ動きになる |
+| 9 | 言い終わりの時刻の計測（マイク音量。起点を「言い終わり」に移す準備） | wing-frontend | `use-mic-level-meter.hook.ts`、v2/stt の hook と画面 | 無音の判定の長さが見える |
+| 別 | `endpointing_sensitivity` の検証（SDK 2.37.0 以上へ） | wing-ai-backend | `pyproject.toml`・`uv.lock`・`speech_recognition_streaming.py` | dev で END の早さを比較 |
 
 - PR 1〜3 の番号は、ほかの資料（06 の research.md）が参照している番号と同じ。
 - PR 1 は挙動を変えないので先に出せる。PR 3 の前に 1 週間分の実測を取り、シミュレーションの値（中央値 1.79 秒・話し直し 11〜14%）と突き合わせる。
@@ -211,13 +211,13 @@ b の根拠と注意（[../06-speech-sufficiency-check/research.md](../06-speech
 
 | 事実 | 場所 |
 |---|---|
-| 募集の値を面接画面まで運ぶ既存の経路は、NextAuth の session（`session.user.job_interview_limit` など）だけ。**サインインした時点で固定**され、あとから設定を変えても再ログインまで反映されない | ilink-frontend `src/libs/auth-options.server.ts:72-146, 796-822, 1024-1043` |
-| v2/stt のサーバー側のラッパーは session から `company_code`・`job_code` を読んでいる。ここで DB を読めば、画面を開くたびに最新の値を Props で渡せる | ilink-frontend `src/components/contents/interview-screen/v2/stt/interview-screen.tsx:45-51`、同じ形の読み方は `src/libs/interview-config.ts:64-86` |
-| 音声認識・音声合成の版は URL のクエリ（`stt_ver`・`tts_ver`）で運んでいる。クエリ付きの面接 URL は `jobs.interview_url` に保存され、企業向け画面の CS 用の欄（URL に `access_code` が付いたときだけ表示）で編集する | ilink-frontend `src/types/stt-version.ts:53-81`、`prisma/schema.prisma:195`、ilink `services/company-web/src/components/features/job-form/job-form.tsx:950-1095` |
-| 面接の種類（scene）・プロンプトの版の設定を画面が受け取る API は無い。scene の YAML にも画面の待ち時間にあたる値は無い | ilink-ai-backend `app/yaml/interviews/`、`app/api/v1/interview_question_guides.py:27-60`（選択肢だけ返す） |
-| 深掘りの回数・レポートの版などの募集単位の設定は、バックエンドが DB を直接読む形で、画面には届いていない | ilink-frontend `prisma/schema.prisma:1675-1677, 1631-1648` |
-| 企業単位は `companies.feature_plan` が session 経由で届く。コードに書いた企業別の設定（募集別・版別の上書きつき）もある | ilink-frontend `src/libs/auth-options.server.ts:806-821`、`src/utils/company-custom-helper.ts:124` |
-| 環境変数（`NEXT_PUBLIC_*`）はビルド時に固定。デプロイごとに 1 つの値 | ilink-frontend `Dockerfile:43-77`、`cloudbuild/web.yaml:20-25` |
+| 募集の値を面接画面まで運ぶ既存の経路は、NextAuth の session（`session.user.job_interview_limit` など）だけ。**サインインした時点で固定**され、あとから設定を変えても再ログインまで反映されない | wing-frontend `src/libs/auth-options.server.ts:72-146, 796-822, 1024-1043` |
+| v2/stt のサーバー側のラッパーは session から `company_code`・`job_code` を読んでいる。ここで DB を読めば、画面を開くたびに最新の値を Props で渡せる | wing-frontend `src/components/contents/interview-screen/v2/stt/interview-screen.tsx:45-51`、同じ形の読み方は `src/libs/interview-config.ts:64-86` |
+| 音声認識・音声合成の版は URL のクエリ（`stt_ver`・`tts_ver`）で運んでいる。クエリ付きの面接 URL は `jobs.interview_url` に保存され、企業向け画面の CS 用の欄（URL に `access_code` が付いたときだけ表示）で編集する | wing-frontend `src/types/stt-version.ts:53-81`、`prisma/schema.prisma:195`、wing `services/company-web/src/components/features/job-form/job-form.tsx:950-1095` |
+| 面接の種類（scene）・プロンプトの版の設定を画面が受け取る API は無い。scene の YAML にも画面の待ち時間にあたる値は無い | wing-ai-backend `app/yaml/interviews/`、`app/api/v1/interview_question_guides.py:27-60`（選択肢だけ返す） |
+| 深掘りの回数・レポートの版などの募集単位の設定は、バックエンドが DB を直接読む形で、画面には届いていない | wing-frontend `prisma/schema.prisma:1675-1677, 1631-1648` |
+| 企業単位は `companies.feature_plan` が session 経由で届く。コードに書いた企業別の設定（募集別・版別の上書きつき）もある | wing-frontend `src/libs/auth-options.server.ts:806-821`、`src/utils/company-custom-helper.ts:124` |
+| 環境変数（`NEXT_PUBLIC_*`）はビルド時に固定。デプロイごとに 1 つの値 | wing-frontend `Dockerfile:43-77`、`cloudbuild/web.yaml:20-25` |
 
 - この表の行番号は `origin/main` で読んだときのもの。`origin/release/20270107` では `auth-options.server.ts`・`prisma/schema.prisma`・`stt-version.ts`・`company-custom-helper.ts` に差分があり、行番号は読み直していない。
 
@@ -225,11 +225,11 @@ b の根拠と注意（[../06-speech-sufficiency-check/research.md](../06-speech
 
 | 置き場 | 変えるもの | 反映の速さ | お客さんごとの調整 | 向き・不向き |
 |---|---|---|---|---|
-| **A. 募集単位（`jobs` に列を足す）** | ilink-frontend: `prisma/schema.prisma` と migration、v2/stt のラッパー（DB を読んで Props で渡す）、client、hook。ilink（company-web）: schema の同期、募集の PUT・POST・複製の API、`job-form.tsx`（まず CS 用の欄） | 画面を開くたび（ラッパーで読む場合） | 募集ごと。企業で揃えたいときは募集を複製すれば引き継がれる | **おすすめ。** 面接の内容（設問・深掘り）が募集ごとに違うので、待ちも募集ごとが自然。値が無い（NULL）ときは既定値 |
-| B. 企業単位（`companies` に列を足す） | ilink-frontend: schema と migration、読み込み。ilink: `PUT /api/companies/[companyCode]`、企業の編集画面 | A と同じ | 企業で 1 つ | 募集ごとに変えたい要望に応えられない。A の既定値として後から足すことはできる |
-| C. シーン・プロンプトの版単位（バックエンドの YAML） | ilink-ai-backend: YAML に新しいキー、設定を返す API。ilink-frontend: 取得する処理 | デプロイごと | 企業別の版を持つ企業だけ | 画面に設定を返す API を新しく作る必要があり、いちばん重い。管理画面からは変えられない |
-| D. URL のクエリ（`turn_wait_ms` など） | ilink-frontend: 読み取る関数、3 ページ（v2/custom・v0/trial・v0/focused）の `page.tsx`、Props | URL を変えた時点 | 募集ごと（CS が面接 URL に手で書く） | テーブルの変更が要らず最も早い。**応募者が URL を書き換えられる**ので、範囲の制限が必須。公開済みの募集では採用フローの面接ステップの URL も直す必要がありそう（未確認）。検証用・つなぎ向き |
-| E. 環境変数 | ilink-frontend: 読み取る関数、Dockerfile、cloudbuild | ビルドごと | できない（全体で 1 つ） | 全体の既定値を変える口としてだけ使える |
+| **A. 募集単位（`jobs` に列を足す）** | wing-frontend: `prisma/schema.prisma` と migration、v2/stt のラッパー（DB を読んで Props で渡す）、client、hook。wing（company-web）: schema の同期、募集の PUT・POST・複製の API、`job-form.tsx`（まず CS 用の欄） | 画面を開くたび（ラッパーで読む場合） | 募集ごと。企業で揃えたいときは募集を複製すれば引き継がれる | **おすすめ。** 面接の内容（設問・深掘り）が募集ごとに違うので、待ちも募集ごとが自然。値が無い（NULL）ときは既定値 |
+| B. 企業単位（`companies` に列を足す） | wing-frontend: schema と migration、読み込み。wing: `PUT /api/companies/[companyCode]`、企業の編集画面 | A と同じ | 企業で 1 つ | 募集ごとに変えたい要望に応えられない。A の既定値として後から足すことはできる |
+| C. シーン・プロンプトの版単位（バックエンドの YAML） | wing-ai-backend: YAML に新しいキー、設定を返す API。wing-frontend: 取得する処理 | デプロイごと | 企業別の版を持つ企業だけ | 画面に設定を返す API を新しく作る必要があり、いちばん重い。管理画面からは変えられない |
+| D. URL のクエリ（`turn_wait_ms` など） | wing-frontend: 読み取る関数、3 ページ（v2/custom・v0/trial・v0/focused）の `page.tsx`、Props | URL を変えた時点 | 募集ごと（CS が面接 URL に手で書く） | テーブルの変更が要らず最も早い。**応募者が URL を書き換えられる**ので、範囲の制限が必須。公開済みの募集では採用フローの面接ステップの URL も直す必要がありそう（未確認）。検証用・つなぎ向き |
+| E. 環境変数 | wing-frontend: 読み取る関数、Dockerfile、cloudbuild | ビルドごと | できない（全体で 1 つ） | 全体の既定値を変える口としてだけ使える |
 
 - session（JWT）に載せる形は使わない。サインイン時に固定されるので、設定を変えても受験中・ログイン済みの応募者に反映されない。
 - 既定値は hook の定数に 1 つ持ち、A の列が NULL のときに使う。範囲（最小・最大）は保存時（company-web の API）と読み取り時（画面）の両方で丸める。
@@ -240,7 +240,7 @@ b の根拠と注意（[../06-speech-sufficiency-check/research.md](../06-speech
 
 | 項目 | 結果 |
 |---|---|
-| 指定できる版 | google-cloud-speech 2.37.0（2026/2/26 公開）で `StreamingRecognitionFeatures` に入った。いまは 2.33.0 固定（ilink-ai-backend `pyproject.toml:32`） |
+| 指定できる版 | google-cloud-speech 2.37.0（2026/2/26 公開）で `StreamingRecognitionFeatures` に入った。いまは 2.33.0 固定（wing-ai-backend `pyproject.toml:32`） |
 | 効果 | 未確認。公式の説明は「発話の終わりを検出したあと、確定するまでの待ちを縮める」設定で、END のイベントの早さに効くかは書かれていない。「発話が複数に割れることがある」と注意書きがある。途中結果の頻度（約 5.2 秒おき）を変える設定ではない（[../01-response-prefetch/interim-results.md](../01-response-prefetch/interim-results.md)） |
 | 判断 | **お客さん向けの設定には含めない。** いまでも END は回答の途中で頻繁に出ている（END の 55.7% が話し直しで取り消し）。END をさらに早くすると ① のやり直しが増える方向。SDK を上げて dev で `STANDARD` と `SHORT` の END の早さと ① を比べる検証を、別の作業として置く |
 

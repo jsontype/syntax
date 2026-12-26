@@ -37,7 +37,7 @@ dev はアクセストークン取得の段階で `Invalid client credentials` �
 
 実装 PR #2395 から「仕様書への注記」を削除したことに合わせ、ドキュメントを実態へ寄せた。
 
-> `services/external-api/docs/api-spec/recop/20260716_AI面接_外部連携API_登録.md`
+> `services/external-api/docs/api-spec/partner-c/20260716_AI面接_外部連携API_登録.md`
 > **この記載は不要なので追加しないで**
 
 ### 直したもの
@@ -138,7 +138,7 @@ Phase B を**「メールが実際に受信箱へ届くこと」だけを検証�
 `registration_code` の UNIQUE 制約）を **[Phase D](./5-phase-d-interview-url.md)** に切り出した。
 
 - **A / B は「受験用 URL を本文に載せて送れること」までを担保する。**
-  URL をタップして受検画面へ到達できることは**完了条件に含めない**（各 Phase に「完了条件に含めないこと」の節を設けた）
+  URL をサンプル社3して受検画面へ到達できることは**完了条件に含めない**（各 Phase に「完了条件に含めないこと」の節を設けた）
 - 先の改訂で「検証は固定文言のみにして URL を切り出す」としていた方針は**撤回**した。**URL は載せる**
 
 ### 3. A / B ともダミー URL を送る
@@ -196,7 +196,7 @@ Phase B も検証のみになったため、SMS 専用だった「Phase A-2」�
 
 - **Phase A から永続化を全て外した。** 電話番号は受け取って使うだけで DB に保存せず、
   **Prisma マイグレーションを伴わない**。配信台帳も作らない。結果として Phase A の変更は
-  `ilink` リポジトリのみに閉じ、**ilink-frontend の変更はゼロ**になった
+  `wing` リポジトリのみに閉じ、**wing-frontend の変更はゼロ**になった
 - **短縮 URL（`GET /e/{code}`）も Phase A から外した。** 入口トークンに使う `registration_code` の UNIQUE 化が
   マイグレーションであり、「マイグレーションなし」と両立しないため。Phase A の SMS は固定文言のみになる
 - 外したものは **[永続化フェーズ](./6-persistence.md)（電話番号の永続化・配信台帳・受験 URL）** に切り出した。
@@ -230,7 +230,7 @@ Phase B も検証のみになったため、SMS 専用だった「Phase A-2」�
   「段階的に実装し、一つずつ確認していきたい」という進め方に合わせ、各 Phase のファイルは**それ単体で実装と確認ができる**構成にしている
   （目的 / 前提条件 / 変更点 / 完了条件と確認方法 / その Phase をブロックする未決事項）
 - 旧 §1（前提と現状把握）§2（受験URLと本文）§3（実装像）§4（チャネル別の制約）§6（実装順序）は、内容ごとに Phase のファイルへ振り分けた。
-  複数 Phase に効く前提（`extra: forbid` の制約・`interview_url` が POST 専用・マイグレは ilink-frontend 先行など）は README に残し、各 Phase から参照する形にした
+  複数 Phase に効く前提（`extra: forbid` の制約・`interview_url` が POST 専用・マイグレは wing-frontend 先行など）は README に残し、各 Phase から参照する形にした
 - 旧 §5（判断が要る論点 11 件）は、それがブロックする Phase のファイルへ配った。横断的な 1 件（インフラ）だけ README に残した
 - 旧 §9（初版記述の再確認 13 項目）と旧 §8（参照）は [2-references.md](./2-references.md) へ移した
 - 旧 §7（external-api の CI がテストを実行していない）は README の「全 Phase に効く前提」へ移した
@@ -239,16 +239,16 @@ Phase B も検証のみになったため、SMS 専用だった「Phase A-2」�
 
 ### 併せて取り込んだ事実
 
-ilink-frontend PR #5307 の調査で判明した、**`/loginless?ats_integration=recop` が未知の値としてエラーにならず
+wing-frontend PR #5307 の調査で判明した、**`/loginless?ats_integration=partner-c` が未知の値としてエラーにならず
 sonar のエンドポイントへ黙ってフォールバックする**件を [README §4.2](./README.md#42-ats-種別の値をどうするか) に追加した。
-既存の未決「ATS 種別の値（`recop` 新設か `aol` 流用か）」と同じ論点で、**黙って別 ATS の経路に流れる**という危険が加わる。
+既存の未決「ATS 種別の値（`partner-c` 新設か `aol` 流用か）」と同じ論点で、**黙って別 ATS の経路に流れる**という危険が加わる。
 
 ---
 
 ## 2026-08-30 — 提案資料の業務要件に合わせた改訂
 
-西松屋様向け提案資料の書き起こし
-（ilink-frontend `docs/requirements/custom/20260723-nishimatsuya/ap-ai-interviewer-proposal.md`）が
+サンプル社87様向け提案資料の書き起こし
+（wing-frontend `docs/requirements/custom/20260723-customer-a/ap-ai-interviewer-proposal.md`）が
 2026-08-30 に main へ入り、送付チャネルと送る中身が確定したことを受けた改訂。
 
 | # | 変えたこと |

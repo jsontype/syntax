@@ -7,7 +7,7 @@
 ## このファイルの役割
 
 - workspace に返す AI面接実施者数から、企業ごとに登録したメールアドレスで受験した応募者を除外する機能の設計と実装 TODO を置く。
-- 正本は ilink。ilink-frontend の変更（migration）は TODO にリポジトリ名と PR を書く。
+- 正本は wing。wing-frontend の変更（migration）は TODO にリポジトリ名と PR を書く。
 - 手本にする既存実装: 企業ごとのメールアドレス ブラックリスト（[`plan/2026/20261016-company-email-blacklist.md`](20261016-company-email-blacklist.md)）。
 
 ## 概要
@@ -32,7 +32,7 @@
 
 ### テーブル `company_usage_excluded_emails`（モデル `CompanyUsageExcludedEmail`）
 
-`company_blacklist_emails` と同じ形にする。Company 側のリレーション名は `usageExcludedEmails`。migration は ilink-frontend で作り、ilink はスキーマ同期で取り込む。
+`company_blacklist_emails` と同じ形にする。Company 側のリレーション名は `usageExcludedEmails`。migration は wing-frontend で作り、wing はスキーマ同期で取り込む。
 
 | 列 | 型 | 内容 |
 | --- | --- | --- |
@@ -73,53 +73,53 @@
 
 | 順 | リポジトリ | 内容 | PR | 状態 |
 | --- | --- | --- | --- | --- |
-| 1 | ilink | 計画メモ（本ファイル） | [#3882](https://github.com/jsontyper/ilink/pull/3882) | release/20261202 にマージ済み |
-| 2 | ilink | 企業設定画面に欄の枠だけ | [#3883](https://github.com/jsontyper/ilink/pull/3883) | クローズ。中身は [#3891](https://github.com/jsontyper/ilink/pull/3891) で release/20261202 に取り込み済み |
-| 3 | ilink-frontend | migration（テーブル・partial unique・index） | [ilink-frontend#6427](https://github.com/jsontyper/ilink-frontend/pull/6427) | main にマージ済み（release/20261202 にも反映） |
-| 4 | ilink | スキーマ同期 | [#3887](https://github.com/jsontyper/ilink/pull/3887) | release/20261202 にマージ済み |
-| 5a | ilink | resources lib（一覧・追加・論理削除） | [#3888](https://github.com/jsontyper/ilink/pull/3888) | release/20261202 にマージ済み |
-| 5b | ilink | 一覧・登録・削除 API（権限・監査ログ） | [#3889](https://github.com/jsontyper/ilink/pull/3889) | release/20261202 にマージ済み |
-| 6a | ilink | 画面から API を呼ぶ処理 | [#3890](https://github.com/jsontyper/ilink/pull/3890) | release/20261202 にマージ済み |
-| 6b | ilink | 欄に登録済みの一覧を表示 | [#3891](https://github.com/jsontyper/ilink/pull/3891) | release/20261202 にマージ済み |
-| 6c | ilink | 追加のモーダル・削除の確認のモーダル | [#3892](https://github.com/jsontyper/ilink/pull/3892) | release/20261202 にマージ済み |
-| 7 | ilink | 集計で除外する | [#3893](https://github.com/jsontyper/ilink/pull/3893) | release/20261202 にマージ済み |
+| 1 | wing | 計画メモ（本ファイル） | [#3882](https://github.com/jsontyper/wing/pull/3882) | release/20261202 にマージ済み |
+| 2 | wing | 企業設定画面に欄の枠だけ | [#3883](https://github.com/jsontyper/wing/pull/3883) | クローズ。中身は [#3891](https://github.com/jsontyper/wing/pull/3891) で release/20261202 に取り込み済み |
+| 3 | wing-frontend | migration（テーブル・partial unique・index） | [wing-frontend#6427](https://github.com/jsontyper/wing-frontend/pull/6427) | main にマージ済み（release/20261202 にも反映） |
+| 4 | wing | スキーマ同期 | [#3887](https://github.com/jsontyper/wing/pull/3887) | release/20261202 にマージ済み |
+| 5a | wing | resources lib（一覧・追加・論理削除） | [#3888](https://github.com/jsontyper/wing/pull/3888) | release/20261202 にマージ済み |
+| 5b | wing | 一覧・登録・削除 API（権限・監査ログ） | [#3889](https://github.com/jsontyper/wing/pull/3889) | release/20261202 にマージ済み |
+| 6a | wing | 画面から API を呼ぶ処理 | [#3890](https://github.com/jsontyper/wing/pull/3890) | release/20261202 にマージ済み |
+| 6b | wing | 欄に登録済みの一覧を表示 | [#3891](https://github.com/jsontyper/wing/pull/3891) | release/20261202 にマージ済み |
+| 6c | wing | 追加のモーダル・削除の確認のモーダル | [#3892](https://github.com/jsontyper/wing/pull/3892) | release/20261202 にマージ済み |
+| 7 | wing | 集計で除外する | [#3893](https://github.com/jsontyper/wing/pull/3893) | release/20261202 にマージ済み |
 
 - 3 の migration は各環境に適用済み。
 
 ## TODO
 
-### 1. 計画メモ（ilink）
+### 1. 計画メモ（wing）
 - [x] 本ファイルを追加
 
-### 2. 欄の枠（ilink）
+### 2. 欄の枠（wing）
 - [x] `canManageCompanyRegistration` のときだけ企業設定画面に欄を出す（page で session から判定して props で渡す。コンポーネントは `components/features/company-usage-excluded-emails` の `CompanyUsageExcludedEmails`）
 - [x] 見出し・説明文・空状態・「追加」ボタン
 - [x] stories
 
-### 3. migration（ilink-frontend）
+### 3. migration（wing-frontend）
 - [x] `company_usage_excluded_emails` を追加（モデル `CompanyUsageExcludedEmail`、Company のリレーション `usageExcludedEmails`）
 - [x] partial unique `company_usage_excluded_emails_company_id_email_key_active_key`（`(company_id, email_key) WHERE deleted_at IS NULL`）を raw SQL で追加
 - [x] index `(company_id, email_key)`
-- [x] ilink-frontend の release/20261202 に入れ、各環境に migration を当てる
+- [x] wing-frontend の release/20261202 に入れ、各環境に migration を当てる
 
-### 4. スキーマ同期（ilink）
+### 4. スキーマ同期（wing）
 - [x] schema-sync skill で schema を取り込む
 
-### 5. lib と API（ilink）
+### 5. lib と API（wing）
 - [x] resources lib（一覧・追加・論理削除）と単体テスト。`email_key` は `toBlacklistEmailKey` で作る
 - [x] GET / POST `usage-excluded-emails`、DELETE `usage-excluded-emails/[id]`
 - [x] route で `canManageCompanyRegistration` を判定
 - [x] `AUDIT_LOG` に定義を足し、`withAuditLog` で包む
 
-### 6. 画面の登録・削除（ilink）
+### 6. 画面の登録・削除（wing）
 - [x] 一覧の取得と表示（列はメールアドレス・メモ・削除ボタン。登録日時・登録者は出さない）
 - [x] 追加（メールアドレスとメモ）・削除の確認
 - [x] 「追加」ボタンを押せるようにする
 
-### 7. 集計で除外（ilink）
+### 7. 集計で除外（wing）
 - [x] `ai-interview-usage.server.ts` に除外条件を足す
 - [x] テスト（大文字小文字違い・`+` 付き・Gmail の `.` 違いでも一致・論理削除した登録は効かない・他社の登録は効かない）
 
 ## 今回やらないこと
 
-- workspace に登録された管理者（members）のメールアドレスの除外。workspace が呼び出し時に管理者のメールアドレスを渡し、iLink が今回と同じ除外条件に合流させる想定。API の受け口の形は workspace と合わせて決める。
+- workspace に登録された管理者（members）のメールアドレスの除外。workspace が呼び出し時に管理者のメールアドレスを渡し、Wing が今回と同じ除外条件に合流させる想定。API の受け口の形は workspace と合わせて決める。

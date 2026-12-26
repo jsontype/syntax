@@ -6,7 +6,7 @@ allowed-tools: Read, Grep, Glob, Bash(npm:*)
 
 # Frontend Component Design Skill
 
-このSkillは、`ilink`（company-web）におけるReact/Next.jsコンポーネントの設計・実装ガイドラインを提供します。
+このSkillは、`wing`（company-web）におけるReact/Next.jsコンポーネントの設計・実装ガイドラインを提供します。
 
 > **前提: Tailwind CSS v4 と jsontyper-component v2 を使う company-web 向けです。** Tailwind CSS v3 のプロジェクトにコピーして使わないでください。設定の読み込み方やクラス名（角丸など）が違います。
 

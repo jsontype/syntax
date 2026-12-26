@@ -21,8 +21,8 @@ export function isFeatureAccessible(accessCode: string | undefined | null): bool
 
 | 環境 | URL | ガードの効果 |
 |---|---|---|
-| QA | https://company.development.terras.harutaka-dev.jp/ | 常に無効。すべての機能が `?access_code` 不要で閲覧可能 |
-| 本番 | https://company.entry-interview.harutaka.ai/ | ON 状態の機能は `?access_code=11460926-5dff-4041-b596-9f04d13230d3` 必須 |
+| QA | https://company.development.nest.tsubasa-dev.example/ | 常に無効。すべての機能が `?access_code` 不要で閲覧可能 |
+| 本番 | https://company.entry-interview.tsubasa.example/ | ON 状態の機能は `?access_code=11460926-5dff-4041-b596-9f04d13230d3` 必須 |
 
 ## CSV カラム構成
 
@@ -97,4 +97,4 @@ QA 観点:
 ## 関連
 
 - 解放状況の詳細: `.claude/work/20260427-feature-gate-status.md`
-- 解放実装 PR: jsontyper/ilink#1207
+- 解放実装 PR: jsontyper/wing#1207

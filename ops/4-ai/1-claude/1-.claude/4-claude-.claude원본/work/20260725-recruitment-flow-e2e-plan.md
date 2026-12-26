@@ -19,20 +19,20 @@ company-web に Playwright ベースの E2E を新規導入し、最初の対象
 
 ## 方針
 
-1. **構成は ilink-frontend `src/e2e/` を踏襲**（pages / flows / specs の 3 層・対称配置・セレクタ駆動）。
+1. **構成は wing-frontend `src/e2e/` を踏襲**（pages / flows / specs の 3 層・対称配置・セレクタ駆動）。
 2. **既定はローカル実行**。`NEXT_PUBLIC_ENV=local` で認証・CSRF・ロールがミドルウェアで
    スキップされるため storageState 不要。dev/staging 向けの Cookie 注入はオプション扱い。
 3. **保存されない（mock）機能はリロード検証を書かない**（リロードで消えるため必ず落ちる）。
    例外として「保存できません」の error toast を出すガード（分岐保存・非対応種別）は、ガード自体を現状仕様として検証する。
 4. **mock ＝ 未実装**。E2E 整備と並行して未実装を洗い出し、
-   親 issue [#1648（採用フロー設定画面）](https://github.com/jsontyper/ilink/issues/1648) に起票して実装していく。
+   親 issue [#1648（採用フロー設定画面）](https://github.com/jsontyper/wing/issues/1648) に起票して実装していく。
    永続化が実装されたら、その実装 PR でリロード検証 spec を追加し、下記の永続化/mock 対応表も更新する。
 5. **作成だけでなく削除・再作成まで検証する**。募集・ステップ・設問の各レイヤーで
    「作成 → 削除 → 再作成時に残骸が無いこと」をライフサイクルとして確認する（観点 1・2）。
 
 ## 導入タスク（Playwright 基盤。最初の実装 PR でやること）
 
-Playwright は company-web に未導入。ilink-frontend の設定を踏襲して以下を行う。
+Playwright は company-web に未導入。wing-frontend の設定を踏襲して以下を行う。
 → **PR #2005 で対応済み**（詳細な検証結果は PR 参照）。
 
 1. `@playwright/test` を devDependencies に追加
@@ -40,8 +40,8 @@ Playwright は company-web に未導入。ilink-frontend の設定を踏襲し�
    - `testDir: './src/e2e/specs'` / `outputDir: 'src/e2e/test-results'` / Chromium のみ / `workers: 1` / `fullyParallel: false`
    - `baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:3000'`
    - `trace: 'retain-on-failure'` / `screenshot: 'only-on-failure'` / `video: 'retain-on-failure'`
-   - fake media 系の起動引数（ilink-frontend の `browser-args.ts`）は本画面では不要
-3. scripts 追加: `e2e` / `e2e:headed` / `e2e:trace` / `e2e:ui` / `e2e:report` / `e2e:install`（ilink-frontend と同名・同定義）
+   - fake media 系の起動引数（wing-frontend の `browser-args.ts`）は本画面では不要
+3. scripts 追加: `e2e` / `e2e:headed` / `e2e:trace` / `e2e:ui` / `e2e:report` / `e2e:install`（wing-frontend と同名・同定義）
 4. **除外設定（4 箇所）**
    - `tsconfig.json` → `exclude` に `src/e2e/**`（`types: ["vitest/globals"]` と Playwright の `test`/`expect` が衝突するため必須）
    - `vitest.config.mts` → `test.exclude` に `src/e2e/**`（vitest デフォルト include が `**/*.spec.ts` を拾うため必須）
@@ -49,7 +49,7 @@ Playwright は company-web に未導入。ilink-frontend の設定を踏襲し�
    - `.gitignore` → `src/e2e/.auth/*`（`!state.json.sample`）・`src/e2e/test-results/`
 5. lefthook の `company-web-format` / `company-web-lint` が `src/e2e` にも走る点を確認
    （`.auth/` の JSON が format 対象に入らないよう注意）
-6. helpers（`config.ts`: `E2E_BASE_URL` / `__dirname` 基準の `.auth` 解決 / `hasAuthState()`）を ilink-frontend から移植
+6. helpers（`config.ts`: `E2E_BASE_URL` / `__dirname` 基準の `.auth` 解決 / `hasAuthState()`）を wing-frontend から移植
 
 実装順の目安: 基盤導入＋スモーク（観点 5-1）→ 募集ライフサイクル（観点 1）→ 個別機能（観点 2。チャット/フォームから）→ 複数配置・複合（観点 3・4）→ 権限・異常系（観点 5-2, 5-3）。
 

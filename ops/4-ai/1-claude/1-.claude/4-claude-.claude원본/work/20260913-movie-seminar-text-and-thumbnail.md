@@ -94,7 +94,7 @@ config 行に残る自由文字列の列は `admin_memo`（管理者メモ）と
 形式的なコントラストが必要なら、アイコンとラベルだけを不透明チップに載せ周囲は透かす案がある。
 **デザイン判断待ち。**
 
-### 応募者側（ilink-frontend）にレンダーテストは足さない
+### 応募者側（wing-frontend）にレンダーテストは足さない
 
 `.claude/skills/frontend/testing.md` の「`render()` でコンポーネントを描画して DOM を検証するテストは
 新規作成しない。View の検証は Storybook / E2E / QA が担う」に従う。**未保存時に描画されないことは
@@ -114,11 +114,11 @@ config 行に残る自由文字列の列は `admin_memo`（管理者メモ）と
 
 | リポジトリ | PR | base | 内容 |
 |---|---|---|---|
-| ilink | #2569 | release/20260915 | 案内文のリッチテキスト化（企業側） |
-| ilink-frontend | #5498 | release/20260915 | 案内文のリッチテキスト描画（応募者側） |
-| ilink | #2574 | #2569 のブランチ | 「次へ進む」文言の保存（企業側） |
-| ilink-frontend | #5503 | #5498 のブランチ | 「次へ進む」文言の描画（応募者側） |
-| ilink-frontend | #5499 | release/20260915 | サムネイルのオーバーレイ修正 |
+| wing | #2569 | release/20260915 | 案内文のリッチテキスト化（企業側） |
+| wing-frontend | #5498 | release/20260915 | 案内文のリッチテキスト描画（応募者側） |
+| wing | #2574 | #2569 のブランチ | 「次へ進む」文言の保存（企業側） |
+| wing-frontend | #5503 | #5498 のブランチ | 「次へ進む」文言の描画（応募者側） |
+| wing-frontend | #5499 | release/20260915 | サムネイルのオーバーレイ修正 |
 
 「次へ進む」の 2 本はリッチテキストの 2 本に積んだスタック。サムネイルは独立。
 
@@ -136,7 +136,7 @@ config 行に残る自由文字列の列は `admin_memo`（管理者メモ）と
 **ブラウザでの確認は 5 本とも未実施。Playwright も未実行。**
 
 - company-web: prettier / eslint / `tsc --noEmit` / `tsc -p tsconfig.e2e.json`・vitest 52 件成功
-- ilink-frontend: prettier / eslint / tsc・vitest 43 件成功
+- wing-frontend: prettier / eslint / tsc・vitest 43 件成功
 
 ### QA で見てほしい操作
 

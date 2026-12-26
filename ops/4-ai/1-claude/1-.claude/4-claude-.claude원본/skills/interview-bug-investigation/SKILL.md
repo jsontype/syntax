@@ -1,6 +1,6 @@
 ---
 name: interview-bug-investigation
-description: 面接中に発生する遅延やバグの調査スキル。「遅延」「バグ」「応答しない」「VHが止まる」などのキーワードで発動。Backend/Frontendの原因切り分け、ログ取得・解析、タイムライン可視化、レポート作成までサポート。
+description: 面接中に発生する遅延やバグの調査スキル。「遅延」「バグ」「応答しない」「AIが止まる」などのキーワードで発動。Backend/Frontendの原因切り分け、ログ取得・解析、タイムライン可視化、レポート作成までサポート。
 ---
 
 # 面接バグ調査
@@ -28,7 +28,7 @@ description: 面接中に発生する遅延やバグの調査スキル。「遅�
 ### 準備
 ```bash
 # プロジェクト設定（初回のみ）
-gcloud config set project terras-production  # or terras-development
+gcloud config set project nest-production  # or nest-development
 ```
 
 ### ログ取得スクリプト
@@ -61,15 +61,15 @@ gcloud config set project terras-production  # or terras-development
 ```
 ## Change state:      # 状態遷移
 CHECK_USER_SPEECH:   # 発話内容確認
-VH_START_PROCESSING: # VH処理開始
-VH_READY_TO_SPEAK:   # VH応答準備完了
+AI_START_PROCESSING: # AI処理開始
+AI_READY_TO_SPEAK:   # AI応答準備完了
 stopVoiceToText:     # 音声認識停止
 ```
 
 ### よくある異常パターン
 1. **CHECK_USER_SPEECHコールバック未発火** → 状態遷移ログはあるがコールバックログがない
 2. **Web Speech API 14秒タイムアウト** → `recognition.stop()`未呼び出し
-3. **VH_FORCE_START_PROCESSING 'do nothing'** → USER_SPEECH_CHECK状態で無視される
+3. **AI_FORCE_START_PROCESSING 'do nothing'** → USER_SPEECH_CHECK状態で無視される
 
 詳細: [references/investigation-guide.md](references/investigation-guide.md)
 

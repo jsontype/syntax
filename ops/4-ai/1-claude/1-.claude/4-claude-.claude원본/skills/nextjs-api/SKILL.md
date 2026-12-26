@@ -6,7 +6,7 @@ allowed-tools: Read, Grep, Glob, Bash(npm:*)
 
 # Next.js App Router API Design Skill
 
-このSkillは、ilink プロジェクトにおける Next.js App Router の Route Handlers（API Routes）設計・実装ガイドラインを提供します。
+このSkillは、wing プロジェクトにおける Next.js App Router の Route Handlers（API Routes）設計・実装ガイドラインを提供します。
 
 ## 設計原則（最優先）
 

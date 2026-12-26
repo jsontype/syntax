@@ -6,14 +6,14 @@ allowed-tools: Read, Grep, Glob, Bash(git:*), Bash(gh:*), Bash(bash .claude/skil
 
 # Release Strategy Skill
 
-このSkillは、`ilink`（company-web）における安全なリリース戦略、ブランチ運用のガイドラインを提供します。
+このSkillは、`wing`（company-web）における安全なリリース戦略、ブランチ運用のガイドラインを提供します。
 
-> **DB の前提**: schema の真実源は `ilink-frontend` 側で、ここ（company-web）は同期コピーを持つだけ。
+> **DB の前提**: schema の真実源は `wing-frontend` 側で、ここ（company-web）は同期コピーを持つだけ。
 > ここで `prisma migrate` は書かない・実行しない。schema 変更は [schema-sync](../schema-sync/SKILL.md) skill（`pnpm run db:setup`）で取り込む。
 
 ## ブランチ戦略（実運用）
 
-正本は [docs/branch_strategy.md](../../../docs/branch_strategy.md)（`ilink-frontend` と同じ内容）。**先にそちらを読む。**
+正本は [docs/branch_strategy.md](../../../docs/branch_strategy.md)（`wing-frontend` と同じ内容）。**先にそちらを読む。**
 ここでは正本に書かれていない実運用（`/backmerge` の向き・base の決め方・調べ方）と、
 正本との差分（正本の表記は `releases/YYYYMMDD` だが実ブランチ名は `release/YYYYMMDD`）だけを示す。
 
@@ -80,7 +80,7 @@ base を間違えた PR は作り直さず付け替える。ただし、後の r
 付け替えは次のとおり（`gh pr edit --base` は Projects(classic) エラーで失敗するため `gh api` を使う）:
 
 ```bash
-gh api -X PATCH repos/jsontyper/ilink/pulls/<番号> -f base=<正しいブランチ>
+gh api -X PATCH repos/jsontyper/wing/pulls/<番号> -f base=<正しいブランチ>
 ```
 
 日付が手前の release へ移すときの切り直しは次のとおり。同じ手順（混ざったコミットと cherry-pick する SHA を含む）は、Release branch guard が落ちたときのログと Actions の Summary にも出る:
@@ -105,14 +105,14 @@ gh pr close <古い PR の番号>
 5. **リリース後**: main が残りの release へ backmerge されたことを確かめ、マージ済みの release ブランチを掃除する
    （`bash .claude/skills/backmerge/sh/cleanup-stale-release-branches.sh`）
 
-※ 実際の DB マイグレーション適用は真実源の `ilink-frontend` 側で行われる。company-web では実行しない。
+※ 実際の DB マイグレーション適用は真実源の `wing-frontend` 側で行われる。company-web では実行しない。
 
 ## ロールバック計画
 
 問題が起きたら、原因の PR を revert して切り戻す。
 後続 PR がマージ済みの PR を戻すときは、後続から順に revert する。
 
-- **schema 同期**: `schema.prisma` は同期コピー。revert すれば生成される Prisma Client も前の schema に戻る（実 DB は ilink-frontend 管理）
+- **schema 同期**: `schema.prisma` は同期コピー。revert すれば生成される Prisma Client も前の schema に戻る（実 DB は wing-frontend 管理）
 - **新規コード**: 使用されていないので、revertしても影響なし
 - **既存コード変更**: このPRだけrevertすれば元の動作に戻る
 - **Seed/設定値**: マスタCSVを戻す／DBの値を無効化することで元に戻せる

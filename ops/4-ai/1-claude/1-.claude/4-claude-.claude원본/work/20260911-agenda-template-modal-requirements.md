@@ -97,11 +97,11 @@ D1〜D5 の実装は 6 PR すべて `release/20260929` に入っている。コ�
 | 12 | 募集の複製は `isActive:false` 固定で `job_route_urls` をコピーする（複製経路は安全） | `.../jobs/[jobCode]/duplicate/route.ts:65,102-108` |
 | 13 | 募集作成フォームは作成と同時に公開（`isActive=true`）できる | `features/job-form/job-form.tsx:497,526` |
 
-## 応募者側（ilink-frontend）の実挙動 — 設計の制約条件
+## 応募者側（wing-frontend）の実挙動 — 設計の制約条件
 
 company-web の設定ミスがそのまま応募者事故になる。要件はこの挙動に合わせる必要がある。
 
-| company-web 側の状態 | 応募者側の結果 | 根拠（ilink-frontend） |
+| company-web 側の状態 | 応募者側の結果 | 根拠（wing-frontend） |
 |---|---|---|
 | `job_route_urls` **0 件** | 導線制御 OFF。`interviewSetupUrl` があればそこへ、無ければ `/interview-setup/enter-name` から **従来の直接面接導線で受験できてしまう**（404 にはならない） | `route-urls-extension.ts:159-161` / `middleware/interview-setup-redirect.ts:69-95` / `use-entry-controller.hook.ts:142-144` |
 | **末尾に着地画面（終わりに）が無い** | 最終ステップ完了 → `/controller/next` が次を引けず、**直前ステップの入口 URL へ replace で押し戻される**（「面接を終えたのに氏名入力へ戻る」ループ）。URL 未解決時のみ `/not-found` | `use-next-controller.hook.ts:66-86`（テストで意図固定: `use-next-controller.hook.test.tsx:221-263`） |
@@ -181,7 +181,7 @@ company-web の設定ミスがそのまま応募者事故になる。要件は�
 
 応募者側の仕様（確認済み）:
 
-- `/introduction` は**固定 URL・募集ごとの設定を持たない**。企業名・募集名・フローの表示ステップ一覧から画面を組み立てる（`ilink-frontend/src/app/(entry)/introduction/page.tsx`）。
+- `/introduction` は**固定 URL・募集ごとの設定を持たない**。企業名・募集名・フローの表示ステップ一覧から画面を組み立てる（`wing-frontend/src/app/(entry)/introduction/page.tsx`）。
   → company-web 側に**設定 UI は不要**。右カラムは説明のみの読み取り専用で良い（config 行も作らない）。
 - 「採用フローの先頭に一度だけ出る導入画面」として作られている。
 
@@ -231,12 +231,12 @@ release ブランチ上にしか存在せず、本番には露出しない。
 
 | Issue | PR | 内容 | 状態 |
 |---|---|---|---|
-| #2481 | [#2485](https://github.com/jsontyper/ilink/pull/2485) | 「はじめに」をステップ種別 `introduction` として追加できるようにする | マージ済み（2026-09-10） |
-| #2482 | [#2484](https://github.com/jsontyper/ilink/pull/2484) | 募集作成時の初期フロー投入を廃止する | マージ済み（2026-09-10） |
-| #2482 | [#2487](https://github.com/jsontyper/ilink/pull/2487) | 公開時チェック（0 件 / 末尾が着地画面でない）＋ 募集作成は非公開固定 | マージ済み（2026-09-10） |
-| #2483 | [#2486](https://github.com/jsontyper/ilink/pull/2486) | 「終わりに」を削除可能にする＋削除時の警告・フロー画面の警告 | マージ済み（2026-09-10） |
-| — | [#2488](https://github.com/jsontyper/ilink/pull/2488) | 着地画面が無いフローの警告の配置・文面調整 | マージ済み（2026-09-10） |
-| — | [#2489](https://github.com/jsontyper/ilink/pull/2489) | 公開中は「終わりに」を削除できないようにする | マージ済み（2026-09-10） |
+| #2481 | [#2485](https://github.com/jsontyper/wing/pull/2485) | 「はじめに」をステップ種別 `introduction` として追加できるようにする | マージ済み（2026-09-10） |
+| #2482 | [#2484](https://github.com/jsontyper/wing/pull/2484) | 募集作成時の初期フロー投入を廃止する | マージ済み（2026-09-10） |
+| #2482 | [#2487](https://github.com/jsontyper/wing/pull/2487) | 公開時チェック（0 件 / 末尾が着地画面でない）＋ 募集作成は非公開固定 | マージ済み（2026-09-10） |
+| #2483 | [#2486](https://github.com/jsontyper/wing/pull/2486) | 「終わりに」を削除可能にする＋削除時の警告・フロー画面の警告 | マージ済み（2026-09-10） |
+| — | [#2488](https://github.com/jsontyper/wing/pull/2488) | 着地画面が無いフローの警告の配置・文面調整 | マージ済み（2026-09-10） |
+| — | [#2489](https://github.com/jsontyper/wing/pull/2489) | 公開中は「終わりに」を削除できないようにする | マージ済み（2026-09-10） |
 
 到達状況（`git branch -r --contains <merge commit>` で実測）:
 **6 PR とも `release/20260915` と `release/20260929` にのみ存在。`main` にも `live_production_entry_interview` にも入っていない。**
@@ -253,8 +253,8 @@ Issue #2481 / #2482 / #2483 は PR の base が `release/20260915`（既定ブ�
 
 | PR | 内容 |
 |---|---|
-| [#2488](https://github.com/jsontyper/ilink/pull/2488) | 着地画面が無いフローの警告を「ステップを追加」の下へ移動・背景色なしのテキスト化・「「終わりに」を追加」ボタン削除・文面を「「終わりに」がないと、この募集は公開できません。「終わりに」を追加してください。」へ |
-| [#2489](https://github.com/jsontyper/ilink/pull/2489) | 削除確認モーダルの注意文 2 行を削除。**公開中は「終わりに」を削除できない**（「公開中の募集では、削除できません」＋削除ボタン非活性）。`libs/jobs.server.ts` に `isJobPublished` を追加し `isPublished` を画面へ渡す |
+| [#2488](https://github.com/jsontyper/wing/pull/2488) | 着地画面が無いフローの警告を「ステップを追加」の下へ移動・背景色なしのテキスト化・「「終わりに」を追加」ボタン削除・文面を「「終わりに」がないと、この募集は公開できません。「終わりに」を追加してください。」へ |
+| [#2489](https://github.com/jsontyper/wing/pull/2489) | 削除確認モーダルの注意文 2 行を削除。**公開中は「終わりに」を削除できない**（「公開中の募集では、削除できません」＋削除ボタン非活性）。`libs/jobs.server.ts` に `isJobPublished` を追加し `isPublished` を画面へ渡す |
 
 両方マージ後の `release/20260915`（`32711281`）で実測: **tsc 10 件 / eslint クリーン / vitest 6 files・24 tests failed（既存分のみ）**。
 
@@ -345,6 +345,6 @@ PR #2561 の期待値は実行結果ではなく `RECRUITMENT_FLOW_TEMPLATES` / 
 - 初期フロー: 廃止済み（`services/company-web/src/libs/job-route-urls.server.ts` から `createInitialJobRouteUrls` / `buildInitialRouteUrlRows` を削除）
 - 公開可否判定: `services/company-web/src/libs/recruitment-flow.server.ts`（`validateJobPublishable`）/ `services/company-web/src/libs/jobs.server.ts`（`isJobPublished`）
 - 削除ガード: 撤去済み（公開中のみ `recruitment-flow.tsx:211` の `isDeleteBlocked` で止める）
-- 応募者側の終端フォールバック: `ilink-frontend/src/components/contents/controller/next/hooks/use-next-controller.hook.ts:66-86`
-- 応募者側の legacy フォールバック: `ilink-frontend/src/components/contents/controller/entry/hooks/use-entry-controller.hook.ts:116-144`
+- 応募者側の終端フォールバック: `wing-frontend/src/components/contents/controller/next/hooks/use-next-controller.hook.ts:66-86`
+- 応募者側の legacy フォールバック: `wing-frontend/src/components/contents/controller/entry/hooks/use-entry-controller.hook.ts:116-144`
 - Issue: #2422（終わりに固定化・初めに追加・マイページ排他）/ #2035・#2037（公開ブロックの前例・close）/ #2031（応募者側の縮退）/ #1648（親）

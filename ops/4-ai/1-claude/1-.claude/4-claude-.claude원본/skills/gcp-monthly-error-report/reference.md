@@ -1,6 +1,6 @@
 # gcp-monthly-error-report リファレンス
 
-確定情報のみを置く。推測は SKILL.md 側の手順で扱う。初回確定: 2026-09-16（harutaka-live-interview-prod / 2026-08 分）、事前チェック・モード判定追加: 2026-09-17。
+確定情報のみを置く。推測は SKILL.md 側の手順で扱う。初回確定: 2026-09-16（tsubasa-live-interview-prod / 2026-08 分）、事前チェック・モード判定追加: 2026-09-17。
 
 ## 0. 必要な権限（preflight.sh が確認する）
 
@@ -37,8 +37,8 @@ Cloud Logging で代替せず、sink 未設定として停止・報告する。
 | ログベース指標 | `gcloud logging metrics list --project=<PJ>` | `cr_<svc>_asia-northeast1_svc_error_count` / `cr_<job>_asia-northeast1_job_error_count`（severity>=ERROR） |
 | 実受信履歴 | Cloud Run `alert-notifier-prod` の stderr `INFO:app.main:Received monitoring alert` | Pub/Sub チャネル経由。ポリシー名は無い。live-interview-prod は 2026-08-18 稼働開始 |
 
-logging-platform に sink している PJ（2026-08 raw_logs 実績）: terras-entry-interview-prod / ilink-offerbox-prod /
-harutaka-live-interview-prod / harutaka-workspace-prod / jsontyper-idp-platform-prod / ilink-mirai-prod / jsontyper-message-platform-prod。
+logging-platform に sink している PJ（2026-08 raw_logs 実績）: nest-entry-interview-prod / wing-jobsite-a-prod /
+tsubasa-live-interview-prod / tsubasa-workspace-prod / jsontyper-idp-platform-prod / wing-partner-b-prod / jsontyper-message-platform-prod。
 ETL は JST 01:00 日次（preset 3）。当日分は翌日以降。
 
 ### 1.1 json_raw の主なパス（BigQuery JSON 型）
@@ -63,8 +63,8 @@ jsonPayload は sink の自動スキーマ（全フィールドの和集合）�
 
 | 種別 | ポリシー名の型 | 条件 |
 |---|---|---|
-| ログ件数 | `[prod] Cloud Run/svc/<svc>@asia-northeast1 \| WARN \| ERROR logs count high` | ログベース指標 > 1 / 300s |
-| ログ件数（DB） | `[prod] AlloyDB/<cluster>/<instance>@asia-northeast1 \| WARN \| ERROR logs count high` | `logging.googleapis.com/log_entry_count` severity ERROR/CRITICAL/ALERT/EMERGENCY > 10 / 300s |
+| ログ件数 | `[prod] Cloud Run/svc/<svc>@member-6 \| WARN \| ERROR logs count high` | ログベース指標 > 1 / 300s |
+| ログ件数（DB） | `[prod] AlloyDB/<cluster>/<instance>@member-6 \| WARN \| ERROR logs count high` | `logging.googleapis.com/log_entry_count` severity ERROR/CRITICAL/ALERT/EMERGENCY > 10 / 300s |
 | 5xx | `... \| 5xx rate high` | 5xx / 全リクエスト > 1% / 300s |
 | リソース | `... \| CPU p95 high` / `Memory p95 high` / `p95 latency high` | 75% / 70% / 800ms |
 | ジョブ | `[prod] Cloud Run/job/<job>@... \| Job failed executions` | failed > 0 |
@@ -83,24 +83,24 @@ threshold 超えが duration 分続いた区間を 1 インシデントとして
 の結果でこの条件が 0 件でも「発報しなかった」と断定せず、ALIGN_SUM での再集計値を備考に書く。
 逆に Cloud Run 側の `cr_*_error_count` は ALIGN_SUM（または ALIGN_DELTA）なので件数どおりに数えられる。
 
-## 3. 既知パターン表（2026-08 harutaka-live-interview-prod で確定）
+## 3. 既知パターン表（2026-08 tsubasa-live-interview-prod で確定）
 
 同じ署名が出たら原因・対策を再利用し、件数と日付だけ更新する。
 
 | 署名（正規化後のメッセージ / 監査 methodName） | ソース | エラータイトル | 原因（確定） | 顧客影響 | 対策の骨子 |
 |---|---|---|---|---|---|
-| `Gemini GenAI OIDC モデルでの応答生成に失敗: ... 429 RESOURCE_EXHAUSTED` + requests 500 `/v1/harutaka-live-summary/generate` | ilink-ai-backend-prod | Gemini 2.5 Flash クォータ枯渇による面接サマリー生成失敗 | Vertex AI gemini-2.5-flash（asia-northeast1）の共有キャパシティ枯渇。asyncio.gather で複数ブロック並列要求 → 429 連鎖 → transient リトライ上限 | **有**（サマリー未生成。api-prod に `Summary generation max retries exceeded`） | Provisioned Throughput / global エンドポイント / バックオフ延長 / api-prod 側をジョブキュー化 |
-| 同上 `504 DEADLINE_EXCEEDED`（requests latency ≒103s） | ilink-ai-backend-prod | Gemini 呼び出しタイムアウト | 長文入力（~70KB）で 100 秒タイムアウト超過 | **有** | タイムアウト/リトライ見直し、入力分割 |
-| `AggregateError:` + 次行 `Failed to proxy https://o334526.ingest.us.sentry.io ... EHOSTUNREACH 34.160.81.0:443` + requests 500 `POST /monitoring` | web-prod | Sentry トンネル（/monitoring）の外部接続失敗 | VPC 経由外部通信で Sentry ingest に一時到達不能。IPv6 は常時 ENETUNREACH | なし（計測イベント欠落のみ） | 中継失敗を WARN + 204 に / Cloud NAT ログ確認 / トンネル廃止 |
-| `Transcript regeneration background task failed` / `Summary generation max retries exceeded` / `iLink summary API connection failed for evaluation support` | api-prod | iLink サマリー API 連携失敗（上流 429/504 の波及） | ilink-ai-backend の 500 を受けた二次エラー | **有**（No.1 と同一） | 上流対策で解消。stdout/stderr 二重出力の整理 |
+| `Gemini GenAI OIDC モデルでの応答生成に失敗: ... 429 RESOURCE_EXHAUSTED` + requests 500 `/v1/tsubasa-live-summary/generate` | wing-ai-backend-prod | Gemini 2.5 Flash クォータ枯渇による面接サマリー生成失敗 | Vertex AI gemini-2.5-flash（asia-northeast1）の共有キャパシティ枯渇。asyncio.gather で複数ブロック並列要求 → 429 連鎖 → transient リトライ上限 | **有**（サマリー未生成。api-prod に `Summary generation max retries exceeded`） | Provisioned Throughput / global エンドポイント / バックオフ延長 / api-prod 側をジョブキュー化 |
+| 同上 `504 DEADLINE_EXCEEDED`（requests latency ≒103s） | wing-ai-backend-prod | Gemini 呼び出しタイムアウト | 長文入力（~70KB）で 100 秒タイムアウト超過 | **有** | タイムアウト/リトライ見直し、入力分割 |
+| `AggregateError:` + 次行 `Failed to proxy https://o000000.ingest.us.sentry.io ... EHOSTUNREACH 34.160.81.0:443` + requests 500 `POST /monitoring` | web-prod | Sentry トンネル（/monitoring）の外部接続失敗 | VPC 経由外部通信で Sentry ingest に一時到達不能。IPv6 は常時 ENETUNREACH | なし（計測イベント欠落のみ） | 中継失敗を WARN + 204 に / Cloud NAT ログ確認 / トンネル廃止 |
+| `Transcript regeneration background task failed` / `Summary generation max retries exceeded` / `Wing summary API connection failed for evaluation support` | api-prod | Wing サマリー API 連携失敗（上流 429/504 の波及） | wing-ai-backend の 500 を受けた二次エラー | **有**（No.1 と同一） | 上流対策で解消。stdout/stderr 二重出力の整理 |
 | `Client error '404 Not Found' for url '.../sora-trans-agent-prod.../api/v1/recovery/<N>'` | api-prod | 文字起こし再生成時に recovery API が 404 | sora-trans-agent 側に復旧対象データが無い | **有**（該当 history の再生成不可） | 404 を UI に明示、保持期間の整合 |
 | `ConnectionResetError: [Errno 104]` + `connection was closed in the middle of operation` | api-prod | DB 接続リセットによる API 500 | AlloyDB Auth Proxy 経由の stale connection | なし（内部 API 1 回） | pool_pre_ping / pool_recycle |
 | varlog `terminated: Application failed to start: The container may have exited abnormally.` | api-prod | コンテナ起動失敗 | コールドスタート時の異常終了（原因ログ無し） | ほぼ無し | 起動ログ追加、startup probe / min-instances |
 | jsonPayload `message="hisui command failed"` stdout_tail `vpx_codec_decode() failed: error_code=5/7/2` | recording-composition-prod（job） | hisui 録画合成失敗 → ffmpeg 正規化後に再実行 | Sora 録画 WebM の破損フレーム・可変 fps。直後に `hisui first attempt failed, trying ffmpeg fallback` → 成功 | なし（数分遅延。Job failed executions 0） | 初回失敗を WARNING に格下げ、フォールバック後失敗のみ ERROR |
 | `Failed to connect to database: ... 127.0.0.1 port 5432 Connection refused` | recording-composition-prod（job） | ジョブ起動時の DB 接続拒否 | Auth Proxy サイドカー起動前の接続レース | ほぼ無し | サイドカー依存順序、起動時リトライ |
 | WARNING `Container terminated on signal 11` + 監査 `/Jobs.RunJob ... 0/1 tasks were a success` | sora-trans-agent-prod（job） | 文字起こしジョブの SIGSEGV | ネイティブライブラリのセグフォ | **有**（該当面接の文字起こし） | コアダンプ取得、依存固定、自動再実行 |
-| postgres `duplicate key value violates unique constraint "uk_job_ilink_links_company_id_ilink_job_code"`（db=harutaka_workspace_prod） | AlloyDB prod | iLink 求人同期での一意制約違反バースト | harutaka-workspace-prod api-prod の `sync_ilink_jobs` 手動実行（リリース直後）が既存キーを再 INSERT | なし | ON CONFLICT DO NOTHING、リリース手順に明記 |
-| postgres `duplicate key value violates unique constraint "ix_live_participants_connection_id_unique"`（db=harutaka_production） | AlloyDB prod | live_participants への重複 INSERT | Sora Webhook 重複配信を一意制約で弾く実装 | なし | ON CONFLICT DO NOTHING で DB ログ抑止 |
+| postgres `duplicate key value violates unique constraint "uk_job_wing_links_company_id_wing_job_code"`（db=tsubasa_workspace_prod） | AlloyDB prod | Wing 求人同期での一意制約違反バースト | tsubasa-workspace-prod api-prod の `sync_wing_jobs` 手動実行（リリース直後）が既存キーを再 INSERT | なし | ON CONFLICT DO NOTHING、リリース手順に明記 |
+| postgres `duplicate key value violates unique constraint "ix_live_participants_connection_id_unique"`（db=tsubasa_production） | AlloyDB prod | live_participants への重複 INSERT | Sora Webhook 重複配信を一意制約で弾く実装 | なし | ON CONFLICT DO NOTHING で DB ログ抑止 |
 | postgres ALERT `FATAL: the database system is starting up`（db=alloydbadmin）+ `terminating walreceiver process` + `could not connect to the primary server`、月曜 00:00 JST 台 | AlloyDB prod | AlloyDB 定期メンテナンスによるプライマリ再起動 | maintenanceWindows SUNDAY 15:00 UTC の計画再起動（ユーザー操作の監査ログ無し） | なし（深夜 2 分） | メンテ由来を DB ログ件数アラートから除外、メンテ通知の Slack 連携 |
 | postgres `column ... does not exist` / `syntax error at or near` with `user=app_readonly` | AlloyDB prod / readpool | BigQuery Federated Query からの SQL エラー | dbt / アドホッククエリのミス | なし | dbt 側修正、指標フィルタで user=app_readonly を除外 |
 | 監査 `storage.buckets.get` by `sora-cloud-use@...`（UA MinIO） | GCS datalake | Sora Cloud 録画アップロード SA の権限不足 | MinIO の BucketExists に必要な `storage.buckets.get` 未付与 | なし | legacyBucketReader 付与 |
@@ -126,11 +126,11 @@ gcloud run jobs executions list --job=<job> --region=asia-northeast1 --project=<
   --format="csv(metadata.name,metadata.creationTimestamp,status.succeededCount,status.failedCount)"
 
 # 別 PJ の同時刻ログ（AlloyDB 共有の workspace など）
-gcloud logging read 'timestamp>="..." AND timestamp<"..." AND severity>=WARNING' --project=harutaka-workspace-prod --format=json --limit=100
+gcloud logging read 'timestamp>="..." AND timestamp<"..." AND severity>=WARNING' --project=tsubasa-workspace-prod --format=json --limit=100
 ```
 
 ## 5. 過去の出力
 
 | 対象 | 出力 | 行数 |
 |---|---|---|
-| harutaka-live-interview-prod / 2026-08 | `/home/kenta_oba_jsontyper_jp/チェック用フォルダ/harutaka-live-interview-prod_エラー月次集約_202608.csv` | 23（A:14 / B:4 / C:5、顧客影響「有」5） |
+| tsubasa-live-interview-prod / 2026-08 | `/home/kenta_oba_jsontyper_jp/チェック用フォルダ/tsubasa-live-interview-prod_エラー月次集約_202608.csv` | 23（A:14 / B:4 / C:5、顧客影響「有」5） |

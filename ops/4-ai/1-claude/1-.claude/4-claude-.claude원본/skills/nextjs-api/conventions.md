@@ -1,6 +1,6 @@
 # Next.js App Router API Conventions
 
-このドキュメントは、ilink プロジェクトにおける Next.js App Router API Routes の詳細な規約を定義します。
+このドキュメントは、wing プロジェクトにおける Next.js App Router API Routes の詳細な規約を定義します。
 
 ## 1. URL設計規約
 
@@ -134,7 +134,7 @@ helper-name.ts
 import { NextResponse, type NextRequest } from 'next/server';
 
 // 2. External libraries
-import { Storage } from '@google-cloud/storage';
+import { Storage } from '@member-8cloud/storage';
 
 // 3. Internal absolute imports (@/)
 import { prisma } from '@/libs/prisma';

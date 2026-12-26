@@ -1,6 +1,6 @@
-# QA確認観点の実例パターン (ilink monorepo)
+# QA確認観点の実例パターン (wing monorepo)
 
-このファイルは、ilink monorepo（company-web / external-api / infra）の典型的なQA確認観点パターンを収録しています。
+このファイルは、wing monorepo（company-web / external-api / infra）の典型的なQA確認観点パターンを収録しています。
 URL は書き方の例です。実際に書く募集は、SKILL.md の Step 5「募集を DB で確かめる」の手順で確かめます。
 
 ## 環境の種類
@@ -28,8 +28,8 @@ URL は書き方の例です。実際に書く募集は、SKILL.md の Step 5「
 ・既存のページに影響がないこと
 
 ▪️ URL
-・QA環境：https://company.development.terras.harutaka-dev.jp/{該当ページ}
-・本番環境：https://company.entry-interview.harutaka.jp/{該当ページ}
+・QA環境：https://company.development.nest.tsubasa-dev.example/{該当ページ}
+・本番環境：https://company.entry-interview.tsubasa.example/{該当ページ}
 ```
 
 ### パターン2: 募集ダッシュボード変更（`/jobs/[jobCode]/dashboard`）
@@ -44,8 +44,8 @@ URL は書き方の例です。実際に書く募集は、SKILL.md の Step 5「
 ・既存の募集データで表示崩れがないこと
 
 ▪️ URL
-・QA環境：https://company.development.terras.harutaka-dev.jp/jobs/{jobCode}/dashboard
-・本番環境：https://company.entry-interview.harutaka.jp/jobs/{jobCode}/dashboard
+・QA環境：https://company.development.nest.tsubasa-dev.example/jobs/{jobCode}/dashboard
+・本番環境：https://company.entry-interview.tsubasa.example/jobs/{jobCode}/dashboard
 ```
 
 ### パターン3: 面接レポート変更（`/company-report/[sessionId]`）
@@ -60,8 +60,8 @@ URL は書き方の例です。実際に書く募集は、SKILL.md の Step 5「
 ・既存セッションのレポートで表示崩れがないこと
 
 ▪️ URL
-・QA環境：https://company.development.terras.harutaka-dev.jp/company-report/{sessionId}
-・本番環境：https://company.entry-interview.harutaka.jp/company-report/{sessionId}
+・QA環境：https://company.development.nest.tsubasa-dev.example/company-report/{sessionId}
+・本番環境：https://company.entry-interview.tsubasa.example/company-report/{sessionId}
 ```
 
 ### パターン4: 募集編集（`/jobs/[jobCode]/edit`）
@@ -76,8 +76,8 @@ URL は書き方の例です。実際に書く募集は、SKILL.md の Step 5「
 ・既存募集に影響がないこと
 
 ▪️ URL
-・QA環境：https://company.development.terras.harutaka-dev.jp/jobs/{jobCode}/edit
-・本番環境：https://company.entry-interview.harutaka.jp/jobs/{jobCode}/edit
+・QA環境：https://company.development.nest.tsubasa-dev.example/jobs/{jobCode}/edit
+・本番環境：https://company.entry-interview.tsubasa.example/jobs/{jobCode}/edit
 ```
 
 ### パターン5: ATS / OAuth 連携変更
@@ -136,19 +136,19 @@ URL は書き方の例です。実際に書く募集は、SKILL.md の Step 5「
 ・PCとモバイルでの動作確認
 
 ▪️ URL
-・QA環境：https://company.development.terras.harutaka-dev.jp/
-・本番環境：https://company.entry-interview.harutaka.jp/
+・QA環境：https://company.development.nest.tsubasa-dev.example/
+・本番環境：https://company.entry-interview.tsubasa.example/
 ```
 
-### パターン9: DB スキーマ同期（ilink-frontend からの schema 反映）
+### パターン9: DB スキーマ同期（wing-frontend からの schema 反映）
 
 ```
 ▪️ 環境
 ・企業管理画面（全環境）
 
 ▪️ 観点
-・ilink-frontend の schema 変更が db:setup で company-web に正しく同期されていること
-・実 DB のマイグレーション適用は ilink-frontend 側で完了していること
+・wing-frontend の schema 変更が db:setup で company-web に正しく同期されていること
+・実 DB のマイグレーション適用は wing-frontend 側で完了していること
 ・既存データの読み書きに問題がないこと
 ・新しいカラムを利用する画面/API が想定通り動作すること
 ```
@@ -182,8 +182,8 @@ URL は書き方の例です。実際に書く募集は、SKILL.md の Step 5「
 ・コンソールエラー/警告が増えていないこと
 
 ▪️ URL
-・QA環境：https://company.development.terras.harutaka-dev.jp/
-・本番環境：https://company.entry-interview.harutaka.jp/
+・QA環境：https://company.development.nest.tsubasa-dev.example/
+・本番環境：https://company.entry-interview.tsubasa.example/
 ```
 
 ### パターン12: バグ修正

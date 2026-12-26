@@ -1,9 +1,9 @@
 # 録画選考 移行対応表
 
-セクションごとに移行元（harutaka）と移行後（ilink）の ER 図を上下に並べる形式。各 ER 図は **`companies` / `Company` を起点** に階層を辿る。
+セクションごとに移行元（tsubasa）と移行後（wing）の ER 図を上下に並べる形式。各 ER 図は **`companies` / `Company` を起点** に階層を辿る。
 
 **色分け**:
-- 🔵 青: **今回新設するテーブル**（ilink 側で新規追加）
+- 🔵 青: **今回新設するテーブル**（wing 側で新規追加）
 - 🔴 赤: **今回不要なテーブル / カラム**（削除、移行しない）
 - ⚪ 色なし: 既存テーブル流用（カラム追加なし）
 
@@ -19,7 +19,7 @@
 
 ## §1 質問系
 
-### 移行元（harutaka）
+### 移行元（tsubasa）
 
 ```mermaid
 erDiagram
@@ -113,7 +113,7 @@ erDiagram
     jobs }o--|| job_templates : "cloned_from"
 ```
 
-### 移行後（ilink）
+### 移行後（wing）
 
 ```mermaid
 erDiagram
@@ -213,7 +213,7 @@ erDiagram
 
 ## §2 マスタ系
 
-### 移行元（harutaka）
+### 移行元（tsubasa）
 
 ```mermaid
 erDiagram
@@ -273,7 +273,7 @@ erDiagram
     candidate_additional_info_items ||--o{ candidate_additional_select_items : "has_options"
 ```
 
-### 移行後（ilink）
+### 移行後（wing）
 
 ```mermaid
 erDiagram
@@ -350,7 +350,7 @@ erDiagram
 
 ## §3 応募者系
 
-### 移行元（harutaka）
+### 移行元（tsubasa）
 
 ```mermaid
 erDiagram
@@ -439,7 +439,7 @@ erDiagram
     progress_statuses ||--o{ job_candidates : "tracks"
 ```
 
-### 移行後（ilink）
+### 移行後（wing）
 
 ```mermaid
 erDiagram
@@ -498,7 +498,7 @@ erDiagram
     style UserEntryMovieSession fill:#dbeafe,stroke:#3b82f6,color:#1e40af
 ```
 
-**注**: harutaka の `job_candidates` の氏名 / 電話番号 / 生年月日 / 大学名等の基本情報カラムは §4b の `UserEntryMovieAdditionalAnswer` に分離。評価系（`total_point` / `average_review_point` / `evaluation_status`）はライブ専用なので移行不要（§6-B 参照）。
+**注**: tsubasa の `job_candidates` の氏名 / 電話番号 / 生年月日 / 大学名等の基本情報カラムは §4b の `UserEntryMovieAdditionalAnswer` に分離。評価系（`total_point` / `average_review_point` / `evaluation_status`）はライブ専用なので移行不要（§6-B 参照）。
 
 ---
 
@@ -508,7 +508,7 @@ erDiagram
 
 ### §4a 設問への回答
 
-#### 移行元（harutaka）
+#### 移行元（tsubasa）
 
 ```mermaid
 erDiagram
@@ -627,7 +627,7 @@ erDiagram
     results ||--o| storages : "answer_video"
 ```
 
-#### 移行後（ilink）
+#### 移行後（wing）
 
 ```mermaid
 erDiagram
@@ -760,7 +760,7 @@ erDiagram
 
 ### §4b 追加情報の回答
 
-#### 移行元（harutaka）
+#### 移行元（tsubasa）
 
 ```mermaid
 erDiagram
@@ -843,7 +843,7 @@ erDiagram
     candidate_additional_select_items ||--o{ candidate_additional_select_contents : "selected_in"
 ```
 
-#### 移行後（ilink）
+#### 移行後（wing）
 
 ```mermaid
 erDiagram
@@ -949,7 +949,7 @@ erDiagram
 
 ## §5 ストレージ系
 
-ストレージは用途別に **4 パターン** 存在する。harutaka では `storages.storable_type` でポリモーフィックに親レコードを識別している。ilink でも 1 テーブル方針なので、`EntryMovieStorage.ownerType` で同様に識別する。
+ストレージは用途別に **4 パターン** 存在する。tsubasa では `storages.storable_type` でポリモーフィックに親レコードを識別している。wing でも 1 テーブル方針なので、`EntryMovieStorage.ownerType` で同様に識別する。
 
 - §5a 設問動画（Question 用）
 - §5b 募集の開始 / 終了動画（Job 用）
@@ -960,7 +960,7 @@ erDiagram
 
 管理者が募集編集画面で設問ごとに紐付ける動画。
 
-#### 移行元（harutaka）
+#### 移行元（tsubasa）
 
 ```mermaid
 erDiagram
@@ -1016,7 +1016,7 @@ erDiagram
     questions ||--o| storages : "video (storable_type=Question)"
 ```
 
-#### 移行後（ilink）
+#### 移行後（wing）
 
 ```mermaid
 erDiagram
@@ -1098,7 +1098,7 @@ erDiagram
 
 管理者が募集編集画面の「開始メッセージ / 終了メッセージ」で募集に紐付ける動画。
 
-#### 移行元（harutaka）
+#### 移行元（tsubasa）
 
 ```mermaid
 erDiagram
@@ -1146,7 +1146,7 @@ erDiagram
     jobs ||--o| storages : "end_video (end_video_id)"
 ```
 
-#### 移行後（ilink）
+#### 移行後（wing）
 
 ```mermaid
 erDiagram
@@ -1216,7 +1216,7 @@ erDiagram
 
 応募者が録画選考フローで録画またはアップロードした動画 / 履歴書ファイル。
 
-#### 移行元（harutaka）
+#### 移行元（tsubasa）
 
 ```mermaid
 erDiagram
@@ -1281,7 +1281,7 @@ erDiagram
     results ||--o| storages : "answer_video (storable_type=Result)"
 ```
 
-#### 移行後（ilink）
+#### 移行後（wing）
 
 ```mermaid
 erDiagram
@@ -1359,7 +1359,7 @@ erDiagram
 
 管理者が動画ライブラリ画面からアップロードし、設問動画 / 開始動画 / 終了動画で **使い回し可能** な動画。`storable_type = Company` で企業所有としてプールされる。
 
-#### 移行元（harutaka）
+#### 移行元（tsubasa）
 
 ```mermaid
 erDiagram
@@ -1394,7 +1394,7 @@ erDiagram
 
 **メモ**: ライブラリ動画は、設問 / 開始 / 終了動画として紐付けるときに参照される。紐付けると `storable_type` が `Question` / `Job` に切り替わる仕様か、それとも `Company` のままで参照 ID だけで紐付くかは要確認。
 
-#### 移行後（ilink）
+#### 移行後（wing）
 
 ```mermaid
 erDiagram
@@ -1433,7 +1433,7 @@ erDiagram
 
 ## §6 今回不要
 
-harutaka に存在するが、今回の録画選考移行では使わないテーブル / カラムをまとめる。すべて 🔴 赤。
+tsubasa に存在するが、今回の録画選考移行では使わないテーブル / カラムをまとめる。すべて 🔴 赤。
 
 ### §6-A 不要テーブル
 
@@ -1441,7 +1441,7 @@ harutaka に存在するが、今回の録画選考移行では使わないテ�
 
 #### §6-A-1 アップロード処理関連
 
-S3 署名付き URL 方式に切り替えるため、harutaka のチャンクアップロード関連テーブルは全て移行しない。
+S3 署名付き URL 方式に切り替えるため、tsubasa のチャンクアップロード関連テーブルは全て移行しない。
 
 ```mermaid
 erDiagram
@@ -1504,7 +1504,7 @@ erDiagram
     style mail_histories fill:#fee2e2,stroke:#dc2626,color:#991b1b
 ```
 
-**理由**: ilink では招待 / 完了 / リマインドメール送信を実装しない方針のため。
+**理由**: wing では招待 / 完了 / リマインドメール送信を実装しない方針のため。
 
 ---
 

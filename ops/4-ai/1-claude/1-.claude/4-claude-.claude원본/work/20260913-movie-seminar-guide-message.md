@@ -20,7 +20,7 @@
 | 側 | 実装 | 状態 |
 |---|---|---|
 | 企業（company-web） | `movie-seminar-content.tsx` の `DEFAULT_MESSAGE_CONTENT` | ローカル state のみ。保存 API 無し |
-| 応募者（ilink-frontend） | `movie-seminar-mobile.tsx` の `VIDEO_CAUTION_MESSAGE` | ハードコード |
+| 応募者（wing-frontend） | `movie-seminar-mobile.tsx` の `VIDEO_CAUTION_MESSAGE` | ハードコード |
 
 既存 issue: #1958（案内文・「次へ進む」文言が全ステップで mock）。
 
@@ -29,14 +29,14 @@
 診断ステップ（`entryManagementSurvey`）が同じ問題を解決済みだった。
 
 - 保存先: `job_entry_movie_configs` の `intro_message` / `ending_message`
-- ステップの行（`job_route_urls.id` = `jobRouteUrlId`）単位に束縛（`@unique`）
+- ステップの行（`job_route_urls.id` = `jobRouteUrlId`）単位に束縛（`@member-10`）
 - 企業側: `use-entry-management-survey-messages.hook.ts`（GET → 既存なら PUT / 無ければ POST）
 - 応募者側: `libs/lmi/entry-management-survey.server.ts` の `getEntryManagementSurveyMessages`
 
 「終わりに」ステップ（#2179 / PR #2200）も同じ経路で `endingMessage` を保存している。
 
 スキーマ変更は不要。`SeminarInfo` には案内文を置ける列が無く（`seminarOverview` は
-`public/` 経路専用で意味が違う / #1944 参照）、ilink-frontend 側での migration も避けられた。
+`public/` 経路専用で意味が違う / #1944 参照）、wing-frontend 側での migration も避けられた。
 
 ### 設計判断
 
@@ -85,8 +85,8 @@
 
 | リポジトリ | PR | base | 内容 |
 |---|---|---|---|
-| ilink | #2564 | release/20260915 | 企業側の保存（config の `intro_message`） |
-| ilink-frontend | #5489 | release/20260915 | 応募者側の表示（保存値を読む） |
+| wing | #2564 | release/20260915 | 企業側の保存（config の `intro_message`） |
+| wing-frontend | #5489 | release/20260915 | 応募者側の表示（保存値を読む） |
 
 未保存時は両方とも既定文言へ倒れるため、**マージ順の依存は無い**。
 
@@ -126,5 +126,5 @@
 - **E2E（Playwright）は未実行。** CI で走らず、エージェント環境では `next/font/google` が外部へ
   到達できず全ページ 500 になるため（[[reference-e2e-blocked-by-google-fonts-sandbox]]）。
   型チェック（tsc 直接）と Prettier のみ通している。
-- ilink-frontend: `movie-seminar-messages.server.test.ts` 7 件 を追加し、`src/libs` と
+- wing-frontend: `movie-seminar-messages.server.test.ts` 7 件 を追加し、`src/libs` と
   `src/components/contents/recruitment-flow` の 631 件が通過。lint / format / tsc も通過。

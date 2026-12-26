@@ -13,8 +13,8 @@
   - 企業情報管理は K-01〜K-04 のタブ。不足の項目・入社者アンケートの導線で相互に移動する
   - 上部のデモ操作でパッケージ種別（直販／OEM）と ATS 連携の有無を切り替えると、表示が変わる
 - 要件・画面仕様つきの版（社内アーティファクト）: https://claude.ai/artifact/JXp7UYmf9q9R344pMPCqbv
-- 元資料: `.claude/logs/` の harutaka サービス全体像 / アトラクト企画（LM）/ アトラクト UX イメージ / **BRIDGE スコアレポート実物**
-- 調査したリポジトリ: `harutaka-workspace` / `harutaka-live-interview` / `ilink` / `ilink-frontend` / `ilink-ai-backend` / `jsontyper-idp-platform` / `jsontyper-data-platform`
+- 元資料: `.claude/logs/` の tsubasa サービス全体像 / アトラクト企画（LM）/ アトラクト UX イメージ / **BRIDGE スコアレポート実物**
+- 調査したリポジトリ: `tsubasa-workspace` / `tsubasa-live-interview` / `wing` / `wing-frontend` / `wing-ai-backend` / `jsontyper-idp-platform` / `jsontyper-data-platform`
 
 ---
 
@@ -22,18 +22,18 @@
 
 ### 2つの軸で切り分ける
 
-| | harutaka 単体（直販） | ＋ LM（OEM） |
+| | tsubasa 単体（直販） | ＋ LM（OEM） |
 |---|---|---|
 | **アセスメント／アトラクト** | **アセスメント**<br>・この人はどういう人か<br>・**この人の強みは何か**<br>・**この人の能力が活かせる環境はどこか**<br>・何がまだ確かめられていないか | **アトラクト**<br>・**この人の興味は何か**<br>・**この人が気持ちよく働ける環境はどこか**<br>・何を・誰から・どの順で伝えると届くか |
 | **マッチング／フィッティング** | **マッチング**<br>・スキル・能力・経験が要件に合うか<br>・**要件を満たさない点はないか（ノックアウト）**<br>・どの職種・どの環境なら力を発揮するか | **フィッティング**<br>・価値観・志向が組織の風土に合うか<br>・何でモチベーションが上がり／下がるか<br>・**動機形成：何を伝えると惹かれるか** |
 
 **OEM で機能が丸ごと増えるのではない。** 候補者一覧も詳細も面談支援も直販で動く。変わるのは**一部の要素の観点と精度**。
 
-### harutaka は「面接の後」に効くサービス
+### tsubasa は「面接の後」に効くサービス
 
-**ATS 事業は行わない。** 選考進行（段階・ステータス・日程・合否）のマスタは ATS 側に置き、harutaka は参照するだけ。
+**ATS 事業は行わない。** 選考進行（段階・ステータス・日程・合否）のマスタは ATS 側に置き、tsubasa は参照するだけ。
 
-harutaka が持っていないもの（確認済み）: 選考段階／選考ステータス／次の接点の日程／合否／応募日／人物の永続ID
+tsubasa が持っていないもの（確認済み）: 選考段階／選考ステータス／次の接点の日程／合否／応募日／人物の永続ID
 ※ `candidate_details.interview_status` は選考段階ではなく**1つの面談への到達度**（メール未配信〜回答済みの8値）
 
 ---
@@ -42,7 +42,7 @@ harutaka が持っていないもの（確認済み）: 選考段階／選考ス
 
 | インプット | 取れるもの | 経路 | 性質 |
 |---|---|---|---|
-| 自社（harutaka） | 文字起こし・発話時間・感情スコア・要約・申し送り・アジェンダ進行・評価・提出書類 | 自プロダクトの DB / GCS | 主戦場 |
+| 自社（tsubasa） | 文字起こし・発話時間・感情スコア・要約・申し送り・アジェンダ進行・評価・提出書類 | 自プロダクトの DB / GCS | 主戦場 |
 | ATS | 応募者識別子／選考段階・ステータス・次の接点・合否 | 識別子は往路。**選考情報は ATS ごとに取得方式が変わる** | 要拡張 |
 | BRIDGE | ポテンシャル・職種適性・ポータブルスキル・モチベーションタイプ | ステータスは連携API。**結果は帳票の取り込み** | 対応可 |
 | **LM のノウハウ** | 認知変容の進め方・引き出し方・訴求の出し分け・クロージング | **AI に実装する。処理そのものに組み込む** | OEM の本体 |
@@ -69,20 +69,20 @@ harutaka が持っていないもの（確認済み）: 選考段階／選考ス
 | **ポテンシャル測定** | 合理力（論理構造を読み取る）／情理力（感情・立場・場を感じ取る）。偏差値 20〜80、分布 2/14/68/14/2% | マッチング |
 | **職種適性** | 営業系（法人×農耕／法人×狩猟／個人×農耕／個人×狩猟）、開発系／生産系／企画系／運用系。星の数 | マッチング |
 | **ポータブルスキル測定** | **3カテゴリ × 8スキル = 24項目**、0〜10（標準5.0）<br>・対課題力: 分析力／試行力／変革力／機動力／発想力／計画力／推進力／確動力<br>・対自分力: 慎重力／決断力／曖昧力／瞬発力／冒険力／忍耐力／規律力／持続力<br>・対人力: 協調力／主張力／否定力／説得力／統率力／傾聴力／受容力／支援力<br>カテゴリごとに**☆強み／★弱みを自動抽出＋説明文**、平均スコア、面接官向けガイド文 | マッチング |
-| **モチベーションタイプ測定** | ・**組織タイプ**: 会社基盤・理念戦略／事業内容・仕事内容／人的魅力・組織風土／施設環境・制度待遇 **＝ 4P と同じ4分類**<br>・行動タイプ: アタック⇔レシーブ／クリエイト⇔シンキング<br>・仕事タイプ: ゼネラリスト⇔スペシャリスト／ファーマー⇔ハンター | フィッティング |
+| **モチベーションタイプ測定** | ・**組織タイプ**: 会社基盤・理念戦略／事業内容・仕事内容／人的魅力・組織風土／施設環境・制度待遇 **＝ 4P と同じ4分類**<br>・行動タイプ: アタック⇔レシーブ／クリサンプル社7ト⇔シンキング<br>・仕事タイプ: ゼネラリスト⇔スペシャリスト／ファーマー⇔ハンター | フィッティング |
 | **モチベーション UP／DOWN の傾向** | 何で上がり何で下がるかを文章で。レポート内の指示がそのまま動機形成の手順になっている | 動機形成 |
 | **回答のぶれ** | 回答の信頼性（例「非常に素直にお答えいただいています」） | — |
 
 > **BRIDGE はマッチングとフィッティングの両方を出している。**
-> ポテンシャル・職種適性・ポータブルスキルはマッチングの材料（harutaka のコンピテンシー評価と重なる）。
-> モチベーションタイプと UP／DOWN はフィッティングと動機形成の材料で、harutaka 単体では持てない。
+> ポテンシャル・職種適性・ポータブルスキルはマッチングの材料（tsubasa のコンピテンシー評価と重なる）。
+> モチベーションタイプと UP／DOWN はフィッティングと動機形成の材料で、tsubasa 単体では持てない。
 > **組織タイプの4分類が 4P と同じ構造**なので、企業情報管理の訴求材料を同じ4分類で持てば直接つながる。
 
 取得は**帳票の取り込み**。既存の応募者書類取り込みに乗る（書類種別に `aptitude_test` が定義済み、版管理・重複排除・ドロワー閲覧も実装済み）。
 
 ### 2-3. ATS 連携
 
-現在の連携は往路（遷移時に識別子を受け取る）だけで、harutaka から読みに行く実装は無い。
+現在の連携は往路（遷移時に識別子を受け取る）だけで、tsubasa から読みに行く実装は無い。
 **取得方式は ATS ごとに設定できる形にする**（取得APIを叩く／push／CSV／担当者が入力）。
 
 ---
@@ -263,12 +263,12 @@ harutaka が持っていないもの（確認済み）: 選考段階／選考ス
 
 ## 参照
 
-- `harutaka-workspace/services/api/app/value_objects/interview_status.py` — 面談への到達度の8値
-- `harutaka-workspace/services/api/app/models/candidate.py` — 応募者テーブルに選考段階が無いこと
-- `harutaka-workspace/docs/system/feature-specifications/アジェンダ機能仕様書.md`
-- `harutaka-live-interview/services/harutaka_db/models/live_agenda_progress.py`
-- `harutaka-live-interview/docs/02_機能仕様/F_非画面/F005_要約・評価サポート.md` — 編集 UI 撤去の記録
-- `ilink-ai-backend/app/yaml/harutaka_live/interviews/harutaka_live_summary/config.v1.yaml` — 出力ブロックの定義
-- `ilink-ai-backend/docs/operations/customize_harutaka_live_summary.md` — 企業別・募集別のプロンプト差し替え
-- `ilink-frontend/src/app/feedback-report/[sessionId]/page.tsx` — 応募者向けフィードバックレポート
-- `ilink/services/company-web/prisma/schema.prisma` — `job_applicant_documents`（`aptitude_test` を含む）
+- `tsubasa-workspace/services/api/app/value_objects/interview_status.py` — 面談への到達度の8値
+- `tsubasa-workspace/services/api/app/models/candidate.py` — 応募者テーブルに選考段階が無いこと
+- `tsubasa-workspace/docs/system/feature-specifications/アジェンダ機能仕様書.md`
+- `tsubasa-live-interview/services/tsubasa_db/models/live_agenda_progress.py`
+- `tsubasa-live-interview/docs/02_機能仕様/F_非画面/F005_要約・評価サポート.md` — 編集 UI 撤去の記録
+- `wing-ai-backend/app/yaml/tsubasa_live/interviews/tsubasa_live_summary/config.v1.yaml` — 出力ブロックの定義
+- `wing-ai-backend/docs/operations/customize_tsubasa_live_summary.md` — 企業別・募集別のプロンプト差し替え
+- `wing-frontend/src/app/feedback-report/[sessionId]/page.tsx` — 応募者向けフィードバックレポート
+- `wing/services/company-web/prisma/schema.prisma` — `job_applicant_documents`（`aptitude_test` を含む）

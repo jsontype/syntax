@@ -14,12 +14,12 @@
 
 | Step | 内容 | PR |
 |---|---|---|
-| **0** | ATS の選択に「その他」を足し、それを選んだ企業で応募 URL と応募者ID列が出るようにする | [#2720](https://github.com/jsontyper/ilink/pull/2720) |
-| **A** | 応募者ID列の出し分けを Step 0 の「その他」に繋ぐ | [#2720](https://github.com/jsontyper/ilink/pull/2720) |
-| **B** | ファイル名を `{ID}_{登録名}.{拡張子}` にする。新規作成時は ID も保存する | [#2723](https://github.com/jsontyper/ilink/pull/2723) / [#2724](https://github.com/jsontyper/ilink/pull/2724) |
-| **C** | ID で既存の応募者を引き当てて紐付ける | [#2725](https://github.com/jsontyper/ilink/pull/2725) |
-| — | E2E（応募者一覧・一括登録） | [#2726](https://github.com/jsontyper/ilink/pull/2726) |
-| — | 手動確認の手順 | [#2737](https://github.com/jsontyper/ilink/pull/2737) / [#2738](https://github.com/jsontyper/ilink/pull/2738) |
+| **0** | ATS の選択に「その他」を足し、それを選んだ企業で応募 URL と応募者ID列が出るようにする | [#2720](https://github.com/jsontyper/wing/pull/2720) |
+| **A** | 応募者ID列の出し分けを Step 0 の「その他」に繋ぐ | [#2720](https://github.com/jsontyper/wing/pull/2720) |
+| **B** | ファイル名を `{ID}_{登録名}.{拡張子}` にする。新規作成時は ID も保存する | [#2723](https://github.com/jsontyper/wing/pull/2723) / [#2724](https://github.com/jsontyper/wing/pull/2724) |
+| **C** | ID で既存の応募者を引き当てて紐付ける | [#2725](https://github.com/jsontyper/wing/pull/2725) |
+| — | E2E（応募者一覧・一括登録） | [#2726](https://github.com/jsontyper/wing/pull/2726) |
+| — | 手動確認の手順 | [#2737](https://github.com/jsontyper/wing/pull/2737) / [#2738](https://github.com/jsontyper/wing/pull/2738) |
 
 ## 確定している前提
 
@@ -91,7 +91,7 @@ Step A の前に確認したい。
 **最初の `_` で切る。** 登録名の文字種は制限していないので `_` を含みうるが、区切りを
 「最初の 1 つ」に固定すれば解釈が一意に決まる。
 
-ID 側の形式は検証しない。応募者IDの桁数・文字種は ilink-frontend の
+ID 側の形式は検証しない。応募者IDの桁数・文字種は wing-frontend の
 `APPLICANT_ID_VALIDATION_RULES` に**企業コード単位**で定義されていて company-web は知らない。
 ここで独自ルールを作ると企業ごとの実態とずれる。
 
@@ -190,7 +190,7 @@ ATS 連携の実体は無いが、応募者ID を運用で使っている企業�
   - [x] 今は `atsIntegration !== null` で空文字を返す。**「その他」のときは URL を出す**
   - [x] 「ATS から入場するので公募 URL が無い」という前提が「その他」には当てはまらないことを
         コメントに残す。条件を変えるので、理由が無いと元に戻される
-- [ ] ilink-frontend 側で `ats=other` が悪さをしないか確認する
+- [ ] wing-frontend 側で `ats=other` が悪さをしないか確認する
   - [ ] `/oauths/*` の入場経路が `ats` クエリと `ATS_COOKIE_NAMES` を見ている
   - [ ] 「その他」は連携の実体が無いため、応募者は**公募 URL から入る**想定でよいか確認する
 
@@ -261,16 +261,16 @@ ATS 連携の実体は無いが、応募者ID を運用で使っている企業�
 - [ ] 同じ ID の応募者が 2 人いる募集で、取り込まれないこと
 - [ ] 同じ種別の書類を持つ応募者に別内容で入れて、版が積み上がること（上書きされないこと）
 - ~~「経路」列が「管理画面」になること~~
-      → **列そのものを削除した**（[#2749](https://github.com/jsontyper/ilink/pull/2749)）ため確認不要
+      → **列そのものを削除した**（[#2749](https://github.com/jsontyper/wing/pull/2749)）ため確認不要
 
 ## 実装で設計から変わったところ
 
 | 項目 | 設計時 | 実装 | 理由 |
 |---|---|---|---|
 | 応募者ID列・応募URLの出し分け | `atsIntegration === 'other'` を直接比較 | `ATS_PARAM_MAPPING` に `shouldShowApplicantId` / `shouldShowJobUrl` を持たせ、`getAtsBehavior()` で引く | 種別を増やすときにロジックを触らずに済む。必須フィールドなので設定漏れは tsc が止める |
-| マッピングに無い `ats_integration` | 想定していなかった | 安全側（どちらも出さない）に倒したうえで `console.error` を出す | **ilink-frontend にだけある `kanrikun` が実在する。** 例外にすると応募者一覧・募集一覧・面談ログが 500 になり、判定の重さに釣り合わない |
+| マッピングに無い `ats_integration` | 想定していなかった | 安全側（どちらも出さない）に倒したうえで `console.error` を出す | **wing-frontend にだけある `kanrikun` が実在する。** 例外にすると応募者一覧・募集一覧・面談ログが 500 になり、判定の重さに釣り合わない |
 | ファイル名の解釈 | `indexOf` / `slice` | 正規表現 1 本（`APPLICANT_FILE_NAME_PATTERN`）に寄せる | 命名規則が変わったときに差し替える場所を 1 箇所にする |
-| `source` の表示 | 「経路」列に出す | 列ごと削除（[#2749](https://github.com/jsontyper/ilink/pull/2749)） | 事前登録しか扱わない画面で値が実質 1 種類に寄るため |
+| `source` の表示 | 「経路」列に出す | 列ごと削除（[#2749](https://github.com/jsontyper/wing/pull/2749)） | 事前登録しか扱わない画面で値が実質 1 種類に寄るため |
 
 `DOCUMENT_SOURCE_LABELS` は列の削除で参照元が自分のテストだけになった。消すかは保留。
 
@@ -278,14 +278,14 @@ ATS 連携の実体は無いが、応募者ID を運用で使っている企業�
 
 - **`kanrikun` を `ATS_PARAM_MAPPING` に足すか。** 足さない判断をしたので、管理くん連携の企業では
   リクエストごとに `console.error` が出続ける。検知としては機能するが、既知の状態の通知になる
-- **ilink-frontend の ATS 種別一覧と company-web の一覧がずれている。**
-  `kanrikun` は ilink-frontend だけ、`other` は company-web だけ
+- **wing-frontend の ATS 種別一覧と company-web の一覧がずれている。**
+  `kanrikun` は wing-frontend だけ、`other` は company-web だけ
 
 ## 今回やらないこと
 
 | # | 内容 | 理由 |
 |---|---|---|
-| 1 | 応募者ID の形式検証 | 桁数・文字種は ilink-frontend に企業コード単位で定義されていて company-web は知らない |
+| 1 | 応募者ID の形式検証 | 桁数・文字種は wing-frontend に企業コード単位で定義されていて company-web は知らない |
 | 2 | 応募者側に ID を入力させる機構 | 今回は作らない。`applicant_id` の書き手は一括取り込みだけという前提 |
 | 3 | 本人が入場時に別の ID を入れたときの整合 | 2 と同じ理由で範囲外 |
 | 4 | ATS 選択を募集単位にする | `company.ats_integration` は Company 単位。分けるなら schema から変わる |
@@ -299,7 +299,7 @@ ATS 連携の実体は無いが、応募者ID を運用で使っている企業�
 
 一括登録（前段）から引き継ぐもの。今回も解消しない。
 
-- **本番の表示フィルタで隠れた応募者**（`@jsontyper.jp` / `[QA]` 始まり）は突合から漏れる。
+- **本番の表示フィルタで隠れた応募者**（`@member-7` / `[QA]` 始まり）は突合から漏れる。
   その人には紐付かず新規に作られる
 - **応募者 10,000 人超の募集は取りこぼす**（`limit=500` × 20 ページで打ち切り）
 - **書類を論理削除しても GCS の実体が残る。** `company_id=…/user_id=…` の階層は prefix 削除の

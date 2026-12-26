@@ -1,8 +1,8 @@
 # 10 秒超のケース（10〜20 秒）の原因の調査
 
 - 調査日: 2026-12-20。対象: 2026-12-07 の週と 2026-12-14 の週（12/20 途中まで）、v2/stt の画面
-- 区間: `user_speech_end` → `vh_speaking_start`（③〜⑥）。週次スクリプトと同じ数え方
-- 実装: ilink-frontend origin/main `d9880b0e4`、ilink-ai-backend origin/main `4e017c97a`
+- 区間: `user_speech_end` → `ai_speaking_start`（③〜⑥）。週次スクリプトと同じ数え方
+- 実装: wing-frontend origin/main `d9880b0e4`、wing-ai-backend origin/main `4e017c97a`
 - 「実測」はログの集計値、「推定」はログとコードからの読み取り
 - 20 秒超は [../04-over-20s/research.md](../04-over-20s/research.md)
 
@@ -69,9 +69,9 @@
 
 | 記号 | 区間 | 出どころ |
 |---|---|---|
-| 判定 | `user_speech_end` → `vh_processing_start` | 操作ログ |
+| 判定 | `user_speech_end` → `ai_processing_start` | 操作ログ |
 | 生成 | バックエンドの `Response time of interview_response` | バックエンドのログ（利用者 ID と時刻で突き合わせ） |
-| 生成以外 | `vh_processing_start` → `vh_speaking_start` から「生成」を引いた残り（往復の通信・音声合成・再生待ち） | 差し引き |
+| 生成以外 | `ai_processing_start` → `ai_speaking_start` から「生成」を引いた残り（往復の通信・音声合成・再生待ち） | 差し引き |
 
 | # | 原因 | 件数 | 割合 | 12/07 週 | 12/14 週 | 中央値（判定 / 生成 / 生成以外） | 確度 |
 |---|---|---|---|---|---|---|---|
@@ -92,12 +92,12 @@
 
 | # | 根拠（ログ） | 根拠（実装） |
 |---|---|---|
-| A | バックエンドの所要は通常（中央値 3.5 秒）。中継サーバー側の所要も通常（下の表）。なのに画面では生成以外が 3〜20 秒。153 件は 72 面接。20 秒超と合わせた 190 件は 79 面接で、うち 122 件は 3 回以上出た面接。190 件中 161 件が 12/14〜15 | 画面の HTTP にタイムアウトが無い: `ilink-frontend: src/components/features/v2/virtual-human-viewer/hooks/use-get-dialogue-request.hook.ts:147`。音声は約 120KB を Base64 の JSON で 1 回で返す |
-| B | `user_speech_check_complete(is_sufficient=false)` → `user_speech_rejected` → 4.85 秒で `timer_fire(force_end)` → `vh_processing_force_start` の並び | `ilink-frontend: src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx:84`（`ENCOURAGING_SILENT_THRESHOLD_MS = 5000 - 150`）、`:400-410`、`:499-518` |
-| C | `post_sub_status=start`（次のセクションの最初の質問）で生成が 8〜17 秒。LLM の 1 回は中央値 5.4 秒 | `ilink-ai-backend: app/services/dialogue_manager.py:886-897`、`app/services/virtual_human_service/response_strategy/main.py:163`。評価項目の選択が挟まると 3 回: `response_strategy/builder/prompt_context_builder.py:137-146` |
-| D | `[PERFORMANCE] LLM call: invoke=` が 8〜19 秒で 1 行だけ。再試行の警告なし | `ilink-ai-backend: app/utils/llm_invoke.py:54`（1 回 20 秒まで待つ） |
-| E | `user_speech_check_start` → `complete(is_sufficient=true)` が大半で 6〜7 秒。途中で `timer_fire(force_end)` が出るが何も起きない | `ilink-frontend: src/components/contents/interview-screen/hooks/use-speech-sufficiency-check.hook.ts:118-125,134-137`（80 文字以上で文末が助詞なら 5000 ミリ秒待つ）、`:47-63`（その前に形態素解析を最大 8 往復） |
-| G | `page_visibility_change(hidden)` がターンの中か直前にある | うなづきの終了が画面の描画に連動: `ilink-frontend: src/components/shared/v2/vrm-viewer/hooks/use-vrm-viewer-controller.hook.ts:101-120` |
+| A | バックエンドの所要は通常（中央値 3.5 秒）。中継サーバー側の所要も通常（下の表）。なのに画面では生成以外が 3〜20 秒。153 件は 72 面接。20 秒超と合わせた 190 件は 79 面接で、うち 122 件は 3 回以上出た面接。190 件中 161 件が 12/14〜15 | 画面の HTTP にタイムアウトが無い: `wing-frontend: src/components/features/v2/virtual-human-viewer/hooks/use-get-dialogue-request.hook.ts:147`。音声は約 120KB を Base64 の JSON で 1 回で返す |
+| B | `user_speech_check_complete(is_sufficient=false)` → `user_speech_rejected` → 4.85 秒で `timer_fire(force_end)` → `ai_processing_force_start` の並び | `wing-frontend: src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx:84`（`ENCOURAGING_SILENT_THRESHOLD_MS = 5000 - 150`）、`:400-410`、`:499-518` |
+| C | `post_sub_status=start`（次のセクションの最初の質問）で生成が 8〜17 秒。LLM の 1 回は中央値 5.4 秒 | `wing-ai-backend: app/services/dialogue_manager.py:886-897`、`app/services/virtual_human_service/response_strategy/main.py:163`。評価項目の選択が挟まると 3 回: `response_strategy/builder/prompt_context_builder.py:137-146` |
+| D | `[PERFORMANCE] LLM call: invoke=` が 8〜19 秒で 1 行だけ。再試行の警告なし | `wing-ai-backend: app/utils/llm_invoke.py:54`（1 回 20 秒まで待つ） |
+| E | `user_speech_check_start` → `complete(is_sufficient=true)` が大半で 6〜7 秒。途中で `timer_fire(force_end)` が出るが何も起きない | `wing-frontend: src/components/contents/interview-screen/hooks/use-speech-sufficiency-check.hook.ts:118-125,134-137`（80 文字以上で文末が助詞なら 5000 ミリ秒待つ）、`:47-63`（その前に形態素解析を最大 8 往復） |
+| G | `page_visibility_change(hidden)` がターンの中か直前にある | うなづきの終了が画面の描画に連動: `wing-frontend: src/components/shared/v2/vrm-viewer/hooks/use-vrm-viewer-controller.hook.ts:101-120` |
 
 ### サーバー側の所要時間（実測。2 週間の全リクエスト）
 
@@ -167,18 +167,18 @@ sequenceDiagram
 
 | 優先 | 対象 | 変更箇所 | 内容 | 見込める効果（2 週の件数） | リスク |
 |---|---|---|---|---|---|
-| 1 | B | `ilink-frontend: .../v2/stt/interview-screen-client.tsx:84` | 強制開始までの待ち（4.85 秒）を短くする、または待っている間に返答の生成を先に始める（[01-response-prefetch](../01-response-prefetch/README.md) の案と同じ仕組み） | 2 秒縮めると 110 件中 90 件が 10 秒未満になる | 続きを話す前に面接官が話し出す回数が増える。[06-speech-sufficiency-check](../06-speech-sufficiency-check/README.md) と [02-turn-detection](../02-turn-detection/README.md)（話し終わりの判断を並列にする）と一緒に決める |
-| 2 | E | `ilink-frontend: .../hooks/use-speech-sufficiency-check.hook.ts:134-137` | 5 秒固定待ちを短くする（または無くす） | 46 件中 44 件が 10 秒未満。A と重なる 31 件にも効く | 長い発話の途中で区切られる回数が増える。② の 1.0 秒待ちと役割が重なるので、合わせて見直す |
+| 1 | B | `wing-frontend: .../v2/stt/interview-screen-client.tsx:84` | 強制開始までの待ち（4.85 秒）を短くする、または待っている間に返答の生成を先に始める（[01-response-prefetch](../01-response-prefetch/README.md) の案と同じ仕組み） | 2 秒縮めると 110 件中 90 件が 10 秒未満になる | 続きを話す前に面接官が話し出す回数が増える。[06-speech-sufficiency-check](../06-speech-sufficiency-check/README.md) と [02-turn-detection](../02-turn-detection/README.md)（話し終わりの判断を並列にする）と一緒に決める |
+| 2 | E | `wing-frontend: .../hooks/use-speech-sufficiency-check.hook.ts:134-137` | 5 秒固定待ちを短くする（または無くす） | 46 件中 44 件が 10 秒未満。A と重なる 31 件にも効く | 長い発話の途中で区切られる回数が増える。② の 1.0 秒待ちと役割が重なるので、合わせて見直す |
 | 3 | E・A | 同 `:47-63` | 形態素解析の 8 往復を、1 回の呼び出しにまとめる（文字起こしが変わったときだけ呼ぶ） | 判定の 1〜4 秒が 0.2 秒程度に。通信が遅い面接ほど効く | 小さい。判定の結果は変わらない |
-| 4 | C | `ilink-ai-backend: app/services/dialogue_manager.py:886-897`、`response_strategy/main.py:112-123,163` | 次のセクションの最初の質問を固定文にする（設定済みなら LLM を呼ばない経路がある）、または 2 回の呼び出しを 1 回にまとめる | 78 件。B と重なる 93 件も 2〜3 秒縮む | 最初の質問が前の回答を受けた言い回しにならなくなる（固定文の場合） |
-| 5 | D | `ilink-ai-backend: app/utils/llm_invoke.py:119-140` | 一定時間（例: 8 秒）返らなければ、同じ入力で 2 本目を並行に出し、先に返ったほうを使う。その後、5 秒で同じモデルに 2 本目を出すと決めた。効果と呼び出しの増加（0.06% → 0.71%。許容する）の見込みは [../07-llm-timeout-retry/README.md](../07-llm-timeout-retry/README.md) が新しい | 62 件。20 秒超の主因にも効く（[04-over-20s](../04-over-20s/research.md)） | LLM の費用が 0.2% ほど増える。8 秒は LLM 呼び出しの 99.8% 点 |
-| 6 | A | `ilink-frontend: src/hooks/audio-hooks/use-voice-synthesis.hook.ts`、`src/types/tts-version.ts:45-46` | 音声を分割して流す方式（実装済みの `v2-streaming`）へ切り替える。最初の 1 文だけ届けば話し始められる。課題 1 では同じ方式（手段 E）を対応しない案に入れている（[../01-response-prefetch/roadmap.md](../01-response-prefetch/roadmap.md#対応しない案)）。ここで進めるかは未決 | 153 件のうち、音声の受信で遅れている分（内訳は未計測） | 声が変わる（Azure → Google）。先に下の計測を足して、どの往復が遅いかを確かめる |
+| 4 | C | `wing-ai-backend: app/services/dialogue_manager.py:886-897`、`response_strategy/main.py:112-123,163` | 次のセクションの最初の質問を固定文にする（設定済みなら LLM を呼ばない経路がある）、または 2 回の呼び出しを 1 回にまとめる | 78 件。B と重なる 93 件も 2〜3 秒縮む | 最初の質問が前の回答を受けた言い回しにならなくなる（固定文の場合） |
+| 5 | D | `wing-ai-backend: app/utils/llm_invoke.py:119-140` | 一定時間（例: 8 秒）返らなければ、同じ入力で 2 本目を並行に出し、先に返ったほうを使う。その後、5 秒で同じモデルに 2 本目を出すと決めた。効果と呼び出しの増加（0.06% → 0.71%。許容する）の見込みは [../07-llm-timeout-retry/README.md](../07-llm-timeout-retry/README.md) が新しい | 62 件。20 秒超の主因にも効く（[04-over-20s](../04-over-20s/research.md)） | LLM の費用が 0.2% ほど増える。8 秒は LLM 呼び出しの 99.8% 点 |
+| 6 | A | `wing-frontend: src/hooks/audio-hooks/use-voice-synthesis.hook.ts`、`src/types/tts-version.ts:45-46` | 音声を分割して流す方式（実装済みの `v2-streaming`）へ切り替える。最初の 1 文だけ届けば話し始められる。課題 1 では同じ方式（手段 E）を対応しない案に入れている（[../01-response-prefetch/roadmap.md](../01-response-prefetch/roadmap.md#対応しない案)）。ここで進めるかは未決 | 153 件のうち、音声の受信で遅れている分（内訳は未計測） | 声が変わる（Azure → Google）。先に下の計測を足して、どの往復が遅いかを確かめる |
 
 ## まだ分からないこと・足すべき計測
 
 | 分からないこと | 足す計測 |
 |---|---|
-| A の遅れが、返答の受信・音声合成の送信・音声の受信・再生待ちのどれか | 定義だけあって使っていないイベントを出す: `vh_api_request` / `vh_api_response` / `vh_tts_start` / `vh_tts_complete`（`ilink-frontend: src/types/vh-dialogue-log.ts:26-29`）。出す場所は `use-get-dialogue-request.hook.ts:147` の前後と `use-voice-synthesis.hook.ts:134` の前後 |
+| A の遅れが、返答の受信・音声合成の送信・音声の受信・再生待ちのどれか | 定義だけあって使っていないイベントを出す: `ai_api_request` / `ai_api_response` / `ai_tts_start` / `ai_tts_complete`（`wing-frontend: src/types/vh-dialogue-log.ts:26-29`）。出す場所は `use-get-dialogue-request.hook.ts:147` の前後と `use-voice-synthesis.hook.ts:134` の前後 |
 | A が応募者側の回線か、録画の送信との取り合いか | 上のイベントに `navigator.connection` の `rtt` / `downlink` を載せる。録画チャンクの送信時間を記録する |
 | C の直列の回数 | バックエンドのログに面接 ID とリクエスト番号を付ける（いまは同じインスタンスの他の面接のログと混ざる） |
 | D が特定のプロンプト・入力の長さに偏るか | `[PERFORMANCE] LLM call` の行に入力トークン数とモデル名を載せる（いまは別の行） |
@@ -189,7 +189,7 @@ sequenceDiagram
 
 10 秒超と 20 秒超の調査で共通。BigQuery の使用量は 2 つの調査を合わせて約 34 GB（各クエリの見積もりの上限の合計。1 クエリ最大 3.9 GB）。個人情報の列は取っていない（面接 ID はハッシュの先頭 8 桁）。
 
-実行は `bq --project_id=terras-entry-interview-prod query --use_legacy_sql=false "$(cat 共通.sql 個別.sql)"`。
+実行は `bq --project_id=nest-entry-interview-prod query --use_legacy_sql=false "$(cat 共通.sql 個別.sql)"`。
 
 ### 共通（ターンの組み立て。[weekly-latency-report.sh](../../02-measurement/weekly-latency-report.sh) と同じ数え方）
 
@@ -202,22 +202,22 @@ WITH
       SAFE_CAST(jsonPayload.metadata.timestamp AS TIMESTAMP) AS client_at,
       SAFE_CAST(jsonPayload.metadata.interview_elapsed_ms AS FLOAT64) AS elapsed_ms,
       MIN(timestamp) AS received_at
-    FROM `terras-entry-interview-prod.terras_entry_interview_action_logs.run_googleapis_com_stdout_*`
+    FROM `nest-entry-interview-prod.nest_entry_interview_action_logs.run_googleapis_com_stdout_*`
     WHERE
       _TABLE_SUFFIX BETWEEN '20261205' AND '20261222'
       AND timestamp >= TIMESTAMP('2026-12-06', 'Asia/Tokyo')
       AND timestamp < TIMESTAMP('2026-12-22', 'Asia/Tokyo')
       AND jsonPayload.type = 'user-action'
       AND jsonPayload.action_type = 'vh-dialogue-event'
-      AND jsonPayload.metadata.event_type IN ('user_speech_end', 'vh_speaking_start')
+      AND jsonPayload.metadata.event_type IN ('user_speech_end', 'ai_speaking_start')
       AND jsonPayload.metadata.session_id IS NOT NULL
       AND NOT REGEXP_CONTAINS(IFNULL(jsonPayload.path, ''), r'/tutorial(/|$)')
     GROUP BY session_id, event_type, client_at, elapsed_ms
   ),
   sequenced_events AS (
     SELECT *,
-      IFNULL(COUNTIF(event_type = 'vh_speaking_start') OVER (
-          PARTITION BY session_id ORDER BY client_at, IF(event_type = 'vh_speaking_start', 1, 0)
+      IFNULL(COUNTIF(event_type = 'ai_speaking_start') OVER (
+          PARTITION BY session_id ORDER BY client_at, IF(event_type = 'ai_speaking_start', 1, 0)
           ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0) AS reply_index
     FROM raw_events WHERE client_at IS NOT NULL
   ),
@@ -234,9 +234,9 @@ WITH
       ANY_VALUE(speech_end_count) AS speech_end_count,
       MAX(IF(event_type = 'user_speech_end' AND client_at = start_at, elapsed_ms, NULL)) AS start_elapsed_ms,
       MAX(IF(event_type = 'user_speech_end' AND client_at = start_at, received_at, NULL)) AS start_received_at,
-      MAX(IF(event_type = 'vh_speaking_start', client_at, NULL)) AS end_at,
-      MAX(IF(event_type = 'vh_speaking_start', elapsed_ms, NULL)) AS end_elapsed_ms,
-      MAX(IF(event_type = 'vh_speaking_start', received_at, NULL)) AS end_received_at
+      MAX(IF(event_type = 'ai_speaking_start', client_at, NULL)) AS end_at,
+      MAX(IF(event_type = 'ai_speaking_start', elapsed_ms, NULL)) AS end_elapsed_ms,
+      MAX(IF(event_type = 'ai_speaking_start', received_at, NULL)) AS end_received_at
     FROM events_with_start GROUP BY session_id, reply_index
   ),
   classified_turns AS (
@@ -332,7 +332,7 @@ ev AS (
     jsonPayload.metadata.ended_reason AS ended_reason,
     REGEXP_EXTRACT(jsonPayload.path, r'^/(v\d+/[a-z\-]+/[a-z\-]+)') AS path_class,
     MIN(timestamp) AS received_at
-  FROM `terras-entry-interview-prod.terras_entry_interview_action_logs.run_googleapis_com_stdout_*`
+  FROM `nest-entry-interview-prod.nest_entry_interview_action_logs.run_googleapis_com_stdout_*`
   WHERE _TABLE_SUFFIX BETWEEN '20261205' AND '20261222'
     AND jsonPayload.type = 'user-action'
     AND IFNULL(jsonPayload.metadata.event_type,'') NOT IN ('mic_level_summary','audio_env_snapshot','audio_sink_apply')
@@ -355,9 +355,9 @@ ORDER BY s.sid, s.reply_index, rel_ms
 ```sql
 , uid AS (
   SELECT jsonPayload.metadata.session_id AS session_id, ANY_VALUE(COALESCE(jsonPayload.metadata.user_id, jsonPayload.user_id)) AS user_id
-  FROM `terras-entry-interview-prod.terras_entry_interview_action_logs.run_googleapis_com_stdout_*`
+  FROM `nest-entry-interview-prod.nest_entry_interview_action_logs.run_googleapis_com_stdout_*`
   WHERE _TABLE_SUFFIX BETWEEN '20261205' AND '20261222' AND jsonPayload.action_type = 'vh-dialogue-event'
-    AND jsonPayload.metadata.event_type = 'vh_speaking_start' AND jsonPayload.metadata.session_id IS NOT NULL
+    AND jsonPayload.metadata.event_type = 'ai_speaking_start' AND jsonPayload.metadata.session_id IS NOT NULL
   GROUP BY 1
 ),
 slow AS (
@@ -370,7 +370,7 @@ be0 AS (
     SAFE_CAST(JSON_VALUE(json_raw,'$.httpRequest.status') AS INT64) AS status
   FROM `jsontyper-logging-platform-prod.logging_app.raw_logs`
   WHERE event_timestamp >= '__A__' AND event_timestamp < '__B__'
-    AND gcp_pj_id = 'terras-entry-interview-prod' AND service_name = 'api-entry-interview-production'
+    AND gcp_pj_id = 'nest-entry-interview-prod' AND service_name = 'api-entry-interview-production'
 ),
 be AS (
   SELECT * FROM be0 WHERE
@@ -451,7 +451,7 @@ WITH req AS (
     SAFE_CAST(JSON_VALUE(json_raw, '$.httpRequest.status') AS INT64) AS status
   FROM `jsontyper-logging-platform-prod.logging_app.raw_logs`
   WHERE event_timestamp >= '__A__' AND event_timestamp < '__B__'
-    AND gcp_pj_id = 'terras-entry-interview-prod' AND service_name = 'web-entry-interview-production'
+    AND gcp_pj_id = 'nest-entry-interview-prod' AND service_name = 'web-entry-interview-production'
     AND REGEXP_CONTAINS(JSON_VALUE(json_raw, '$.httpRequest.requestUrl'), r'/api/(ai-backend/api/|action-logs)')
 )
 SELECT FORMAT_TIMESTAMP('%m-%d', ts, 'Asia/Tokyo') d, ep, IF(status BETWEEN 200 AND 299,'2xx',CAST(status AS STRING)) status, COUNT(*) n,
@@ -466,7 +466,7 @@ FROM req WHERE ep IS NOT NULL GROUP BY 1,2,3 HAVING n >= 3 ORDER BY 2,1,3
 , slow AS (SELECT *, SUBSTR(TO_HEX(SHA256(session_id)),1,8) AS sid FROM ok_turns WHERE seconds > 10),
 vis AS (
   SELECT jsonPayload.metadata.session_id AS session_id, timestamp AS client_at, jsonPayload.metadata.visibility_state AS st
-  FROM `terras-entry-interview-prod.terras_entry_interview_action_logs.run_googleapis_com_stdout_*`
+  FROM `nest-entry-interview-prod.nest_entry_interview_action_logs.run_googleapis_com_stdout_*`
   WHERE _TABLE_SUFFIX BETWEEN '20261205' AND '20261222' AND jsonPayload.action_type='vh-dialogue-event' AND jsonPayload.metadata.event_type='page_visibility_change'
 )
 SELECT s.sid, s.reply_index, s.band, ROUND(s.seconds,1) seconds, COUNTIF(v.st='hidden' AND v.client_at >= TIMESTAMP_SUB(s.received_at, INTERVAL CAST(s.seconds*1000+3000 AS INT64) MILLISECOND)) AS hidden_in_turn, ARRAY_AGG(STRUCT(v.st, TIMESTAMP_DIFF(s.received_at, v.client_at, MILLISECOND)/1000 AS sec_before_end) ORDER BY v.client_at DESC LIMIT 1)[OFFSET(0)].*

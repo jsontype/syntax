@@ -14,15 +14,15 @@
 
 | # | 種別 | 資料 | 状態 |
 |---|---|---|---|
-| 1 | 企画 | ilink-ai-backend [`docs/requirements/20260818-evaluation-metric-common-pipeline.md`](https://github.com/jsontyper/ilink-ai-backend/blob/main/docs/requirements/20260818-evaluation-metric-common-pipeline.md)（評価共通化） | main にあり（198 行）。§5「未解決の論点」に 5.1 セクション横断評価の入力トークン長 / 5.2 移行方針 |
-| 2 | 企画 | ilink-ai-backend [`docs/requirements/20260818-evaluation-stream-distributed-execution.md`](https://github.com/jsontyper/ilink-ai-backend/blob/main/docs/requirements/20260818-evaluation-stream-distributed-execution.md)（評価ストリームによる分散実行） | main にあり（192 行）。§6「懸念事項・検討中の事項」に 6.1 並列実行の実行主体と完了検知方式 / 6.2 実行可能な評価ストリーム一覧を取得する API / 6.3 既存の `/api/feedback_report`・`/api/interview_summary` の扱い |
-| 3 | 実装メモ | ilink-ai-backend [`docs/requirements/20260907-evaluation-stream-implementation.md`](https://github.com/jsontyper/ilink-ai-backend/blob/feature/feedback_report_upgrade/docs/requirements/20260907-evaluation-stream-implementation.md)（評価ストリームの実装範囲） | #2129 のブランチにのみ存在（55 行）。main には無い |
-| 4 | 仮実装 | [ilink-ai-backend #2129](https://github.com/jsontyper/ilink-ai-backend/pull/2129) feedback report の刷新 | open・base main・31 ファイル（+4558 / -26）・最終更新 2026-09-29・main と衝突（mergeable_state: dirty）・レビューなし |
-| 5 | 仮実装 | [ilink-frontend #5400](https://github.com/jsontyper/ilink-frontend/pull/5400) feedback reportの刷新 | open・base main・9 ファイル（+725 / -268）・最終更新 2026-09-29・レビュー待ち（mergeable_state: blocked）・PR 本文に「backend #2129 との同時反映が必要」 |
+| 1 | 企画 | wing-ai-backend [`docs/requirements/20260818-evaluation-metric-common-pipeline.md`](https://github.com/jsontyper/wing-ai-backend/blob/main/docs/requirements/20260818-evaluation-metric-common-pipeline.md)（評価共通化） | main にあり（198 行）。§5「未解決の論点」に 5.1 セクション横断評価の入力トークン長 / 5.2 移行方針 |
+| 2 | 企画 | wing-ai-backend [`docs/requirements/20260818-evaluation-stream-distributed-execution.md`](https://github.com/jsontyper/wing-ai-backend/blob/main/docs/requirements/20260818-evaluation-stream-distributed-execution.md)（評価ストリームによる分散実行） | main にあり（192 行）。§6「懸念事項・検討中の事項」に 6.1 並列実行の実行主体と完了検知方式 / 6.2 実行可能な評価ストリーム一覧を取得する API / 6.3 既存の `/api/feedback_report`・`/api/interview_summary` の扱い |
+| 3 | 実装メモ | wing-ai-backend [`docs/requirements/20260907-evaluation-stream-implementation.md`](https://github.com/jsontyper/wing-ai-backend/blob/feature/feedback_report_upgrade/docs/requirements/20260907-evaluation-stream-implementation.md)（評価ストリームの実装範囲） | #2129 のブランチにのみ存在（55 行）。main には無い |
+| 4 | 仮実装 | [wing-ai-backend #2129](https://github.com/jsontyper/wing-ai-backend/pull/2129) feedback report の刷新 | open・base main・31 ファイル（+4558 / -26）・最終更新 2026-09-29・main と衝突（mergeable_state: dirty）・レビューなし |
+| 5 | 仮実装 | [wing-frontend #5400](https://github.com/jsontyper/wing-frontend/pull/5400) feedback reportの刷新 | open・base main・9 ファイル（+725 / -268）・最終更新 2026-09-29・レビュー待ち（mergeable_state: blocked）・PR 本文に「backend #2129 との同時反映が必要」 |
 
 ## 仮実装の変更ファイル
 
-### ilink-ai-backend #2129
+### wing-ai-backend #2129
 
 - 新規（API）: `app/api/v1/evaluation_metrics.py`
 - 新規（サービス）: `app/services/evaluation_metric/{__init__,execution_service,main}.py`、`app/services/report_execution_service.py`
@@ -32,7 +32,7 @@
 - 既存の変更: `app/main.py`、`app/models/__init__.py`、`app/models/interview_session.py`、`app/services/feedback_report/analyzer.py`、`app/services/feedback_report/analyzers/competency_analyzer.py`、`app/services/feedback_report/main.py`、`app/services/interview_summary/main.py`、`app/utils/analyzed_data_postprocessor/main.py`
 - テスト: `tests/app/api/v1/{test_evaluation_metrics,test_report_generation_integration}.py`、`tests/app/services/evaluation_metric/`、`tests/app/utils/test_competency_rating_selection.py`
 
-### ilink-frontend #5400
+### wing-frontend #5400
 
 - 新規: `prisma/migrations/20260903000000_add_evaluation_results/migration.sql`、`src/hooks/api/use-evaluation-metrics-api.ts`、`src/types/evaluation-metric.ts`
 - 既存の変更: `prisma/schema.prisma`、`src/components/contents/interview-screen/hooks/use-request-feedback-analytics.hook.ts`、`src/components/contents/interview-screen-mobile/hooks/use-request-feedback-analytics.hook.ts`（各テスト含む）
@@ -51,7 +51,7 @@
 
 ## 関連（本件との関係は未確認）
 
-- [ilink-frontend #5898](https://github.com/jsontyper/ilink-frontend/pull/5898/changes)（募集ラベルの 3 テーブルを追加する）
+- [wing-frontend #5898](https://github.com/jsontyper/wing-frontend/pull/5898/changes)（募集ラベルの 3 テーブルを追加する）
 
 ## 画面イメージ
 
@@ -137,14 +137,14 @@ company-web は release/20261027、ai-backend は引用箇所が origin/release/
 - 保存単位はセクション 1 つ = 1 行。`state` はセクションコードではなく**表示名**（例: gakuchika → 「ガクチカについて」）。総合評価の行だけ `state = "総合評価"`（ai-backend `app/services/interview_summary/main.py:729-749, 1425-1433`、`app/types/interview_sections.py:297-308`）
 - 親の `interview_reports` は `session_id` が unique で、面接 1 回に 1 つ。`overall_evaluations` は応募者向け `feedback_reports` に 1:1（`report_id` unique）で、企業向け側には無い（company-web `prisma/schema.prisma`、release/20261027）
 - v1 の出力キーは `interview_summary`（要約）と `deep_dive_points`（追加見極め内容）の 2 つだけ。値は markdown 文字列。モデルは gpt-4o-mini（`app/yaml/interview_summary/v1/summary.yaml:146-158`、`v1/config.yaml:5`）
-- `appeal_points`（よかった点）と `selection_basic_status`（選考基本情報）は v1 に無く、企業別 YAML の一部にだけある（aiu 系・altius-link・br-campus 系・century-and・chiba-u・city-odawara・city-shiojiri・goldwin・ishimitsu 系・mii-maruho・nishimatsuya 系・plenus 系・scsk・solasto 系・universcape・welcia-yakkyoku 系。選考基本情報は nishimatsuya / nishimatsuya_v2 を除く）
+- `appeal_points`（よかった点）と `selection_basic_status`（選考基本情報）は v1 に無く、企業別 YAML の一部にだけある（aiu 系・altius-link・br-campus 系・century-and・chiba-u・city-odawara・city-city-a・goldwin・ishimitsu 系・mii-maruho・customer-a 系・plenus 系・scsk・solasto 系・universcape・welcia-yakkyoku 系。選考基本情報は customer-a / customer-a_v2 を除く）
 - company-web は 4 キーだけを読み、見出しを固定で写す（interview_summary → 要約 / deep_dive_points → 追加見極め内容 / appeal_points → よかった点 / selection_basic_status → 選考基本情報）。markdown は `###` で分割して小見出しと箇条書きにする（`src/components/shared/section-summary-report/summary-content/summary-items.ts:13-62`）
 - 取得 API は `GET /api/interview-sessions/[id]/interview-report/interview-summaries`。state 省略で全行、指定で 1 行（`src/app/api/interview-sessions/[sessionId]/interview-report/interview-summaries/route.ts:13-74`）
 - 面接全体の自由文要約（人物要約に相当するもの）は v1 にも企業別 YAML にも無い。全セクションを入力にするのは総合評価の行だけで、出力は観点採点か判定区分（`main.py:731-777`）
 
 ### セクションの開始時刻と発話の時刻
 
-- 既存の動画チャプター（西松屋AP）は、開始秒を `dialogue_evaluations.evaluation_of_dialogue`（発話の配列）の `timestamp` から算出する。連続する同一 `section` を 1 区間とし、先頭発話と最初の発話の差を開始秒にする。タイトルは `section_text`（`use-get-video-chapters.hook.ts:76`、`use-get-agendas.hook.ts:9-57`）
+- 既存の動画チャプター（サンプル社87AP）は、開始秒を `dialogue_evaluations.evaluation_of_dialogue`（発話の配列）の `timestamp` から算出する。連続する同一 `section` を 1 区間とし、先頭発話と最初の発話の差を開始秒にする。タイトルは `section_text`（`use-get-video-chapters.hook.ts:76`、`use-get-agendas.hook.ts:9-57`）
 - 要約との突き合わせは `section_text` と `interview_summaries.state` の文字列一致（`use-get-video-chapters.hook.ts:37, 52-68`）
 - 1 発話の形: timestamp（ISO）、videoOffsetMs（録画基準 ms。sidecar がある場合のみ。company-web は未使用）、section（コード）、section_text（表示名）、message ほか（ai-backend `app/utils/analyzed_data_postprocessor/types/output.py:20-36`、company-web `src/types/interview-history.d.ts:1-19`）
 - `interview_sessions.sections`（JSONB）はセクション名の並び順だけで、時刻は持たない（ai-backend `app/services/section_transition_manager.py:700-722`）
@@ -166,7 +166,7 @@ company-web は release/20261027、ai-backend は引用箇所が origin/release/
 
 ### サマリータブの現状
 
-- 企業コードが nishimatsuya-ap のときだけカスタム（動画チャプター）、それ以外は「この企業向けのサマリーはありません」の EmptyState（`session-summary/get-session-summary-component.ts:12-18`、`session-summary/default/session-summary.tsx:6`）
+- 企業コードが customer-a-ap のときだけカスタム（動画チャプター）、それ以外は「この企業向けのサマリーはありません」の EmptyState（`session-summary/get-session-summary-component.ts:12-18`、`session-summary/default/session-summary.tsx:6`）
 - サマリータブは URL の access_code が定数と一致するときだけ表示。初期タブは AI面接（`session-detail-tabs.tsx:52, 93, 105`、`src/hooks/use-feature-accessible.hook.ts:8-11`、`src/libs/feature-gate.ts:18-21`）
 
 ## 読んだ資料の要約（続き）
@@ -210,7 +210,7 @@ company-web は release/20261027、ai-backend は引用箇所が origin/release/
 - `app/services/interview_summary/main.py`: `summarize_interview` の保存部分を `save_summary(commit=True)` に、`_get_transcription` の整形部分を静的メソッド `format_transcription` に切り出し
 - `app/utils/analyzed_data_postprocessor/main.py`: `process_competency_ratings` に `use_selected_competency` の分岐を追加（既定 False では既存どおり）。特性の表示名は `COMPETENCIES` → `competency_jp_title` の順で引き、無ければ警告して見出しから外す
 
-### 5. ilink-frontend #5400（終了 hook の置換と migration）
+### 5. wing-frontend #5400（終了 hook の置換と migration）
 
 ブランチ `feature/feedback_report_upgrade` の実物を読んだ。
 
@@ -232,8 +232,8 @@ ai-backend は origin/release/20261027、company-web は release/20261027。
 - towayakuhin は r-recruit と aspects / summary が同一で、overall_evaluation は assessment_status の行が無いだけ。cr-mufg は「前に踏み出す力」「考え抜く力」「チームで働く力」の 3 観点（max_score 4）、evaluation_process は extracted_facts と score_1〜4（`custom/cr-mufg/aspects.yaml:5-41`、`custom/cr-mufg/overall_evaluation.yaml:40-56`）
 - softbank-crew は観点採点ではなく判定区分: 「コミュニケーション能力」「コンプライアンス意識」の 2 観点で、出力は aspect_name / category（区分の数値）/ reasoning / evidence_quotes。score・max_score は無い。プロンプトの目的は「人事担当者向けの AI 所感」だが全体の自由文キーは無い（`custom/softbank-crew/overall_evaluation.yaml:4-29, 76-95`）
 - company-web の表示: r-recruit / towayakuhin / cr-mufg は同じ部品で「総合評価」だけを描く。描画順は、観点名と ScoreBar → 評価理由（reasoning）→ 発言例（evidence_quotes）→ 次回面接ポイント（next_interview_points）。evaluation_process と assessment_status は描かない（`src/components/shared/section-summary-report/custom/r-recruit/section-custom-summary-report-r-recruit.tsx:6-14, 91-141`）
-- `overview`（「面接全体の印象を簡潔にまとめた概要」）を出すのは custom/nishimatsuya_v2/summary.yaml だけで、セクションごとの呼び出しで出る（セクション数ぶんできる）。company-web のレポート系で overview を読む部品は無い（`custom/nishimatsuya_v2/summary.yaml:30, 37-46, 191-193`）
-- 汎用 v2: 出力は analysis_aspects（aspect_name / score / max_score / reasoning / evidence_quotes / next_interview_theme / next_interview_points）。aspects.yaml は teamwork_experience セクションだけ（3 観点、max_score 4）。総合評価は無い。"v2" を固定で渡すコード経路は ilink-frontend に無く、env は全 6 デプロイ単位で "v1"（`v2/aspects.yaml:3-23`、ilink-frontend `.claude/work/research/2026/20260910-interview-route-version-usage.md:183`）
+- `overview`（「面接全体の印象を簡潔にまとめた概要」）を出すのは custom/customer-a_v2/summary.yaml だけで、セクションごとの呼び出しで出る（セクション数ぶんできる）。company-web のレポート系で overview を読む部品は無い（`custom/customer-a_v2/summary.yaml:30, 37-46, 191-193`）
+- 汎用 v2: 出力は analysis_aspects（aspect_name / score / max_score / reasoning / evidence_quotes / next_interview_theme / next_interview_points）。aspects.yaml は teamwork_experience セクションだけ（3 観点、max_score 4）。総合評価は無い。"v2" を固定で渡すコード経路は wing-frontend に無く、env は全 6 デプロイ単位で "v1"（`v2/aspects.yaml:3-23`、wing-frontend `.claude/work/research/2026/20260910-interview-route-version-usage.md:183`）
 - ScoreBar は共通部品ではなく、r-recruit / dentsu / chuden の 3 ファイルにローカル定数として同じ実装が重複している。props は { score, maxScore } で、maxScore 個の丸を並べる（上限の固定値なし。ai-backend は max_score を 3 / 4 / 5 に制限）。momotaro と nttdata-force は「score/max_score点」の文字表示（`section-custom-summary-report-r-recruit.tsx:20-33`、`main.py:1337-1341`）
 
 ### 4 の続き. ai-backend #2129 の残り（プロンプト出力 / 企業別設定 / テスト / ブランチの鮮度）
@@ -259,7 +259,7 @@ B は `origin/feature/feedback_report_upgrade`、R は `origin/release/20261027`
 
 | 面 | 既存 | 仮実装 | 種類 |
 |---|---|---|---|
-| 面接終了の入口 | 2 つ。(1) 終了 hook（面接画面 8 種とプレゼン画面）が 3 API を直接呼ぶ。ライトは対話保存だけ、Entry は interview_summary も。(2) ilink-frontend の分次の後処理バッチが、10 分以上更新のない面接（試行 3 回未満・tutorial 以外。本番は 2026-10-20 JST 以降の面接のみ）に同じ 3 API を投げる | 終了 hook だけを評価 API 1 回（runs → streams → finalize）に置き換え。切替フラグなし。バッチは変更されず旧経路のまま（2 経路が並走する） | 置換（hook）・無し（バッチ） |
+| 面接終了の入口 | 2 つ。(1) 終了 hook（面接画面 8 種とプレゼン画面）が 3 API を直接呼ぶ。ライトは対話保存だけ、Entry は interview_summary も。(2) wing-frontend の分次の後処理バッチが、10 分以上更新のない面接（試行 3 回未満・tutorial 以外。本番は 2026-10-20 JST 以降の面接のみ）に同じ 3 API を投げる | 終了 hook だけを評価 API 1 回（runs → streams → finalize）に置き換え。切替フラグなし。バッチは変更されず旧経路のまま（2 経路が並走する） | 置換（hook）・無し（バッチ） |
 | API | 生成 3 本（`/api/feedback_report/generate/`・`/api/v2/feedback_report/evaluate/dialogue/`・`/api/interview_summary/`）と、手動再解析が呼ぶ 3 本（`/api/feedback_report/update/`・`/api/v2/feedback_report/evaluate/overall/`・`/api/interview_summary/update/`） | `/api/evaluation_metrics/*` 5 本を追加。生成 3 本は後処理バッチから、再解析 3 本は company-web から呼ばれ続ける。external-api・ai-backend 内部・他リポジトリからの呼び出しは無い | 追加（既存は残る） |
 | 生成 | 版・企業別 YAML のプロンプトと model_name。入れ子のスレッドプールで並列。中間結果を GCS に保存 | プロンプトは同じ版・企業別 YAML。model_name は共通設定で上書き（論点 13）。ストリーム単位の HTTP。中間結果の GCS 保存なし。企業別の追加キー（momotaro / techvibes / language）の扱いは要確認 | 置換（モデル）・削除（中間保存） |
 | 保存 | 既存テーブル群 | 既存テーブル群（完了処理で合成）＋ `evaluation_results`（run 行・ストリーム行。対話データ全体を含む。論点 14） | 追加 |
@@ -272,13 +272,13 @@ B は `origin/feature/feedback_report_upgrade`、R は `origin/release/20261027`
 
 既存 3 API の呼び出し元（終了 hook 以外）:
 
-- 後処理バッチ（ilink-frontend `src/services/batch/interview-post-process.ts`）: ライト以外に `POST /api/feedback_report/generate/`（:261）、ライトに `POST /api/v2/feedback_report/evaluate/dialogue/`（:249）、面談要約に `POST /api/interview_summary/`（enable_webhook は常に false。:318-324）。prompt_version は trial_applicant → カスタム募集の `/interview/custom/<値>` → env の順（:61-71）。対象は論理削除なし・updated_at が 10 分以上前・試行 3 回未満・tutorial 以外。本番だけ作成日時 2026-10-20 JST 以降（:98-107）。応答待ちは 10 秒で打ち切り、応答が無くても「投げた」と記録（:36）。契機は分次ジョブ（`scripts/batch/minutely/interview-post-process.ts:10`）
+- 後処理バッチ（wing-frontend `src/services/batch/interview-post-process.ts`）: ライト以外に `POST /api/feedback_report/generate/`（:261）、ライトに `POST /api/v2/feedback_report/evaluate/dialogue/`（:249）、面談要約に `POST /api/interview_summary/`（enable_webhook は常に false。:318-324）。prompt_version は trial_applicant → カスタム募集の `/interview/custom/<値>` → env の順（:61-71）。対象は論理削除なし・updated_at が 10 分以上前・試行 3 回未満・tutorial 以外。本番だけ作成日時 2026-10-20 JST 以降（:98-107）。応答待ちは 10 秒で打ち切り、応答が無くても「投げた」と記録（:36）。契機は分次ジョブ（`scripts/batch/minutely/interview-post-process.ts:10`）
   - API ごとの対象: generate はライト以外で session_evaluations が 0 件、evaluate_dialogue はライトで dialogue_evaluation が無い、interview_summary は有効な interview_summaries を持つ interview_reports が無い面接。本番の境界は 2026-10-20 00:00 JST
-  - 起動は terras の Cloud Run Job（auto-submission-minutely、本番 10 分ごと）。ilink-gcp-infra には minutely ジョブが無い
-- 終了 hook を呼ぶ画面は面接画面 8 種とプレゼン画面（ilink-frontend `src/components/contents/presentation-screen/presentation-screen.tsx:585`）
+  - 起動は nest の Cloud Run Job（auto-submission-minutely、本番 10 分ごと）。wing-gcp-infra には minutely ジョブが無い
+- 終了 hook を呼ぶ画面は面接画面 8 種とプレゼン画面（wing-frontend `src/components/contents/presentation-screen/presentation-screen.tsx:585`）
 - company-web の手動再解析: 応募者向けは `POST /api/feedback_report/update/`（scene='feedback'、prompt_version は記録済み analysis_version → env → 'v1'）と、総合評価が有効な企業では `POST /api/v2/feedback_report/evaluate/overall/`（version='v1'）。企業向けは `PUT /api/interview_summary/update/`（enable_webhook false）（`src/components/features/interview-logs/hooks/use-reanalyze-feedback-report.hook.ts:25-52`、`use-reanalyze-interview-summary.hook.ts:17-29`）。「応募者向けレポートを開く」は生成 API を呼ばない
-- external-api は feedback_reports / interview_summaries を DB から読むだけ。ai-backend 内部からの呼び出しは無く、CLI は開発用の負荷試験と、サービスクラスを直接使うローカル実行 3 本だけ。harutaka-workspace はアジェンダ生成と職種取得だけを呼ぶ。terras-gcp-infra に staging 向けの手動負荷試験がある
-- ilink-frontend に用途の無いラッパー hook が 2 つ残っている（`src/hooks/use-feedback-report-api.ts:13`、`src/hooks/use-interview-summary-api.ts:13`）
+- external-api は feedback_reports / interview_summaries を DB から読むだけ。ai-backend 内部からの呼び出しは無く、CLI は開発用の負荷試験と、サービスクラスを直接使うローカル実行 3 本だけ。tsubasa-workspace はアジェンダ生成と職種取得だけを呼ぶ。nest-gcp-infra に staging 向けの手動負荷試験がある
+- wing-frontend に用途の無いラッパー hook が 2 つ残っている（`src/hooks/use-feedback-report-api.ts:13`、`src/hooks/use-interview-summary-api.ts:13`）
 
 企業別 feedback 設定の追加キー（111 設定を集計）:
 
@@ -297,40 +297,40 @@ B は `origin/feature/feedback_report_upgrade`、R は `origin/release/20261027`
 
 | リポジトリ | PR | 内容 |
 |---|---|---|
-| ilink-frontend | [#5901](https://github.com/jsontyper/ilink-frontend/pull/5901) | `interview_metric_evaluations` の migration |
-| ilink-frontend | [#5903](https://github.com/jsontyper/ilink-frontend/pull/5903) | ai-backend の生成クライアントの再生成（評価指標 API の型を含む） |
-| ilink-ai-backend | [#2460](https://github.com/jsontyper/ilink-ai-backend/pull/2460) | 同テーブルの SQLAlchemy モデル（`app/models/interview_metric_evaluation.py`） |
-| ilink-ai-backend | [#2461](https://github.com/jsontyper/ilink-ai-backend/pull/2461) | 共通パイプライン（`app/services/evaluation_metric/pipeline.py`） |
-| ilink-ai-backend | [#2462](https://github.com/jsontyper/ilink-ai-backend/pull/2462) | 指標 YAML と生成 API（`app/api/v1/interview_metric_evaluations.py`） |
-| ilink-ai-backend | [#2463](https://github.com/jsontyper/ilink-ai-backend/pull/2463) | 評価軸の 1 軸 1 ファイル化、版を v4・指標名を整理 |
-| ilink-ai-backend | [#2464](https://github.com/jsontyper/ilink-ai-backend/pull/2464) | LLM 出力の JSON Schema と score の範囲チェック |
-| ilink-ai-backend | [#2465](https://github.com/jsontyper/ilink-ai-backend/pull/2465) | harutaka_live の aspect 47 個を axis に写す |
-| ilink-ai-backend | [#2466](https://github.com/jsontyper/ilink-ai-backend/pull/2466) | 評価軸の出力に一言コメント short_comment を足す（プロンプトと schema） |
-| ilink | [#3257](https://github.com/jsontyper/ilink/pull/3257) | サマリータブを既存データで作る |
-| ilink | [#3258](https://github.com/jsontyper/ilink/pull/3258) | schema 同期 |
-| ilink | [#3259](https://github.com/jsontyper/ilink/pull/3259) | サマリータブの E2E |
-| ilink | [#3260](https://github.com/jsontyper/ilink/pull/3260) | 面談ログ README |
-| ilink | [#3261](https://github.com/jsontyper/ilink/pull/3261) | サマリーの取得で 404 をリトライしない |
-| ilink | [#3262](https://github.com/jsontyper/ilink/pull/3262) | ドロワーメニュー「評価指標を解析」 |
-| ilink | [#3264](https://github.com/jsontyper/ilink/pull/3264) | 評価指標の読み取り API |
-| ilink | [#3265](https://github.com/jsontyper/ilink/pull/3265) | サマリーの hooks（人物要約と評価軸グループを読み、解析後に取り直す） |
-| ilink | [#3266](https://github.com/jsontyper/ilink/pull/3266) | サマリーの画面と E2E |
-| ilink | [#3269](https://github.com/jsontyper/ilink/pull/3269) | 評価観点の見出しの下に罫線と注意文 |
-| ilink | [#3270](https://github.com/jsontyper/ilink/pull/3270) | 点数を評価軸名のすぐ右に寄せる（#3269 のブランチにマージし、#3269 と一緒に release へ） |
-| ilink | [#3271](https://github.com/jsontyper/ilink/pull/3271) | 話題行の中身を「AIの所見を見る」で開閉するアコーディオンに入れる |
-| ilink | [#3273](https://github.com/jsontyper/ilink/pull/3273) | 一言コメント（short_comment）を出す |
-| ilink | [#3274](https://github.com/jsontyper/ilink/pull/3274) | 要約の「・」の文をアコーディオンの外に出す |
-| ilink | [#3276](https://github.com/jsontyper/ilink/pull/3276) | 応募者の発言に動画の時刻を付ける（対話ログとの照合） |
-| ilink | [#3284](https://github.com/jsontyper/ilink/pull/3284) | サマリータブの先頭に AI 生成の注意書きを出す |
-| ilink | [#3285](https://github.com/jsontyper/ilink/pull/3285) | 大見出しの下に罫線、人物要約の見出しを「人物像」にする |
-| ilink | [#3286](https://github.com/jsontyper/ilink/pull/3286) | 話題行を評価観点の下の「アジェンダ毎の要約」に移す |
-| ilink | [#3287](https://github.com/jsontyper/ilink/pull/3287) | 開閉ボタンを下矢印のアイコンだけにする |
-| ilink | [#3288](https://github.com/jsontyper/ilink/pull/3288) | 評価観点の行の罫線をやめ、行送りを 52px にする |
-| ilink | [#3289](https://github.com/jsontyper/ilink/pull/3289) | 時刻の再生ボタンをリンク色の 12px 太字にする |
-| ilink | [#3292](https://github.com/jsontyper/ilink/pull/3292) | 開いた所見の文字の大きさをモックに合わせる（SummaryContent に size small） |
-| ilink | [#3297](https://github.com/jsontyper/ilink/pull/3297) | サマリータブ先頭の注意書きの文字を評価観点の注意文と同じ 12px にする |
-| ilink | [#3298](https://github.com/jsontyper/ilink/pull/3298) | 評価観点の注意文の文言を変える |
-| ilink | [#3299](https://github.com/jsontyper/ilink/pull/3299) | 動画モーダルの状態を `playingChapter`（型 `PlayingChapter`）に改名する |
+| wing-frontend | [#5901](https://github.com/jsontyper/wing-frontend/pull/5901) | `interview_metric_evaluations` の migration |
+| wing-frontend | [#5903](https://github.com/jsontyper/wing-frontend/pull/5903) | ai-backend の生成クライアントの再生成（評価指標 API の型を含む） |
+| wing-ai-backend | [#2460](https://github.com/jsontyper/wing-ai-backend/pull/2460) | 同テーブルの SQLAlchemy モデル（`app/models/interview_metric_evaluation.py`） |
+| wing-ai-backend | [#2461](https://github.com/jsontyper/wing-ai-backend/pull/2461) | 共通パイプライン（`app/services/evaluation_metric/pipeline.py`） |
+| wing-ai-backend | [#2462](https://github.com/jsontyper/wing-ai-backend/pull/2462) | 指標 YAML と生成 API（`app/api/v1/interview_metric_evaluations.py`） |
+| wing-ai-backend | [#2463](https://github.com/jsontyper/wing-ai-backend/pull/2463) | 評価軸の 1 軸 1 ファイル化、版を v4・指標名を整理 |
+| wing-ai-backend | [#2464](https://github.com/jsontyper/wing-ai-backend/pull/2464) | LLM 出力の JSON Schema と score の範囲チェック |
+| wing-ai-backend | [#2465](https://github.com/jsontyper/wing-ai-backend/pull/2465) | tsubasa_live の aspect 47 個を axis に写す |
+| wing-ai-backend | [#2466](https://github.com/jsontyper/wing-ai-backend/pull/2466) | 評価軸の出力に一言コメント short_comment を足す（プロンプトと schema） |
+| wing | [#3257](https://github.com/jsontyper/wing/pull/3257) | サマリータブを既存データで作る |
+| wing | [#3258](https://github.com/jsontyper/wing/pull/3258) | schema 同期 |
+| wing | [#3259](https://github.com/jsontyper/wing/pull/3259) | サマリータブの E2E |
+| wing | [#3260](https://github.com/jsontyper/wing/pull/3260) | 面談ログ README |
+| wing | [#3261](https://github.com/jsontyper/wing/pull/3261) | サマリーの取得で 404 をリトライしない |
+| wing | [#3262](https://github.com/jsontyper/wing/pull/3262) | ドロワーメニュー「評価指標を解析」 |
+| wing | [#3264](https://github.com/jsontyper/wing/pull/3264) | 評価指標の読み取り API |
+| wing | [#3265](https://github.com/jsontyper/wing/pull/3265) | サマリーの hooks（人物要約と評価軸グループを読み、解析後に取り直す） |
+| wing | [#3266](https://github.com/jsontyper/wing/pull/3266) | サマリーの画面と E2E |
+| wing | [#3269](https://github.com/jsontyper/wing/pull/3269) | 評価観点の見出しの下に罫線と注意文 |
+| wing | [#3270](https://github.com/jsontyper/wing/pull/3270) | 点数を評価軸名のすぐ右に寄せる（#3269 のブランチにマージし、#3269 と一緒に release へ） |
+| wing | [#3271](https://github.com/jsontyper/wing/pull/3271) | 話題行の中身を「AIの所見を見る」で開閉するアコーディオンに入れる |
+| wing | [#3273](https://github.com/jsontyper/wing/pull/3273) | 一言コメント（short_comment）を出す |
+| wing | [#3274](https://github.com/jsontyper/wing/pull/3274) | 要約の「・」の文をアコーディオンの外に出す |
+| wing | [#3276](https://github.com/jsontyper/wing/pull/3276) | 応募者の発言に動画の時刻を付ける（対話ログとの照合） |
+| wing | [#3284](https://github.com/jsontyper/wing/pull/3284) | サマリータブの先頭に AI 生成の注意書きを出す |
+| wing | [#3285](https://github.com/jsontyper/wing/pull/3285) | 大見出しの下に罫線、人物要約の見出しを「人物像」にする |
+| wing | [#3286](https://github.com/jsontyper/wing/pull/3286) | 話題行を評価観点の下の「アジェンダ毎の要約」に移す |
+| wing | [#3287](https://github.com/jsontyper/wing/pull/3287) | 開閉ボタンを下矢印のアイコンだけにする |
+| wing | [#3288](https://github.com/jsontyper/wing/pull/3288) | 評価観点の行の罫線をやめ、行送りを 52px にする |
+| wing | [#3289](https://github.com/jsontyper/wing/pull/3289) | 時刻の再生ボタンをリンク色の 12px 太字にする |
+| wing | [#3292](https://github.com/jsontyper/wing/pull/3292) | 開いた所見の文字の大きさをモックに合わせる（SummaryContent に size small） |
+| wing | [#3297](https://github.com/jsontyper/wing/pull/3297) | サマリータブ先頭の注意書きの文字を評価観点の注意文と同じ 12px にする |
+| wing | [#3298](https://github.com/jsontyper/wing/pull/3298) | 評価観点の注意文の文言を変える |
+| wing | [#3299](https://github.com/jsontyper/wing/pull/3299) | 動画モーダルの状態を `playingChapter`（型 `PlayingChapter`）に改名する |
 
 ### 生成 API（ai-backend）
 
@@ -338,8 +338,8 @@ B は `origin/feature/feedback_report_upgrade`、R は `origin/release/20261027`
 - `version` が `v<数字>` なら `app/yaml/evaluation_metric/{version}/config.yaml`、それ以外（企業名）なら `app/yaml/evaluation_metric/custom/{version}/config.yaml` を読む。ファイルが無ければ 422。`custom/` は現在 `.gitkeep` だけ
 - 指標ごとに独立して実行し、指標ごとの status（completed / failed / skipped）と、全体の status（completed / partial_failed / failed）を返す。面接レポートが無ければ 404
 - 保存: 1 report × 1 指標で有効な行は 1 つ。作り直すときは同じ report・指標の有効な行を論理削除してから入れる（1 トランザクション）。`analysis_version` には config のディレクトリ名（`v4` など）を入れる
-- company-web は [#3262](https://github.com/jsontyper/ilink/pull/3262) のメニューから `metric_keys` と `version` を送らずに呼ぶ（v4 の全指標）
-- company-web の読み取り API（[#3264](https://github.com/jsontyper/ilink/pull/3264)）: `GET /api/companies/{companyCode}/jobs/{jobCode}/interview-sessions/{sessionId}/interview-report/interview-metric-evaluations`。認可は quality-monitor と同じテナント突合（middleware がトークンの企業とパスの companyCode を突き合わせ、ルートで `findCompanyOrError` と `getInterviewSession` を確かめる。権限は GET の既定の EVALUATOR 以上）。共有リンクと ATS 閲覧ではサマリータブを描画しないので対象外
+- company-web は [#3262](https://github.com/jsontyper/wing/pull/3262) のメニューから `metric_keys` と `version` を送らずに呼ぶ（v4 の全指標）
+- company-web の読み取り API（[#3264](https://github.com/jsontyper/wing/pull/3264)）: `GET /api/companies/{companyCode}/jobs/{jobCode}/interview-sessions/{sessionId}/interview-report/interview-metric-evaluations`。認可は quality-monitor と同じテナント突合（middleware がトークンの企業とパスの companyCode を突き合わせ、ルートで `findCompanyOrError` と `getInterviewSession` を確かめる。権限は GET の既定の EVALUATOR 以上）。共有リンクと ATS 閲覧ではサマリータブを描画しないので対象外
 
 ### 指標と評価軸（v4）
 
@@ -352,9 +352,9 @@ B は `origin/feature/feedback_report_upgrade`、R は `origin/release/20261027`
 | `overall_evaluation` | 回答の傾向 | `app/yaml/prompts/ja/overall_evaluation/` の specificity（具体性）/ consistency（一貫性）/ responsiveness（レスポンス） |
 | `axis` | 自社の評価軸との適合 | `app/yaml/prompts/ja/axis/` の communication_concise（端的な会話力）/ communication_logical（論理的会話力）/ teamwork_ownership（当事者意識） |
 
-- 評価軸ファイル: 1 軸 1 ファイル、名前は `<軸のキー>.v4.yaml`。`axis/` は harutaka_live の aspect（`app/yaml/harutaka_live/prompts/ja/aspect/`、47 個）をすべて写し、各レベル（S / A / B）に score（5 / 4 / 3）を足したもの。config から参照しているのは上の 3 つだけ
+- 評価軸ファイル: 1 軸 1 ファイル、名前は `<軸のキー>.v4.yaml`。`axis/` は tsubasa_live の aspect（`app/yaml/tsubasa_live/prompts/ja/aspect/`、47 個）をすべて写し、各レベル（S / A / B）に score（5 / 4 / 3）を足したもの。config から参照しているのは上の 3 つだけ
 - パイプラインが評価軸から読むのは Title・Definition と、各レベルの score・detailed_criteria（無ければ criteria）。プロンプトには「評価軸名（満点）・定義・点数ごとの採点基準」として渡す
 - 採点の目安（全評価軸に共通。プロンプトに記載）: 5〜3 点は各軸の採点基準に当てはまるとき、2 点は判断材料が少なく 3 点に当てはまるかも判断できないとき、1 点は判断材料が無いとき（測定不能）
-- 出力（`overall_evaluation` / `axis`）: `axes` の配列で、各要素は `axis_name` / `score` / `max_score` / `reasoning` / `short_comment` / `evidence_quotes`。`short_comment` は点数と理由を 30 文字程度にまとめた一言で、schema で必須（[#2466](https://github.com/jsontyper/ilink-ai-backend/pull/2466)。版は v4 のまま）。保存前に `axis_name` と `max_score` を評価軸の定義（Title と score の最大値）で上書きし、定義の順に並べる
+- 出力（`overall_evaluation` / `axis`）: `axes` の配列で、各要素は `axis_name` / `score` / `max_score` / `reasoning` / `short_comment` / `evidence_quotes`。`short_comment` は点数と理由を 30 文字程度にまとめた一言で、schema で必須（[#2466](https://github.com/jsontyper/wing-ai-backend/pull/2466)。版は v4 のまま）。保存前に `axis_name` と `max_score` を評価軸の定義（Title と score の最大値）で上書きし、定義の順に並べる
 - 出力の JSON Schema: `app/yaml/schema/ja/evaluation_metric/v4/{person_summary,overall_evaluation,axis}.yaml`。schema では評価軸ごとの満点を縛れないので、保存前に score が 1〜満点の整数かを確かめ、外れたらその指標を失敗にする
-- 旧名: [#2462](https://github.com/jsontyper/ilink-ai-backend/pull/2462) の時点では版が `v1`、指標名が `person_summary` / `response_tendency` / `company_axis` だった。この名前で dev に保存された行が残っている（evaluation_content のキーは `aspects`）
+- 旧名: [#2462](https://github.com/jsontyper/wing-ai-backend/pull/2462) の時点では版が `v1`、指標名が `person_summary` / `response_tendency` / `company_axis` だった。この名前で dev に保存された行が残っている（evaluation_content のキーは `aspects`）

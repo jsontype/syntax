@@ -2,7 +2,7 @@
 
 vitest で書くユニットテストの方針。対象は libs / utils / services の関数、hooks、middleware、provider、コンポーネント。E2E（Playwright、`src/e2e/`）は扱わない。
 
-ilink（company-web）と ilink-frontend は同じ構成のガイドラインを持つ。見出しに **【リポジトリ固有】** と付けた節だけがリポジトリごとに違い、それ以外の本文は両リポジトリで同じ。
+wing（company-web）と wing-frontend は同じ構成のガイドラインを持つ。見出しに **【リポジトリ固有】** と付けた節だけがリポジトリごとに違い、それ以外の本文は両リポジトリで同じ。
 
 ## 目次
 
@@ -68,7 +68,7 @@ company-web の vitest は **既定の環境が node**。DOM が要るテスト�
 
 ```typescript
 // @vitest-environment happy-dom
-import { renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor } from '@member-5library/react';
 ```
 
 - 指定を忘れると `document is not defined` / `window is not defined` で落ちる。

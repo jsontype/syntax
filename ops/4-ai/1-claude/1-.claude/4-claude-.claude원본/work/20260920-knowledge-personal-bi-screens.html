@@ -553,7 +553,7 @@ table.axistbl td:first-child{word-break:break-word}
 /* ==========================================================================
    jsontyper-component の適用（見た目のみ・記載内容とロジックは変えない）
    - 色：component-config の transformed-tokens.json の値をそのまま使う
-   - 文字：Noto Sans JP（ilink company-web が next/font で読んでいるものと同じ）
+   - 文字：Noto Sans JP（wing company-web が next/font で読んでいるものと同じ）
    - 角丸：rounded-button = .25rem = 4px
    - 影：layoutShadow / floatingShadow / modalShadow
    ========================================================================== */
@@ -618,7 +618,7 @@ td.atscell{white-space:nowrap}
 /* hidden 属性を CSS の display より強くする（.ktabs / .crumb が display:flex のため） */
 [hidden]{display:none!important}
 
-/* ===== 単体 HTML：harutaka 既存画面に寄せたシェル ===== */
+/* ===== 単体 HTML：tsubasa 既存画面に寄せたシェル ===== */
 html,body{height:100%}
 body{background:var(--uiBg02)}
 .demobar{background:var(--gray100);color:#E9EAEB;padding:7px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12px}
@@ -727,7 +727,7 @@ button.lnk{font:inherit}
 </div>
 
 <div class="hdr">
-  <span class="logo"><span class="mark">h</span>harutaka</span>
+  <span class="logo"><span class="mark">h</span>tsubasa</span>
   <span class="svcwrap">
     <button type="button" class="svcbtn" id="svcbtn" aria-expanded="false">サービス <span class="cv" id="svcname">応募者一覧</span><span class="cr">▾</span></button>
     <div class="svcmenu" id="svcmenu" hidden>
@@ -819,7 +819,7 @@ button.lnk{font:inherit}
           <td><span class="pill k">分析力</span><span class="pill k">忍耐力</span><span class="pill">体育会 主務</span></td>
           <td class="c"><span class="tag warn">1件</span><span class="cmt">家族の懸念の中身</span></td>
           <td class="nx"><span class="lab ask">聞くべきこと</span><em>家族の懸念の中身</em><span class="cmt">2回言及があるが内容は未取得</span>
-            <span class="oem-only" style="display:block;margin-top:5px"><span class="lab att">アトラクトポイント</span><em>同じ懸念を越えた社員を当てる</em><span class="cmt">高梨さん（転勤で迷った経験）</span></span></td>
+            <span class="oem-only" style="display:block;margin-top:5px"><span class="lab att">アトラクトポイント</span><em>同じ懸念を越えた社員を当てる</em><span class="cmt">担当者Dさん（転勤で迷った経験）</span></span></td>
         </tr>
         <tr class="crow" data-go="p02c">
           <td><span class="cnm">佐藤 玲奈</span><span class="cmt">経営学部 ／ AOL-0401</span></td>
@@ -923,7 +923,7 @@ button.lnk{font:inherit}
           <div class="rt">「設備を売る会社」<br>として理解している段階</div><div class="rb">本人の芯と事業構造が<br>繋がって見えていない</div></div>
         <div class="rstep"><div class="rdot">1</div><div class="rl">STEP 1 ・ 2次面接 9/21</div>
           <div class="rt">原体験を感情まで<br>引き出し直す</div><div class="rb">「合意を取るまでが<br>しんどかった」の中身</div></div>
-        <div class="rstep"><div class="rdot">2</div><div class="rl">STEP 2 ・ 2次面接／西野さん同席</div>
+        <div class="rstep"><div class="rdot">2</div><div class="rl">STEP 2 ・ 2次面接／担当者Eさん同席</div>
           <div class="rt">〈人と組織の関係から<br>入る事業構造〉を重ねる</div><div class="rb">同じ感覚で職場を選んだ<br>社員の言葉で届ける</div></div>
         <div class="rstep"><div class="rdot">3</div><div class="rl">STEP 3 ・ 最終面接の前</div>
           <div class="rt">一致していることを<br>本人の言葉で言わせる</div><div class="rb">こちらが言うのでは<br>固定されない</div></div>
@@ -937,7 +937,7 @@ button.lnk{font:inherit}
       <button type="button" class="chipb" data-jump="jump-gap"><span class="lab ask">聞く</span>聞けていないことを取る<span class="n">3件</span></button>
       <button type="button" class="chipb" data-jump="jump-comp"><span class="lab ask">聞く</span>具体化の力を確かめる<span class="n">根拠1件</span></button>
       <button type="button" class="chipb" data-jump="jump-wall"><span class="lab att oem-only">動かす</span><span class="lab ask direct-alt">聞く</span>引っかかりを扱う<span class="n">2件</span></button>
-      <button type="button" class="chipb" data-jump="jump-who"><span class="lab att oem-only">動かす</span><span class="lab ask direct-alt">聞く</span>西野さんの同席を打診<span class="n">要承認</span></button>
+      <button type="button" class="chipb" data-jump="jump-who"><span class="lab att oem-only">動かす</span><span class="lab ask direct-alt">聞く</span>担当者Eさんの同席を打診<span class="n">要承認</span></button>
     </div>
     
   </div>
@@ -1084,18 +1084,18 @@ button.lnk{font:inherit}
         <div class="who"><div class="av">西野</div><div>
           <div class="whoh"><span class="whon">西野 彩</span><span class="tag">ネットワーク設計 ／ 3年目</span><span class="tag ok">第1候補</span><span class="tag oem-only lm">STEP 2 で同席</span></div>
           <div class="whor" style="margin-top:5px">
-            <span class="sub-id">P-02-10</span><b>マッチング理由：</b>渉外・折衝の経験を軸に入社し、いま設計の実務で同じ力を使っている。<b>三浦さんの強み（合意形成・傾聴力）が実際にどう活きるか</b>を、自分の仕事で説明できる。</div>
+            <span class="sub-id">P-02-10</span><b>マッチング理由：</b>渉外・折衝の経験を軸に入社し、いま設計の実務で同じ力を使っている。<b>担当者Fさんの強み（合意形成・傾聴力）が実際にどう活きるか</b>を、自分の仕事で説明できる。</div>
           <div class="whor oem-only" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--uiBorder01)">
-            <span class="sub-id">P-02-11</span><b>フィッティング理由：</b>西野さんも組織タイプが「人的魅力・組織風土」寄りで、行動タイプもレシーブ指向。<b>同じ感覚で職場を選んだ人</b>なので、風土の話が本人の言葉で出る。</div>
+            <span class="sub-id">P-02-11</span><b>フィッティング理由：</b>担当者Eさんも組織タイプが「人的魅力・組織風土」寄りで、行動タイプもレシーブ指向。<b>同じ感覚で職場を選んだ人</b>なので、風土の話が本人の言葉で出る。</div>
           <div class="whor oem-only" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--uiBorder01)">
-            <span class="sub-id">P-02-12</span><b>動機形成：</b>三浦さんは「魅力ある人と一緒に働けること」でモチベーションが上がるタイプ。<b>制度や待遇の話より、誰と働くかの具体を先に置く。</b>逆に「自分のペースを崩される」状況で下がるので、配属後の裁量の話を添える。</div>
+            <span class="sub-id">P-02-12</span><b>動機形成：</b>担当者Fさんは「魅力ある人と一緒に働けること」でモチベーションが上がるタイプ。<b>制度や待遇の話より、誰と働くかの具体を先に置く。</b>逆に「自分のペースを崩される」状況で下がるので、配属後の裁量の話を添える。</div>
         </div></div>
         <div class="who"><div class="av">高梨</div><div>
           <div class="whoh"><span class="whon">高梨 亮</span><span class="tag">サービス開発 ／ マネジャー</span><span class="tag">第2候補</span></div>
           <div class="whor" style="margin-top:5px">
             <span class="sub-id">P-02-10</span><b>マッチング理由：</b>企画系の職種適性が高い三浦さんに対して、企画からサービス化までの流れを具体で示せる。</div>
         </div></div>
-        <div class="btnrow"><button type="button" class="btn">西野さんへの打診を下書きする</button><button type="button" class="btn gh">他の社員を見る</button></div>
+        <div class="btnrow"><button type="button" class="btn">担当者Eさんへの打診を下書きする</button><button type="button" class="btn gh">他の社員を見る</button></div>
       </div>
     </div>
   </div>
@@ -1285,7 +1285,7 @@ button.lnk{font:inherit}
         <div class="oem-alt">
           <div class="who"><div class="av">中村</div><div>
             <div class="whoh"><span class="whon">中村 彩乃</span><span class="tag">販促 ／ 入社3年目</span><span class="tag ok">第1候補</span></div>
-            <div class="whor" style="margin-top:5px"><b>フィッティング理由：</b>組織タイプの1位が<b>人的魅力</b>、行動タイプは<b>チームワーク指向</b>。制度や事業規模より、<b>一緒に働く人の話が効く。</b>中村さんも同じ組織タイプ。</div>
+            <div class="whor" style="margin-top:5px"><b>フィッティング理由：</b>組織タイプの1位が<b>人的魅力</b>、行動タイプは<b>チームワーク指向</b>。制度や事業規模より、<b>一緒に働く人の話が効く。</b>担当者Gさんも同じ組織タイプ。</div>
             <div class="whor" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--uiBorder01)"><b>動機形成：</b>「任される範囲が明確」で上がるタイプ。<b>1年目に何をどこまで任されたかを具体で話す。</b></div>
           </div></div>
           <div class="note warn"><b>1次面接に同席させるかは別判断。</b>初回は取りにいくことに徹する設計にしているため、通常は2次面接で当てる。</div>
@@ -1357,7 +1357,7 @@ button.lnk{font:inherit}
       <button type="button" class="chipb" data-jump="j3-gap"><span class="lab ask">聞く</span>当社を選ぶ決め手<span class="n">2件</span></button>
       <button type="button" class="chipb" data-jump="j3-comp"><span class="lab ask">聞く</span>組織を動かす力を確かめる<span class="n">根拠2件</span></button>
       <button type="button" class="chipb" data-jump="j3-wall"><span class="lab att oem-only">動かす</span><span class="lab ask direct-alt">聞く</span>配属に寄らせない<span class="n">2回言及</span></button>
-      <button type="button" class="chipb" data-jump="j3-who"><span class="lab att oem-only">動かす</span><span class="lab ask direct-alt">聞く</span>大野さんを当てる</button>
+      <button type="button" class="chipb" data-jump="j3-who"><span class="lab att oem-only">動かす</span><span class="lab ask direct-alt">聞く</span>担当者Hさんを当てる</button>
     </div>
   </div>
 
@@ -1461,7 +1461,7 @@ button.lnk{font:inherit}
         </table></div>
         <div class="pf"><div class="k">職種適性</div><div>企画系 ★★★／営業（法人×狩猟型）★★★／開発系 ★</div></div>
         <div class="pf"><div class="k">組織タイプ</div><div><b>事業内容・仕事内容</b>／会社基盤　<span style="color:var(--text03);font-size:11.5px">（人的魅力・施設環境は標準）</span></div></div>
-        <div class="pf"><div class="k">行動タイプ</div><div>アタック指向 ／ クリエイト指向</div></div>
+        <div class="pf"><div class="k">行動タイプ</div><div>アタック指向 ／ クリサンプル社7ト指向</div></div>
         <div class="pf"><div class="k">仕事タイプ</div><div>スペシャリスト指向 ／ ハンター指向</div></div>
         <div class="pf"><div class="k">UP / DOWN</div><div>UP：任される範囲が広い／決めるのが速い<br>DOWN：決め方が不透明／前例で決まる</div></div>
         <div class="note"><b>組織タイプの1位が「事業内容・仕事内容」。</b>つまり<b>どの仕事をするか</b>で決まる人で、面談で配属に2回言及しているのと一致している。<b>配属の話が実際に効く相手。</b><br>
@@ -1524,7 +1524,7 @@ button.lnk{font:inherit}
         <div class="wall">
           <div class="wallh"><span class="wn">3</span><span class="wt">他社2社と同時に最終に進んでいる</span>
             <span class="tag oem-only lm" style="margin-left:auto">人事面談 STEP 2</span></div>
-          <div class="wq">「他社さんも今週から来週にかけて最終で……」<span style="display:block;font-size:10.5px;color:var(--text03);margin-top:4px;font-family:var(--mono)">2次面接 41:30</span></div>
+          <div class="wq">「担当者Iさんも今週から来週にかけて最終で……」<span style="display:block;font-size:10.5px;color:var(--text03);margin-top:4px;font-family:var(--mono)">2次面接 41:30</span></div>
           <div class="wr">比較の軸が本人の中で整理されていない。<b>先に決まった会社に流れる状態。</b></div>
         </div>
       </div>
@@ -1535,13 +1535,13 @@ button.lnk{font:inherit}
         <div class="who"><div class="av">大野</div><div>
           <div class="whoh"><span class="whon">大野 真希</span><span class="tag">法人営業 ／ 入社3年目</span><span class="tag ok">第1候補</span><span class="tag oem-only lm">人事面談に同席</span></div>
           <div class="whor" style="margin-top:5px">
-            <span class="sub-id">P-02-10</span><b>マッチング理由：</b>同じ総合職で入社し、いまは自分で案件の進め方を決めて動かしている。<b>佐藤さんの強み（数字で判断を通す）が、この会社でどう機能するか</b>を実務で説明できる。</div>
+            <span class="sub-id">P-02-10</span><b>マッチング理由：</b>同じ総合職で入社し、いまは自分で案件の進め方を決めて動かしている。<b>担当者Jさんの強み（数字で判断を通す）が、この会社でどう機能するか</b>を実務で説明できる。</div>
           <div class="whor oem-only" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--uiBorder01)">
-            <span class="sub-id">P-02-11</span><b>フィッティング理由：</b>大野さんも組織タイプが「事業内容・仕事内容」寄りで、行動タイプもアタック指向。<b>同じ速度感で仕事をしている人</b>なので、決裁の話が実感として出る。</div>
+            <span class="sub-id">P-02-11</span><b>フィッティング理由：</b>担当者Hさんも組織タイプが「事業内容・仕事内容」寄りで、行動タイプもアタック指向。<b>同じ速度感で仕事をしている人</b>なので、決裁の話が実感として出る。</div>
           <div class="whor oem-only" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--uiBorder01)">
-            <span class="sub-id">P-02-12</span><b>動機形成：</b>佐藤さんは「任される範囲が広い・決めるのが速い」で上がるタイプ。<b>制度の説明より、3年目がどこまで自分で決めているかの具体を先に置く。</b>逆に「前例で決まる」印象が残ると下がる。</div>
+            <span class="sub-id">P-02-12</span><b>動機形成：</b>担当者Jさんは「任される範囲が広い・決めるのが速い」で上がるタイプ。<b>制度の説明より、3年目がどこまで自分で決めているかの具体を先に置く。</b>逆に「前例で決まる」印象が残ると下がる。</div>
         </div></div>
-        <div class="btnrow"><button type="button" class="btn" data-chat="assign3">大野さんへの打診を下書きする</button><button type="button" class="btn gh">他の社員を見る</button></div>
+        <div class="btnrow"><button type="button" class="btn" data-chat="assign3">担当者Hさんへの打診を下書きする</button><button type="button" class="btn gh">他の社員を見る</button></div>
       </div>
     </div>
   </div>
@@ -1916,7 +1916,7 @@ AI解析による参考傾向: S（卓越）
 当日お話しできることを楽しみにしています。</div>
           </div>
           <div class="tcc">
-            <div class="tch">例文<span class="tcn">三浦 悠真さん ／ 1次面接の後</span></div>
+            <div class="tch">例文<span class="tcn">三浦 担当者Kさん ／ 1次面接の後</span></div>
             <div class="mail" style="border:0;border-radius:0">
               <div class="mh"><div class="msub">【○○株式会社】9/21（月）の面談のご案内</div>
                 <div class="mmeta">To 三浦 悠真さま ／ 送信予定 9/15（月）10:00</div></div>
@@ -1962,7 +1962,7 @@ AI解析による参考傾向: S（卓越）
 次回もよろしくお願いします。</div>
           </div>
           <div class="tcc">
-            <div class="tch">例文<span class="tcn">三浦 悠真さん ／ 1次面接の翌営業日</span></div>
+            <div class="tch">例文<span class="tcn">三浦 担当者Kさん ／ 1次面接の翌営業日</span></div>
             <div class="mail" style="border:0;border-radius:0">
               <div class="mh"><div class="msub">【○○株式会社】本日はありがとうございました</div>
                 <div class="mmeta">To 三浦 悠真さま ／ 送信予定 9/15（月）10:00</div></div>
@@ -2019,7 +2019,7 @@ AI解析による参考傾向: S（卓越）
 先日はお時間をいただき、ありがとうございました。
 選考を進めさせていただきたく、次回の日程をご相談させてください。
 
-<mark class="gen">次回は、当社のカスタマーサクセスの現場で働いている社員に同席してもらう予定です。早川さんが前回お話しくださった、営業と開発の間に入って落としどころを先につくったという進め方は、当社の現場でも日常的に起きていることなので、実際のところをお伝えできると思います。</mark>
+<mark class="gen">次回は、当社のカスタマーサクセスの現場で働いている社員に同席してもらう予定です。担当者Lさんが前回お話しくださった、営業と開発の間に入って落としどころを先につくったという進め方は、当社の現場でも日常的に起きていることなので、実際のところをお伝えできると思います。</mark>
 
 以下の候補日からご都合のよい時間をお知らせください。
 　9月25日（木）14:00〜／16:00〜
@@ -2723,7 +2723,7 @@ AI解析による参考傾向: S（卓越）
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" hidden aria-label="応募者についてのチャット">
 <div class="dhead">
-  <div><div class="dt">三浦 悠真さんについて聞く</div><div class="ds">27卒 ／ 法学部 ／ 総合職　・　面談 2回</div></div>
+  <div><div class="dt">三浦 担当者Kさんについて聞く</div><div class="ds">27卒 ／ 法学部 ／ 総合職　・　面談 2回</div></div>
   <div class="dacts">
     <button type="button" class="dbtn" id="drefresh" aria-label="最初からやり直す" title="最初からやり直す">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 4.2v4.6h-4.6"/></svg>
@@ -2864,7 +2864,7 @@ AI解析による参考傾向: S（卓越）
 
   C.root=function(){
     DB.innerHTML="";
-    ai('<p>三浦 悠真さんのこれまでの面談と書類を読み込みました。何をしますか。</p>'+
+    ai('<p>三浦 担当者Kさんのこれまでの面談と書類を読み込みました。何をしますか。</p>'+
        '<p style="font-size:12px;color:var(--text03)">1次面接 9/14（月）実施済　・　<b>次は 2次面接 9/21（月）</b>'+
        '<span class="oem-only">　・　BRIDGE 受検済</span></p>',
       [{id:"prep",t:"次のアジェンダを出して",pri:true},
@@ -2896,7 +2896,7 @@ AI解析による参考傾向: S（卓越）
       '<b>残る観点：</b>働く目的が B のまま残る可能性がある</span></span></label>'+
       '<label class="oem-only"><input type="radio" name="prepdir" value="prep_c">'+
       '<span><span class="rt2">動機形成を優先する</span>'+
-      '<span class="rs2">事業構造の訴求と宿題の確認に33分使い、西野さんを同席させる。'+
+      '<span class="rs2">事業構造の訴求と宿題の確認に33分使い、担当者Eさんを同席させる。'+
       '<b>残る観点：</b>見極めが最終面接に回る</span></span></label>'+
       '</div>'+
       '<div class="reps"><button type="button" class="rep pri" data-prepgo="1">この方針でアジェンダを出す</button></div>');
@@ -2930,14 +2930,14 @@ AI解析による参考傾向: S（卓越）
       '<div class="tw"><table><thead><tr><th class="c" style="width:38px">順</th><th style="width:150px">項目</th><th class="c" style="width:56px">時間</th><th>ねらい</th></tr></thead><tbody>'+
       '<tr><td class="c">1</td><td>宿題の確認</td><td class="c">12分</td><td>譲れない軸／働く目的を本人の言葉で</td></tr>'+
       '<tr style="background:var(--bgWarning)"><td class="c">2</td><td><b>事業構造を伝える</b></td><td class="c">18分</td>'+
-      '<td>「設備を売る会社」という理解をほどく。<b>西野さん同席</b></td></tr>'+
+      '<td>「設備を売る会社」という理解をほどく。<b>担当者Eさん同席</b></td></tr>'+
       '<tr><td class="c">3</td><td>3年目で設備更改を担当した例</td><td class="c">15分</td><td>「若手のうちに任されるのか」に直接効く</td></tr>'+
       '<tr><td class="c">4</td><td>逆質問・クロージング</td><td class="c">15分</td><td>意思決定マトリクスの更新まで</td></tr>'+
       '</tbody></table></div>'+
       '<div class="editable" style="margin-top:10px"><b>この配分の弱点：</b>挫折の原体験と併願先の進捗が<b>最終面接に残る。</b>'+
       '最終面接は45分なので、見極めと動機形成の両方は入りません。<b>いま動機形成に振るなら、見極めは2次面接の前半で最低1件は取ってください。</b></div></div></div>',
       [{id:"prep_a",t:"見極めも入れた形にする",pri:true},
-       {id:"assign",t:"西野さんに同席を打診して"},
+       {id:"assign",t:"担当者Eさんに同席を打診して"},
        {id:"sync",t:"この配分で workspace に連携する"}]);
     },1200);
   };
@@ -2980,7 +2980,7 @@ AI解析による参考傾向: S（卓越）
       '<div class="whor">「大企業だと若いうちは何も任されないと思っていた」で迷い、それを越えている。組織タイプも同じ「人的魅力・組織風土」寄り。<b>伝える順序の 1 と 2 の両方に効く。</b></div>'+
       '</div></div></div></div>',
       [{id:"sync",t:"workspace に連携する",pri:true},
-       {id:"assign",t:"西野さんに同席を打診して"},
+       {id:"assign",t:"担当者Eさんに同席を打診して"},
        {id:"mailinv",t:"面談の案内メールを作って"}]);
     },1300);
   };
@@ -3039,7 +3039,7 @@ AI解析による参考傾向: S（卓越）
 
       '<div class="ocard lm oem-only"><div class="oh" style="background:var(--lmBg);border-bottom-color:#F0C8D2">意思決定の阻害要因<span class="lab att" style="margin-left:auto">アトラクトポイント</span></div><div class="ob">'+
       '<div class="tw"><table><thead><tr><th style="width:200px">阻害要因</th><th class="c" style="width:110px">解消の見込み</th><th>対応</th></tr></thead><tbody>'+
-      '<tr><td><b>事業を「設備を売る会社」として理解している</b></td><td class="c"><span class="tag warn">2次面接</span></td><td>西野さんの言葉で事業構造を伝える</td></tr>'+
+      '<tr><td><b>事業を「設備を売る会社」として理解している</b></td><td class="c"><span class="tag warn">2次面接</span></td><td>担当者Eさんの言葉で事業構造を伝える</td></tr>'+
       '<tr><td>若手のうちに任されるのか</td><td class="c"><span class="tag warn">2次面接</span></td><td>3年目で設備更改を一人で担当した実例</td></tr>'+
       '</tbody></table></div></div></div>'+
 
@@ -3105,14 +3105,14 @@ AI解析による参考傾向: S（卓越）
 
   /* ===== 同席社員のアサイン調整 ===== */
   C.assign=function(){
-    step("西野さんに同席を打診して","社員マスタと空き状況を確認しています",function(){
+    step("担当者Eさんに同席を打診して","社員マスタと空き状況を確認しています",function(){
       ai('<p>西野 彩さん（ネットワーク設計・3年目）ですね。<b>9/21（月）16:00〜17:00</b> の2次面接で打診しますか。</p>'+
       '<div class="ocard"><div class="oh">打診の下書き<span class="tag" style="margin-left:auto">社内チャットに送る</span></div><div class="ob">'+
       '<div class="pf" style="border:0;padding:0"><div class="k">宛先</div><div>西野 彩さん（ネットワーク設計部・3年目）</div></div>'+
       '<div class="pf"><div class="k">依頼</div><div>9/21（月）16:00〜17:00 の2次面接に同席、または別途30分のカジュアル面談</div></div>'+
-      '<div class="pf"><div class="k">本文</div><div>三浦さん（27卒・法学部）の2次面接で、西野さんに同席をお願いできないでしょうか。<br>'+
+      '<div class="pf"><div class="k">本文</div><div>担当者Fさん（27卒・法学部）の2次面接で、担当者Eさんに同席をお願いできないでしょうか。<br>'+
       '<b>話してほしいのは、入社前に「大企業だと若いうちは何も任されない」と思っていたこと、そしてそれがどこで変わったか</b>の2点です。制度や待遇の話は不要です。<br>'+
-      '三浦さんはいま同じところで引っかかっていて、年次の近い方の実体験が一番効くと考えています。</div></div>'+
+      '担当者Fさんはいま同じところで引っかかっていて、年次の近い方の実体験が一番効くと考えています。</div></div>'+
       '</div></div>'+
       '<p style="margin-top:8px;font-size:12.5px"><b>「なぜこの人に、何を話してほしいか」まで書きます。</b>ここを書かないと社員は動きません。</p>',
       [{id:"assigned",t:"この内容で打診する",pri:true},
@@ -3126,14 +3126,14 @@ AI解析による参考傾向: S（卓越）
       ai('<p>同じ引っかかりを越えた社員は、いま <b>3名</b>います。</p>'+
       '<div class="who" style="border-bottom:1px solid var(--uiBorder01)"><div class="av">西野</div><div>'+
       '<div class="whoh"><span class="whon">西野 彩</span><span class="tag">ネットワーク設計 ／ 3年目</span><span class="tag ok">第1候補</span></div>'+
-      '<div class="whor">年次が近く、越え方を自分の言葉で話せる。三浦さんの弱み（抽象を具体に落とせない）にも効く</div></div></div>'+
+      '<div class="whor">年次が近く、越え方を自分の言葉で話せる。担当者Fさんの弱み（抽象を具体に落とせない）にも効く</div></div></div>'+
       '<div class="who" style="border-bottom:1px solid var(--uiBorder01)"><div class="av">大野</div><div>'+
       '<div class="whoh"><span class="whon">大野 真希</span><span class="tag">法人営業 ／ 5年目</span><span class="tag">第2候補</span></div>'+
       '<div class="whor">IT系と迷って入社。裁量と技術の両方に触れられるが、年次がやや離れる</div></div></div>'+
       '<div class="who" style="border-bottom:0"><div class="av">井口</div><div>'+
       '<div class="whoh"><span class="whon">井口 千夏</span><span class="tag">基地局運用 ／ 4年目</span><span class="tag">参考</span></div>'+
       '<div class="whor">配属の希望で迷った経験。今回の引っかかりとは軸が違う</div></div></div>',
-      [{id:"assigned",t:"西野さんで打診する",pri:true},{id:"close",t:"応募者詳細に戻る"}]);
+      [{id:"assigned",t:"担当者Eさんで打診する",pri:true},{id:"close",t:"応募者詳細に戻る"}]);
     },1000);
   };
 
@@ -3146,12 +3146,12 @@ AI解析による参考傾向: S（卓越）
       '<td>「16:00 からなら大丈夫です」<span class="ev" style="display:block;font-size:10.5px;color:var(--text03);font-family:var(--mono)">09-17 11:24</span></td></tr>'+
       '<tr><td>高梨 亮</td><td>9/29（火）最終面接の後</td><td class="c"><span class="tag warn">返答待ち</span></td>'+
       '<td>—<span class="ev" style="display:block;font-size:10.5px;color:var(--text03);font-family:var(--mono)">09-17 09:02 送信</span></td></tr>'+
-      '<tr style="opacity:.6"><td>大野 真希</td><td>—</td><td class="c"><span class="tag">候補</span></td><td>西野さんが承諾したため保留</td></tr>'+
+      '<tr style="opacity:.6"><td>大野 真希</td><td>—</td><td class="c"><span class="tag">候補</span></td><td>担当者Eさんが承諾したため保留</td></tr>'+
       '</tbody></table></div>'+
       '<p style="margin-top:8px;font-size:12.5px"><b>同席者が確定しました。</b>2次面接のアジェンダと、応募者への案内メールに反映できます。</p>'+
       '</div></div>',
       [{id:"assignref",t:"アジェンダと案内メールに反映する",pri:true},
-       {id:"assignalt",t:"高梨さんに催促する"},
+       {id:"assignalt",t:"担当者Dさんに催促する"},
        {id:"close",t:"応募者詳細に戻る"}]);
     },1100);
   };
@@ -3172,7 +3172,7 @@ AI解析による参考傾向: S（卓越）
   /* ===== 島田 千尋（書類選考後・面談未実施） ===== */
   C.root2=function(){
     DB.innerHTML="";
-    ai('<p>島田 千尋さんは<b>まだ面談をしていません。</b>読み込めているのは ES だけです。'+
+    ai('<p>島田 担当者Mさんは<b>まだ面談をしていません。</b>読み込めているのは ES だけです。'+
        '<span class="oem-only">ただし<b>BRIDGE は受検済み</b>（9/8）なので、面談前でも仮説は立てられます。</span></p>'+
        '<p style="font-size:12px;color:var(--text03)">書類選考 通過 9/12　・　<b>1次面接 9/22（火）</b>　・　経路：就職ナビ</p>',
       [{id:"prep2",t:"1回目のアジェンダを出して",pri:true},
@@ -3278,7 +3278,7 @@ AI解析による参考傾向: S（卓越）
   /* ===== 佐藤 玲奈（最終面接／人事面談を挟むかの判断） ===== */
   C.root3=function(){
     DB.innerHTML="";
-    ai('<p>佐藤 玲奈さんは<b>最終面接まであと2日</b>です。残りの接点は1回ですが、<b>9/16（水）が空いていて、人事面談を挟む選択肢があります。</b></p>'+
+    ai('<p>佐藤 担当者Nさんは<b>最終面接まであと2日</b>です。残りの接点は1回ですが、<b>9/16（水）が空いていて、人事面談を挟む選択肢があります。</b></p>'+
        '<p style="font-size:12px;color:var(--text03)">1次面接 8/28 ／ 2次面接 9/11 実施済　・　<b>最終面接 9/18（金）</b>'+
        '<span class="oem-only">　・　BRIDGE 受検済（8/22）</span></p>',
       [{id:"hrjudge3",t:"人事面談を挟むか判断して",pri:true},
@@ -3363,13 +3363,13 @@ AI解析による参考傾向: S（卓越）
       '<tr style="background:var(--bgWarning)"><td class="c">2</td><td><b>いまの迷いを順位で聞く</b></td><td class="c">10分</td>'+
       '<td>配属／決まる速さ／他社比較 のどれが一番か。<b>順位がこちらの想定と違えば、以降の時間配分を変える</b></td></tr>'+
       '<tr><td class="c">3</td><td>悩み1 ・ 配属</td><td class="c">10分</td><td>決まり方 → 直近3年の実績 → 1年目の担当範囲</td></tr>'+
-      '<tr><td class="c">4</td><td>悩み2 ・ 決裁と裁量</td><td class="c">15分</td><td>大野さん同席。<b>3年目の実例で話す</b></td></tr>'+
+      '<tr><td class="c">4</td><td>悩み2 ・ 決裁と裁量</td><td class="c">15分</td><td>担当者Hさん同席。<b>3年目の実例で話す</b></td></tr>'+
       '<tr><td class="c">5</td><td>悩み3 ・ 比較の軸</td><td class="c">5分</td><td>並べるところまで。決めさせない</td></tr>'+
       '</tbody></table></div>'+
-      '<div class="editable" style="margin-top:10px"><b>持ち帰らせるもの：</b>1年目の担当範囲が書かれた1枚／大野さんに直接質問できる状態にしておく。<br>'+
+      '<div class="editable" style="margin-top:10px"><b>持ち帰らせるもの：</b>1年目の担当範囲が書かれた1枚／担当者Hさんに直接質問できる状態にしておく。<br>'+
       '<b>最終面接への接続：</b>「人を巻き込んで進めた場面」は<b>最終面接の冒頭で取る</b>。この面談では聞かない。</div></div></div>',
 
-      [{id:"assign3",t:"大野さんに同席を打診して",pri:true},
+      [{id:"assign3",t:"担当者Hさんに同席を打診して",pri:true},
        {id:"mailhr3",t:"人事面談の案内メールを作って"},
        {id:"prep3b",t:"この前提で最終面接のアジェンダを出して"}]);
     },1600);
@@ -3388,18 +3388,18 @@ AI解析による参考傾向: S（卓越）
       '最終面接は 9月18日（金）14:00〜14:45 を予定しています。結果は当日から3営業日以内にご連絡します。\n\n'+
       'よろしくお願いします。</div>'+
       '<div class="mf"><span>引用元：2次面接 18:55</span><span>日程と回答期限を明記</span></div></div>',
-      [{id:"send",t:"送信する",pri:true},{id:"assign3",t:"大野さんに同席を打診して"},{id:"close",t:"応募者詳細に戻る"}]);
+      [{id:"send",t:"送信する",pri:true},{id:"assign3",t:"担当者Hさんに同席を打診して"},{id:"close",t:"応募者詳細に戻る"}]);
     },1100);
   };
 
   C.assign3=function(){
-    step("大野さんに同席を打診して","社員マスタと空き状況を確認しています",function(){
-      ai('<p>大野 真希さん（法人営業・入社3年目）に、<b>9/16（水）の人事面談</b>で打診します。</p>'+
+    step("担当者Hさんに同席を打診して","社員マスタと空き状況を確認しています",function(){
+      ai('<p>大野 担当者Oさん（法人営業・入社3年目）に、<b>9/16（水）の人事面談</b>で打診します。</p>'+
       '<div class="ocard"><div class="oh">打診の下書き<span class="tag" style="margin-left:auto">社内チャットに送る</span></div><div class="ob">'+
       '<div class="pf" style="border:0;padding:0"><div class="k">依頼</div><div>9/16（水）15:10〜15:40 の30分、オンラインで同席</div></div>'+
-      '<div class="pf"><div class="k">本文</div><div>佐藤さん（27卒・総合職）の人事面談に同席をお願いできないでしょうか。<b>選考の場ではありません。</b><br>'+
+      '<div class="pf"><div class="k">本文</div><div>担当者Jさん（27卒・総合職）の人事面談に同席をお願いできないでしょうか。<b>選考の場ではありません。</b><br>'+
       '<b>話してほしいのは、いま自分でどこまで決めているか、稟議がどのくらいで通るか</b>の2点です。制度の説明は不要で、<b>先週やったことの具体</b>でお願いします。<br>'+
-      '佐藤さんは「決められない会議が一番つらい」と話していて、大きい組織で意思決定が遅くならないかを気にしています。</div></div>'+
+      '担当者Jさんは「決められない会議が一番つらい」と話していて、大きい組織で意思決定が遅くならないかを気にしています。</div></div>'+
       '</div></div>',
       [{id:"sync3",t:"この内容で打診して連携する",pri:true},{id:"mailhr3",t:"人事面談の案内メールを作って"},{id:"close",t:"応募者詳細に戻る"}]);
     },1000);
@@ -3408,7 +3408,7 @@ AI解析による参考傾向: S（卓越）
   C.sync3=function(){
     step("workspace に連携する","web面接に渡しています",function(){
       ai('<p><b>連携しました。</b>人事面談（9/16）の 1to1 スクリプトと、最終面接（9/18）のアジェンダを分けて登録しています。'+
-      '<span class="oem-only">大野さんへの打診も送りました。</span></p>'+
+      '<span class="oem-only">担当者Hさんへの打診も送りました。</span></p>'+
       '<p style="font-size:12px;color:var(--text03)">面談が終わったら、この画面から振り返りと合否のメールを作れます。</p>',
       [{id:"prep3b",t:"最終面接のアジェンダを確認する",pri:true},{id:"close",t:"応募者詳細に戻る"}]);
     },800);
@@ -3538,8 +3538,8 @@ AI解析による参考傾向: S（卓越）
       '<div class="hitq">武田 彩花<span class="tag ats-only ats" style="margin-left:6px">1次面接</span><br>'+
       '「アルバイト先でシフトの不満が出たときに、店長と学生の<mark>間</mark>に入って組み直しました」'+
       '<span class="src">AI面接 ／ 設問2 ／ 応募者</span></div>'+
-      '<p style="margin-top:10px">このうち<b>武田さんだけ規模と難易度が確かめられていません</b>（面談が AI面接 1回のみ）。</p>',
-      [{id:"prep",t:"三浦さんの次のアジェンダを出して",pri:true},{id:"gap",t:"聞けていないことを整理して"}]);
+      '<p style="margin-top:10px">このうち<b>担当者Pさんだけ規模と難易度が確かめられていません</b>（面談が AI面接 1回のみ）。</p>',
+      [{id:"prep",t:"担当者Fさんの次のアジェンダを出して",pri:true},{id:"gap",t:"聞けていないことを整理して"}]);
     });
   };
 
@@ -3547,9 +3547,9 @@ AI解析による参考傾向: S（卓越）
   C.back=function(){DB.innerHTML="";C[state.person||"root"]();};
 
   var PERSON={
-    root:{n:"三浦 悠真さんについて聞く",s:"27卒 ／ 法学部 ／ 総合職　・　1次面接まで完了"},
-    root2:{n:"島田 千尋さんについて聞く",s:"27卒 ／ 社会学部　・　面談 未実施"},
-    root3:{n:"佐藤 玲奈さんについて聞く",s:"27卒 ／ 経営学部　・　最終面接まであと2日"},
+    root:{n:"三浦 担当者Kさんについて聞く",s:"27卒 ／ 法学部 ／ 総合職　・　1次面接まで完了"},
+    root2:{n:"島田 担当者Mさんについて聞く",s:"27卒 ／ 社会学部　・　面談 未実施"},
+    root3:{n:"佐藤 担当者Nさんについて聞く",s:"27卒 ／ 経営学部　・　最終面接まであと2日"},
     add_b1:{n:"申し送りに項目を追加",s:"ブロック1 ｜ 次選考への申し送り事項"},
     add_b2:{n:"要約に項目を追加",s:"ブロック2 ｜ 面談内容の要約"},
     add_b3:{n:"評価サポートに項目を追加",s:"ブロック3 ｜ 評価サポート"},
@@ -3629,7 +3629,7 @@ AI解析による参考傾向: S（卓越）
     var warn=ADD.target==="b3"
       ? '<p style="font-size:12px;color:var(--text02)"><b>評価サポートはアジェンダの確認観点から作られます。</b>'+
         'ここで足した項目は<b>この面談種別のすべての応募者に出ます。</b>既存の5項目は消せません（面談ログ・ATS 連携・CSV がこの形を前提にしているため）。</p>'
-      : '<p style="font-size:12px;color:var(--text03)">試すデータ：三浦 悠真さん ／ 1次面接 2026-09-14</p>';
+      : '<p style="font-size:12px;color:var(--text03)">試すデータ：三浦 担当者Kさん ／ 1次面接 2026-09-14</p>';
     ai('<p><b>'+ADDLABEL[ADD.target]+'</b> に足す項目を決めます。</p>'+
        '<p>面談ログで試してから足すので、<b>出てくる文章を見てから判断できます。</b></p>'+warn, d.cand);
   }
@@ -3706,7 +3706,7 @@ AI解析による参考傾向: S（卓越）
       '<b>ここで直すと、この募集の設定として上書きされます</b>（上位の設定は変わりません）。</p>',
       [{id:"e_try",t:"いまの面談ログで試す",pri:true},{id:"e_len",t:"文字数を短くする"},{id:"e_ng",t:"禁則を足す"}]);
   };
-  C.e_try=function(){step("いまの面談ログで試す","三浦さん・1次面接で試しています",function(){
+  C.e_try=function(){step("いまの面談ログで試す","担当者Fさん・1次面接で試しています",function(){
     ai('<div class="ocard"><div class="oh">生成結果<span class="tag" style="margin-left:auto">三浦 悠真 ／ 1次面接</span></div>'+
       '<div class="ob"><div class="editable">関係性の中で立ち位置をつくる力。「立場の違う2つのグループの間に立って、'+
       'どっちの言い分も通る形を作るのに時間を使いました」（24:18）。</div></div></div>',
@@ -3872,7 +3872,7 @@ AI解析による参考傾向: S（卓越）
         el2.classList.remove("flash");void el2.offsetWidth;el2.classList.add("flash");}
       return;}
 
-    if(e.target.closest("tr[data-demo]")){toast("詳細を用意しているのは三浦 悠真さんだけです");return;}
+    if(e.target.closest("tr[data-demo]")){toast("詳細を用意しているのは三浦 担当者Kさんだけです");return;}
     var any=e.target.closest("main button, main .lnk, .drawer .composer");
     if(any&&!any.hasAttribute("disabled")){toast("画面イメージのため、この操作は動きません");}
   });

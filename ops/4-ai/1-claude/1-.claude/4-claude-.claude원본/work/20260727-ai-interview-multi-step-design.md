@@ -1,9 +1,9 @@
 # 採用フロー「AI 面接ステップの複数化」設計（2026-07-27）
 
-対象 issue: [#2038](https://github.com/jsontyper/ilink/issues/2038)（親 [#1648](https://github.com/jsontyper/ilink/issues/1648)）
-関連: [#2027](https://github.com/jsontyper/ilink/issues/2027)（ステップ同一性。本 issue はここから切り出された）/
-[#2039](https://github.com/jsontyper/ilink/issues/2039)（動画説明会ステップの複数化）/
-[#2028](https://github.com/jsontyper/ilink/issues/2028)（応募者が 2 つ目のステップに到達できない）
+対象 issue: [#2038](https://github.com/jsontyper/wing/issues/2038)（親 [#1648](https://github.com/jsontyper/wing/issues/1648)）
+関連: [#2027](https://github.com/jsontyper/wing/issues/2027)（ステップ同一性。本 issue はここから切り出された）/
+[#2039](https://github.com/jsontyper/wing/issues/2039)（動画説明会ステップの複数化）/
+[#2028](https://github.com/jsontyper/wing/issues/2028)（応募者が 2 つ目のステップに到達できない）
 
 先行設計: `.claude/work/20260725-recruitment-flow-step-identity-design.md`（以下「#2027 設計書」）。
 本書は §8-1 を出発点に、AI 面接固有の事情を調査して具体化したものである。
@@ -12,15 +12,15 @@
 
 解くべき問題を 1 行で言うと:
 
-> **AI 面接ステップの「中身」は `JobInterviewConfig` にあり、スキーマ制約（`jobId @unique`）で
+> **AI 面接ステップの「中身」は `JobInterviewConfig` にあり、スキーマ制約（`jobId @member-10`）で
 > 1 募集 1 件に固定されている。** さらに 1 ステップが 3 行の `job_route_urls` で構成され、
 > その 3 行すべてが種別からしか決まらない固定 URL なので、応募者側も 2 つ目に到達できない。
 
 リポジトリ表記:
 
-- `company-web` = `ilink/services/company-web`（企業管理画面）— 本書のパスは特記なき限りこのリポジトリの相対パス
-- `ilink-frontend` = 応募者向けサービス。**Prisma schema の真実源**（`.claude/skills/schema-sync`）
-- `ai-backend` = `ilink-ai-backend`（AI 面接ランタイム。Python / FastAPI / SQLAlchemy）
+- `company-web` = `wing/services/company-web`（企業管理画面）— 本書のパスは特記なき限りこのリポジトリの相対パス
+- `wing-frontend` = 応募者向けサービス。**Prisma schema の真実源**（`.claude/skills/schema-sync`）
+- `ai-backend` = `wing-ai-backend`（AI 面接ランタイム。Python / FastAPI / SQLAlchemy）
 
 ---
 
@@ -29,12 +29,12 @@
 | # | 論点 | 結論 |
 |---|---|---|
 | 1 | 3 行構成の扱い | **3 行すべてに識別子が要る**（先頭行だけでは足りない）。理由は §2。ただし識別子は #2027 の行単位 `stepAccessUid` をそのまま使い、**ステップの同一性は「先頭行 = `flowStepType` を持つ行」で定義する**ので、新しい識別子は要らない |
-| 2 | `@unique` 撤廃の影響 | company-web で **8 箇所がコンパイルエラー**、**2 箇所が silent な論理バグ**、ilink-frontend で **seed 2 箇所がコンパイルエラー**。加えて **ai-backend（第 3 のリポジトリ）** の SQLAlchemy モデル 3 箇所。詳細は §4 |
-| 3 | 第 3 のリポジトリ | **`ilink-ai-backend` が `job_interview_configs` を直接読んでいる**（`app/services/interview_config_resolver.py:88-95`, `:157-165`）。issue にも #2027 設計書にも記載が無い。**config を行単位化しても ai-backend を直さなければ実行時は依然として 1 件目が使われる** |
+| 2 | `@member-10` 撤廃の影響 | company-web で **8 箇所がコンパイルエラー**、**2 箇所が silent な論理バグ**、wing-frontend で **seed 2 箇所がコンパイルエラー**。加えて **ai-backend（第 3 のリポジトリ）** の SQLAlchemy モデル 3 箇所。詳細は §4 |
+| 3 | 第 3 のリポジトリ | **`wing-ai-backend` が `job_interview_configs` を直接読んでいる**（`app/services/interview_config_resolver.py:88-95`, `:157-165`）。issue にも #2027 設計書にも記載が無い。**config を行単位化しても ai-backend を直さなければ実行時は依然として 1 件目が使われる** |
 | 4 | 既存データ移行 | **移行対象は 0 件。** `aiInterview × 2` の 3 募集は**すべて論理削除済みの E2E 生成物**で、`JobInterviewConfig` を 1 件も持たない（§6） |
 | 5 | 短期の緩和策 | 「AI 面接ステップは 1 募集 1 つまで」を UI で強制する。**既存 3 件は削除済みなので「既存データの扱い」の仕様判断は不要**（§7） |
 | 6 | #2027 との依存 | **短期緩和策は完全独立で即着手できる。** 恒久対応のうち URL 部分は #2027 の **PR 1・PR 3** の後、config 部分は #2027 の **PR 7** の後（§8） |
-| 7 | middleware の隠れた地雷 | `mobileRedirect` の `EXCLUDED_PATHS`（`ilink-frontend/src/middleware/mobile-redirect.ts:6-17`）が**完全一致**で照合しており、uid を足すと**モバイル応募者が氏名入力画面に入れなくなる**（§2.4.1）。issue にも #2027 設計書にも記載が無い |
+| 7 | middleware の隠れた地雷 | `mobileRedirect` の `EXCLUDED_PATHS`（`wing-frontend/src/middleware/mobile-redirect.ts:6-17`）が**完全一致**で照合しており、uid を足すと**モバイル応募者が氏名入力画面に入れなくなる**（§2.4.1）。issue にも #2027 設計書にも記載が無い |
 | 8 | 再受験導線 | `/interview-setup/camera-check` へのハードコード遷移が **52 箇所 / 29 ファイル**（§2.5）。壊れはしないが Route Plan の管理外であることを設計として明示する必要がある |
 
 ---
@@ -53,8 +53,8 @@
         .../ai-interview-content/hooks/use-interview-config.hook.ts:94, :99
           ↓
 [企業側] 保存先
-    JobInterviewConfig を jobId @unique で 1 募集 1 件に固定
-        ilink-frontend/prisma/schema.prisma:767（jobId）/ :768（jobCode）
+    JobInterviewConfig を jobId @member-10 で 1 募集 1 件に固定
+        wing-frontend/prisma/schema.prisma:767（jobId）/ :768（jobCode）
           ↓  ②切れている: スキーマ上そもそも 2 件持てない
 [DB]    job_route_urls 3 行（= AI面接ステップ 1 つ）
     3 行とも種別からしか決まらない固定 URL
@@ -62,11 +62,11 @@
           ↓  ③切れている: 同種ステップは必ず同じ 3 URL
 [応募者] Route Plan の現在位置特定
     routes.findIndex(url 一致) = 先頭一致
-        ilink-frontend/src/libs/route-plan-url-sync.ts:41
+        wing-frontend/src/libs/route-plan-url-sync.ts:41
           ↓  ④切れている: 2 つ目に到達できず巻き戻る（#2028）
 [ai-backend] 面接中の設定解決
     job_id だけで JobInterviewConfig を .first() で 1 件引く
-        ilink-ai-backend/app/services/interview_config_resolver.py:157-165
+        wing-ai-backend/app/services/interview_config_resolver.py:157-165
           ↓  ⑤切れている: ステップという概念が存在しない
 ```
 
@@ -75,16 +75,16 @@
 
 ### 1.2 `JobInterviewConfig` / `JobInterviewSection` のスコープ
 
-`ilink-frontend/prisma/schema.prisma`（`origin/main` と `release/20260804` で行番号一致を確認）:
+`wing-frontend/prisma/schema.prisma`（`origin/main` と `release/20260804` で行番号一致を確認）:
 
 | 箇所 | 内容 |
 |---|---|
 | `:765-782` | `model JobInterviewConfig` |
-| `:767` | `jobId String @unique @map("job_id")` — **1 募集 1 件（論理削除行を含む）** |
-| `:768` | `jobCode String @unique @map("job_code")` |
-| `:779` | `job Job @relation(fields: [jobId], references: [id])` |
+| `:767` | `jobId String @member-10 @member-12("job_id")` — **1 募集 1 件（論理削除行を含む）** |
+| `:768` | `jobCode String @member-10 @member-12("job_code")` |
+| `:779` | `job Job @member-13(fields: [jobId], references: [id])` |
 | `:780` | `jobInterviewSections JobInterviewSection[]` |
-| `:98` | `Job.interviewConfig JobInterviewConfig?` — **単数**（`jobId @unique` に由来） |
+| `:98` | `Job.interviewConfig JobInterviewConfig?` — **単数**（`jobId @member-10` に由来） |
 | `:804-823` | `model JobInterviewSection` |
 | `:806` | `jobInterviewConfigId BigInt` — config 単位。**config が分かれれば section も自然に分かれる** |
 
@@ -92,7 +92,7 @@
 section は `jobInterviewConfigId` の FK でぶら下がるだけで `jobId` を持たない（`:804-823`）。
 config が行単位になれば section も自動的に行単位になる。見直しが要るのは**インデックス**（`@@index` が
 1 つも無い。ai-backend 側は `Index("ix_job_interview_sections_config_id", ...)` を宣言している
-—`ilink-ai-backend/app/models/job_interview_section.py:88`—が Prisma schema には無い）だけである。
+—`wing-ai-backend/app/models/job_interview_section.py:88`—が Prisma schema には無い）だけである。
 
 補足: `@@unique` の効果として、**論理削除された config も 1 募集 1 件を占有する**。
 `PUT /interview-config` は既存行があれば `deleted: false, deletedAt: null` で**復活させる**
@@ -131,7 +131,7 @@ case FLOW_STEP_TYPE.AI_INTERVIEW:            // :169
 
 ### 1.4 middleware / interview-setup-redirect との関係
 
-#### matcher（`ilink-frontend/src/middleware.ts:97-120`）
+#### matcher（`wing-frontend/src/middleware.ts:97-120`）
 
 | 行 | パターン | AI 面接 3 行との関係 |
 |---|---|---|
@@ -141,7 +141,7 @@ case FLOW_STEP_TYPE.AI_INTERVIEW:            // :169
 `composedMiddleware`（`:14-29`）の順序は `mobileInterviewRedirect`（`:25`）→ `authGuard`（`:26`）→
 `interviewSetupRedirect`（`:28`）。**`mobileInterviewRedirect` も `/v2/interview/*` を触る**（issue 未記載）。
 
-#### `interviewSetupRedirect`（`ilink-frontend/src/middleware/interview-setup-redirect.ts`）
+#### `interviewSetupRedirect`（`wing-frontend/src/middleware/interview-setup-redirect.ts`）
 
 **この middleware は `/interview-setup/*` 全体では動かない。** 発火条件は `:44`:
 
@@ -165,13 +165,13 @@ if (!token || pathname !== process.env.NEXT_PUBLIC_ENTRY_URL) return;
 | `:83-85` | `routeUrls` が無い募集は `job.interviewSetupUrl` へリダイレクト（**採用フローを使わない導線**） |
 
 `:74` が参照する `routeUrls` は API 側で `getRouteUrlsExtension`
-（`ilink-frontend/src/libs/route-urls-extension.ts:60-108`。`/api/companies/[companyCode]/jobs/[jobCode]/route.ts:142`）
+（`wing-frontend/src/libs/route-urls-extension.ts:60-108`。`/api/companies/[companyCode]/jobs/[jobCode]/route.ts:142`）
 を通っており、**`{seminar_access_uid}` などのプレースホルダーは解決済み**。したがって
 `{step_access_uid}` もサーバー解決さえされていれば `:74` の比較は成立する。
 
 #### `/interview-setup/*` は採用フロー専用ではない
 
-`ilink-frontend/src/app/interview-setup/` 配下の実ページ（**氏名入力だけで 8 種類**）:
+`wing-frontend/src/app/interview-setup/` 配下の実ページ（**氏名入力だけで 8 種類**）:
 
 ```
 enter-name/                      enter-name-and-adviser/     enter-name-loginless/
@@ -197,7 +197,7 @@ speaker-check/  speaker-check/mobile/  tutorial/*
 
 ### 1.5 ai-backend が第 3 の読み手である
 
-`ilink-ai-backend` は Prisma を使わず**独自の SQLAlchemy モデル**で同じテーブルを読む。
+`wing-ai-backend` は Prisma を使わず**独自の SQLAlchemy モデル**で同じテーブルを読む。
 
 | 箇所 | 内容 |
 |---|---|
@@ -216,15 +216,15 @@ speaker-check/  speaker-check/mobile/  tutorial/*
 `sections: List[str]`（`:62-63`）があり、`requested_sections` として
 `SectionTransitionManager`（`app/services/section_transition_manager.py:38, :65-73, :276-295`）に渡って
 **config のセクション一覧を部分集合に絞り込む機構が既に動いている**。
-`InterviewSession.sections Json`（`ilink-frontend/prisma/schema.prisma:265`）と
-`/v2/interview/selected/[sessionId]?sections=...`（`ilink-frontend/src/app/v2/interview/selected/[sessionId]/page.tsx:26-28`）
+`InterviewSession.sections Json`（`wing-frontend/prisma/schema.prisma:265`）と
+`/v2/interview/selected/[sessionId]?sections=...`（`wing-frontend/src/app/v2/interview/selected/[sessionId]/page.tsx:26-28`）
 がその入口で、E2E も存在する（`src/e2e/specs/flows/companies/qa-test-company/multi-sections/`）。
 **この既存機構は代替案 B（§3.5）の土台になる。**
 なお採用フローが使う `custom` シーンでは `sections` は常に空で、この機構は現状使われていない。
 
 ### 1.6 ローカル DB で確認した実データ（2026-07-27 時点）
 
-`postgresql://localhost:5432/ilink`（**SELECT のみ実行。書き込みはしていない**）。
+`postgresql://localhost:5432/wing`（**SELECT のみ実行。書き込みはしていない**）。
 **本番・staging のデータは未確認**（§11）。
 
 | 観測 | 値 |
@@ -243,8 +243,8 @@ AI 面接ステップの URL パターン:
 | パターン | 件数 |
 |---|---|
 | `/interview-setup/enter-name/` + `/interview-setup/camera-check` + `/v2/interview/custom/jsontyper` | 314 |
-| `/interview-setup/enter-name/` + `/interview-setup/camera-check` + `/v2/interview/custom/nishimatsuya-ap` | 109 |
-| `/interview-setup/enter-name-only/mobile` + `/interview-setup/camera-check/mobile` + `/v2/interview/ap/custom/nishimatsuya-ap_v2` | 40 |
+| `/interview-setup/enter-name/` + `/interview-setup/camera-check` + `/v2/interview/custom/customer-a-ap` | 109 |
+| `/interview-setup/enter-name-only/mobile` + `/interview-setup/camera-check/mobile` + `/v2/interview/ap/custom/customer-a-ap_v2` | 40 |
 
 **3 番目のパターンは 1 行目が 3 セグメント**（`/interview-setup/enter-name-only/mobile`）。
 動的セグメントを足すときにセグメント深さが一定でないことを意味する（§3.2）。
@@ -261,9 +261,9 @@ Route Plan とは永久に一致しない。
 
 | `jobs.code` | `title` | `is_active` | `deleted` | セッション | 応募者 | `JobInterviewConfig` |
 |---|---|---|---|---|---|---|
-| `jsontyper-110e1c14-…` | `e2e-mix-add-1784944496194` | false | **true** | 0 | 0 | **0 件** |
-| `jsontyper-8f78a0ad-…` | `e2e-mix-add-1784944585063` | false | **true** | 0 | 0 | **0 件** |
-| `jsontyper-4e27a343-…` | `e2e-mix-add-1784944759886` | false | **true** | 0 | 0 | **0 件** |
+| `jsontyper-110e1c14-…` | `e2e-mix-add-xxxxxx` | false | **true** | 0 | 0 | **0 件** |
+| `jsontyper-8f78a0ad-…` | `e2e-mix-add-xxxxxx` | false | **true** | 0 | 0 | **0 件** |
+| `jsontyper-4e27a343-…` | `e2e-mix-add-xxxxxx` | false | **true** | 0 | 0 | **0 件** |
 
 いずれも 2026-07-25 作成。フロー構成は 3 件とも完全に同一で、
 「初期フローの AI 面接（`flowStep 6` / `stepTitle = 'AI面接'` / 行 id が小さい）」＋
@@ -295,7 +295,7 @@ Route Plan とは永久に一致しない。
 ### 2.1 結論: 3 行すべてに要る
 
 Route Plan の位置合わせは**行単位**である（`routes[]` は `job_route_urls` の 1 行 = 1 エントリ）。
-`decideUrlSyncAction`（`ilink-frontend/src/libs/route-plan-url-sync.ts:38-71`）は
+`decideUrlSyncAction`（`wing-frontend/src/libs/route-plan-url-sync.ts:38-71`）は
 
 ```ts
 const matched = state.routes.findIndex((r) => normalize(r.url) === currentPath);  // :41
@@ -323,7 +323,7 @@ routes: [0] /introduction
 
 ### 2.2 新しい識別子は要らない — #2027 の行単位 uid をそのまま使う
 
-#2027 の `stepAccessUid` は `JobRouteUrl` の**行**に付く `@unique` カラム（#2027 設計書 §3、`:347`）。
+#2027 の `stepAccessUid` は `JobRouteUrl` の**行**に付く `@member-10` カラム（#2027 設計書 §3、`:347`）。
 AI 面接ステップの 3 行はそれぞれ別の uid を持つことになるが、**それで構わない**。
 
 - **URL の一意化**（§2.1 の要件）は行ごとの uid で満たされる。
@@ -353,7 +353,7 @@ AI 面接ステップの 3 行はそれぞれ別の uid を持つことになる
 3 行目だけ形が違う理由:
 
 **`/v2/interview/custom/[company]/[sessionId]` が既に存在する**
-（`ilink-frontend/src/app/v2/interview/custom/[company]/[sessionId]/page.tsx`）。
+（`wing-frontend/src/app/v2/interview/custom/[company]/[sessionId]/page.tsx`）。
 素直に `/v2/interview/custom/{companyCode}/{step_access_uid}` にすると
 **sessionId のスロットと衝突する**。どちらも UUID なので実行時に区別できない。
 静的セグメント `step` を 1 つ挟んで深さ 5 にすれば衝突しない
@@ -386,7 +386,7 @@ Next.js は静的セグメントを優先するので `mobile` は従来どお�
 
 #### 2.4.1 `mobileRedirect` の `EXCLUDED_PATHS` が完全一致
 
-`ilink-frontend/src/middleware/mobile-redirect.ts:6-17` は、スマートフォン・タブレットを
+`wing-frontend/src/middleware/mobile-redirect.ts:6-17` は、スマートフォン・タブレットを
 mobile-info ページへ飛ばさない例外パスを**ハードコードされた 8 個のリスト**で持ち、
 `:27` の `EXCLUDED_PATHS.includes(req.nextUrl.pathname)` で**完全一致**照合している。
 
@@ -404,7 +404,7 @@ issue にも #2027 設計書にも記載が無い。**URL 変更 PR と同一 PR
 
 #### 2.4.2 `interviewSetupRedirect` は発火しなくなる
 
-`interviewSetupRedirect`（`ilink-frontend/src/middleware/interview-setup-redirect.ts`）は
+`interviewSetupRedirect`（`wing-frontend/src/middleware/interview-setup-redirect.ts`）は
 `:44` の `pathname !== NEXT_PUBLIC_ENTRY_URL` で早期 return する。
 1 行目が `/interview-setup/enter-name/{uid}` になると `NEXT_PUBLIC_ENTRY_URL`（`/interview-setup/enter-name`）と
 一致しなくなるので、**ステップ遷移時にはこの middleware が動かなくなる**。
@@ -416,7 +416,7 @@ issue にも #2027 設計書にも記載が無い。**URL 変更 PR と同一 PR
   `/controller/entry` へリダイレクト。**これは現在の「marker 無し = 直アクセス」と同じ正しい挙動**。
 - コントローラが Route Plan の `/interview-setup/enter-name/{uid}` へ遷移させたときは `:44` で
   素通りするので、`ROUTE_PLAN_MARKER_QUERY_KEY` による無限ループ抑止
-  （`ilink-frontend/.claude/work/20260619-routeplan-original-intent.md` が背景）が
+  （`wing-frontend/.claude/work/20260619-routeplan-original-intent.md` が背景）が
   **AI 面接ステップについては不要になる**。
 
 一方で `:83-85` の「`routeUrls` が無い募集 → `job.interviewSetupUrl` へ」の経路は**そのまま残る**。
@@ -432,11 +432,11 @@ issue にも #2027 設計書にも記載が無い。**URL 変更 PR と同一 PR
 
 ### 2.5 ハードコードされた遷移先が大量にある
 
-`ilink-frontend` の非テストコードに `/interview-setup/*` のリテラルが **115 箇所**ある。
+`wing-frontend` の非テストコードに `/interview-setup/*` のリテラルが **115 箇所**ある。
 そのうち特に重いのが**面接後の「もう一度受験する」導線**で、
 `pushWithQuery('/interview-setup/camera-check')` が **52 箇所 / 29 ファイル**に散在している
 （`src/components/contents/result/*` / `thank-you/*` / `custom-result/*`（企業別: solasto・humanage・
-nishimatsuya・skylark・sonar-ats・chiba-u・unext-hd・city-odawara・city-shiojiri・momotaro・east-ntt 等）/
+customer-a・skylark・sonar-ats・chiba-u・unext-hd・city-odawara・city-city-a・momotaro・east-ntt 等）/
 `interview-screen-mobile.tsx:792` / `start-recording-modal.tsx:30` ほか）。
 
 これらは **Route Plan を経由しない直接遷移**で、飛び先は uid の無い静的 `camera-check` ページである。
@@ -462,13 +462,13 @@ Route Plan 外の直接遷移である。
 ```prisma
 model JobInterviewConfig {
   id                   BigInt   @id @default(autoincrement())
-  jobId                String   @map("job_id") @db.VarChar(191)      // @unique を撤廃
-  jobCode              String   @map("job_code") @db.VarChar(191)    // @unique を撤廃
+  jobId                String   @member-12("job_id") @member-11VarChar(191)      // @member-10 を撤廃
+  jobCode              String   @member-12("job_code") @member-11VarChar(191)    // @member-10 を撤廃
   // 属する採用フローのステップ代表行。NULL = 旧データ、または採用フローに属さない募集単位の config。
-  jobRouteUrlId        BigInt?  @unique @map("job_route_url_id")     // ← 追加
+  jobRouteUrlId        BigInt?  @member-10 @member-12("job_route_url_id")     // ← 追加
   // ...（他の既存フィールドは変更なし）
-  job                  Job          @relation(fields: [jobId], references: [id])
-  jobRouteUrl          JobRouteUrl? @relation(fields: [jobRouteUrlId], references: [id])  // ← 追加
+  job                  Job          @member-13(fields: [jobId], references: [id])
+  jobRouteUrl          JobRouteUrl? @member-13(fields: [jobRouteUrlId], references: [id])  // ← 追加
   jobInterviewSections JobInterviewSection[]
 
   @@index([jobId])          // ← 撤廃した unique の代わり（フォールバック GET 用）
@@ -499,12 +499,12 @@ model JobInterviewSection {
   （`src/app/(entry)/jobs/[jobCode]/dashboard/agenda/ai-interview/page.tsx`）だけで作られた config が
   多数派なので、NOT NULL にはできない。`NULL` の意味は
   **「採用フローのステップに属さない、募集単位の代表 config」**と定義する。
-- **`jobRouteUrlId` は単一カラムの `@unique`。** Postgres は NULL 同士を衝突させないので、
+- **`jobRouteUrlId` は単一カラムの `@member-10`。** Postgres は NULL 同士を衝突させないので、
   「1 行につき config は最大 1 件」を保証しつつ NULL の募集単位 config を複数残せる
   （#2027 の `JobEntryMovieConfig.jobRouteUrlId` と同じ方針）。
-- **`jobId` の `@unique` 撤廃は最後にする。** 撤廃した瞬間に「1 募集 1 config」の DB 保証が消え、
+- **`jobId` の `@member-10` 撤廃は最後にする。** 撤廃した瞬間に「1 募集 1 config」の DB 保証が消え、
   旧コードが 2 件目を作りうるため（§6 の M3）。
-- **`jobCode @unique` は同時に落とす。** 単独で残すと `jobId` を複数化しても `jobCode` で弾かれる。
+- **`jobCode @member-10` は同時に落とす。** 単独で残すと `jobId` を複数化しても `jobCode` で弾かれる。
   なお `jobCode` を検索キーに使っているコードは**三リポジトリのどこにも無い**（§4.3）。
 
 ### 3.2 `jobRouteUrlId` が指すのは「ステップの代表行」
@@ -544,18 +544,18 @@ AI 面接ステップは 3 行あるが、config が紐付くのは **`flowStepT
 
 1. **採用フローを持たない募集**が `Job.interviewSetupUrl` 経由で
    `/interview-setup/enter-name-only` などに直接飛ばされる（`interview-setup-redirect.ts:83-85`）。
-2. `/interview-setup/*` にはチュートリアル・mirai（`(mirai)/try/interview-setup/*`）・
+2. `/interview-setup/*` にはチュートリアル・partner-b（`(partner-b)/try/interview-setup/*`）・
    loginless など**採用フロー外の導線が多数**ある（§1.4）。
 3. 進行中の応募者の Route Plan は sessionStorage にしかなく企業側の変更に追従しない
-   （`ilink-frontend/src/app/providers/route-plan-provider.tsx:214-215`）。
+   （`wing-frontend/src/app/providers/route-plan-provider.tsx:214-215`）。
 
 したがって `[stepId]` 動的セグメントは**静的ページの子として追加する**だけで、既存ページはそのまま。
 
 ---
 
-## 4. `@unique` 撤廃の影響範囲
+## 4. `@member-10` 撤廃の影響範囲
 
-`jobId @unique`（`schema.prisma:767`）と `jobCode @unique`（`:768`）を外すと、Prisma の型が変わる:
+`jobId @member-10`（`schema.prisma:767`）と `jobCode @member-10`（`:768`）を外すと、Prisma の型が変わる:
 
 - `jobInterviewConfig.findUnique({ where: { jobId } })` / `update({ where: { jobId } })` /
   `upsert({ where: { jobId } })` が**型エラー**になる（`where` に unique 入力が要る）
@@ -594,10 +594,10 @@ AI 面接ステップは 3 行あるが、config が紐付くのは **`flowStepT
 
 **`jobCode` を検索キーにしているコードは三リポジトリのどこにも無い。**
 （`JobInterviewConfig.jobCode` / `job_interview_configs.job_code` を `where` に使う箇所を
-company-web・ilink-frontend・ai-backend で全文検索して 0 件。ai-backend の
+company-web・wing-frontend・ai-backend で全文検索して 0 件。ai-backend の
 `Index("ix_job_interview_configs_job_code", "job_code")`（`app/models/job_interview_config.py:81`）は
 インデックス宣言のみ。）
-したがって **`jobCode @unique` の撤廃はクエリ面ではノーリスク**。
+したがって **`jobCode @member-10` の撤廃はクエリ面ではノーリスク**。
 
 ### 4.4 「削除 → 復活」パターンが成立しなくなる
 
@@ -610,7 +610,7 @@ if (existingConfig) {
     data: { name, description, deleted: false, deletedAt: null } });                          // :236-244  ← 復活
 ```
 
-と、**論理削除済みの config を掘り起こして再利用する**。これは `jobId @unique` が
+と、**論理削除済みの config を掘り起こして再利用する**。これは `jobId @member-10` が
 「論理削除行も含めて 1 募集 1 行」を保証しているから成立している（ローカル DB の 135 行 = 135 募集がその証拠）。
 
 unique 撤廃後は「同じ募集に論理削除済み config が複数ある」状態が起こりうるので、
@@ -618,7 +618,7 @@ unique 撤廃後は「同じ募集に論理削除済み config が複数ある�
 推奨は **`jobRouteUrlId` が一致する生存 config のみを対象にし、無ければ新規作成**
 （論理削除行は掘り起こさない）。DELETE（`:347-408`）とペアで挙動を揃えること。
 
-### 4.5 ilink-frontend — コンパイルエラー 2 箇所
+### 4.5 wing-frontend — コンパイルエラー 2 箇所
 
 **アプリケーションコードは `JobInterviewConfig` を一切触っていない。** 影響は seed のみ。
 
@@ -634,7 +634,7 @@ unique 撤廃後は「同じ募集に論理削除済み config が複数ある�
 （`src/` 内に大量にヒットする `interviewConfig` は `src/hooks/use-interview-config.ts` の
 クライアント側設定（`Job.interviewScene` / `interviewUrl` 由来）で、Prisma のモデルとは無関係。）
 
-### 4.6 ilink-ai-backend — 3 箇所（**issue 未記載**）
+### 4.6 wing-ai-backend — 3 箇所（**issue 未記載**）
 
 | # | 箇所 | 内容 | 影響 |
 |---|---|---|---|
@@ -657,14 +657,14 @@ unique 撤廃後は「同じ募集に論理削除済み config が複数ある�
 | リポジトリ | コンパイルエラー | silent な挙動変化 | 挙動の作り直しが要る |
 |---|---|---|---|
 | company-web | **8** | **2**（#9・#10 の truthiness） | PUT の復活パターン（§4.4）/ 複製（#10） |
-| ilink-frontend | **2**（seed） | 0 | seed の JSON 形（`prisma/types.ts:49`） |
-| ilink-ai-backend | 0（Python なので静的には落ちない） | **3**（モデル宣言）+ **2**（`.first()` が非決定） | 設定解決へのステップ受け渡し（新規） |
+| wing-frontend | **2**（seed） | 0 | seed の JSON 形（`prisma/types.ts:49`） |
+| wing-ai-backend | 0（Python なので静的には落ちない） | **3**（モデル宣言）+ **2**（`.first()` が非決定） | 設定解決へのステップ受け渡し（新規） |
 
 ---
 
 ## 5. migration 手順
 
-### 5.1 ilink-frontend の `prisma/migrations/` 命名規則（実際に確認）
+### 5.1 wing-frontend の `prisma/migrations/` 命名規則（実際に確認）
 
 - ディレクトリ名 = `<14 桁タイムスタンプ>_<snake_case の説明>` / 中身は `migration.sql` 1 本。全 86 ディレクトリ + `migration_lock.toml`
 - `prisma migrate dev` の秒精度タイムスタンプと手書きの `HHMM00` 形式が混在
@@ -732,7 +732,7 @@ SELECT "job_code", count(*) FROM "job_interview_configs" GROUP BY 1 HAVING count
 ### 5.3 発行手順
 
 ```bash
-# ilink-frontend で（.claude/skills/prisma/SKILL.md に準拠）
+# wing-frontend で（.claude/skills/prisma/SKILL.md に準拠）
 npx prisma migrate dev --name add_job_route_url_id_to_job_interview_config
 ```
 
@@ -751,8 +751,8 @@ npx prisma migrate dev --name add_job_route_url_id_to_job_interview_config
 `.claude/skills/schema-sync` に準拠。**company-web で `prisma migrate` は使わない。**
 
 ```bash
-cd ilink-1/services/company-web
-npm run db:setup          # ilink-frontend(main) から schema 同期 + prisma generate
+cd wing-1/services/company-web
+npm run db:setup          # wing-frontend(main) から schema 同期 + prisma generate
 git status && git diff services/company-web/prisma/schema.prisma
 ```
 
@@ -766,7 +766,7 @@ git status && git diff services/company-web/prisma/schema.prisma
    `job_route_url_id` カラムを追加する
 2. `app/models/job.py:67-69` の `uselist=False` を外す（`interview_config` → 配列）
 3. 設定解決にステップを渡す経路を作る。候補:
-   - **(a) `job_interview_config_id` を面接リクエストに載せる** — ilink-frontend が
+   - **(a) `job_interview_config_id` を面接リクエストに載せる** — wing-frontend が
      セッション作成時に解決して保持し、`InterviewRequestModel` に足す。
      ai-backend は id 直引きになるので `.first()` の非決定が消える。**推奨**
    - (b) `job_route_url_id` を載せて ai-backend 側で config を引く — ai-backend が
@@ -946,29 +946,29 @@ URL の形を変えずに解く方針（issue 本文）で、#2038 とは独立�
 
 | PR | リポジトリ | 内容 | リスク | 依存 |
 |---|---|---|---|---|
-| **1** | ilink | **`createJobRouteUrl` に「AI 面接は 1 募集 1 つ」ガード**（409）+ サーバーテスト | 中 | — |
-| **2** | ilink | **`AddStepButton` に `disabledTypes`** + `recruitment-flow.tsx:413` から既存種別を渡す + `addStep` のクライアント側ガード + stories/テスト | 中 | 1 |
+| **1** | wing | **`createJobRouteUrl` に「AI 面接は 1 募集 1 つ」ガード**（409）+ サーバーテスト | 中 | — |
+| **2** | wing | **`AddStepButton` に `disabledTypes`** + `recruitment-flow.tsx:413` から既存種別を渡す + `addStep` のクライアント側ガード + stories/テスト | 中 | 1 |
 
 ### フェーズ 2: 恒久対応 — スキーマとサーバー（#2027 非依存）
 
 | PR | リポジトリ | 内容 | リスク | 依存 |
 |---|---|---|---|---|
-| **3** | ilink-frontend | **N1 migration**（`job_route_url_id` 追加 + FK + index 群 + backfill）+ `schema.prisma`（§3.1）+ seed の `upsert` 修正（§4.5） | 低 | — |
-| **4** | ilink | **schema 同期**（`npm run db:setup` の差分コミット） | 低 | 3 |
-| **5** | ilink | **config API を行単位対応へ**: `getInterviewConfig` / `updateInterviewConfigTitle` / `createInterviewSection`（`interview-config.server.ts`）と 4 つの route に `jobRouteUrlId` オプションを追加。`findUnique` → `findFirst` + 決定的 `orderBy`。**フォールバック（指定なし = 募集単位の代表 1 件）を残す**ので既存呼び出しは無変更で動く | 中 | 4 |
-| **6** | ilink | **`@unique` 撤廃に備えた既存箇所の修正**: `jobs/[jobCode]/route.ts:332/:363/:364` の配列化対応（`updateMany`）+ `duplicate/route.ts:21/:93/:98` の全 config ループ化 + **section のコピー漏れ修正**（§4.2） | 中 | 5 |
-| **7** | ilink-ai-backend | **モデル宣言の修正**（`unique=True` 撤去 / `uselist=False` 撤去 / `job_route_url_id` 追加）+ **設定解決を config id 直引きへ**（§5.5）+ テスト | 中 | 3 |
+| **3** | wing-frontend | **N1 migration**（`job_route_url_id` 追加 + FK + index 群 + backfill）+ `schema.prisma`（§3.1）+ seed の `upsert` 修正（§4.5） | 低 | — |
+| **4** | wing | **schema 同期**（`npm run db:setup` の差分コミット） | 低 | 3 |
+| **5** | wing | **config API を行単位対応へ**: `getInterviewConfig` / `updateInterviewConfigTitle` / `createInterviewSection`（`interview-config.server.ts`）と 4 つの route に `jobRouteUrlId` オプションを追加。`findUnique` → `findFirst` + 決定的 `orderBy`。**フォールバック（指定なし = 募集単位の代表 1 件）を残す**ので既存呼び出しは無変更で動く | 中 | 4 |
+| **6** | wing | **`@member-10` 撤廃に備えた既存箇所の修正**: `jobs/[jobCode]/route.ts:332/:363/:364` の配列化対応（`updateMany`）+ `duplicate/route.ts:21/:93/:98` の全 config ループ化 + **section のコピー漏れ修正**（§4.2） | 中 | 5 |
+| **7** | wing-ai-backend | **モデル宣言の修正**（`unique=True` 撤去 / `uselist=False` 撤去 / `job_route_url_id` 追加）+ **設定解決を config id 直引きへ**（§5.5）+ テスト | 中 | 3 |
 
 ### フェーズ 3: URL とステップ識別（#2027 依存）
 
 | PR | リポジトリ | 内容 | リスク | 依存 |
 |---|---|---|---|---|
-| **8** | ilink-frontend | **AI 面接 3 行の動的セグメントページ追加**（`interview-setup/enter-name/[stepId]` / `interview-setup/camera-check/[stepId]` / `v2/interview/custom/[company]/step/[stepId]`）。中身は旧ページと同一実装（この時点では config を引き分けない）。**旧静的ページは残す**（§3.4）。**`mobile-redirect.ts:6-17` の `EXCLUDED_PATHS` 照合を前方一致へ**（§2.4.1） | 低（新規ファイル中心。middleware は 1 行） | #2027 PR 3 |
-| **9** | ilink | **`buildNewStepUrls` の AI 面接 3 行に `{step_access_uid}` を付与**（#2027 PR 6 の `FLOW_STEP_URL_TEMPLATES` 一元化に相乗り）+ `buildInitialRouteUrlRows`（`job-route-urls.server.ts:323-353`）も同時に | 中 | #2027 PR 6, 8 |
-| **10** | ilink | **企業側 UI を行単位 config へ**（`RecruitmentFlowContent` → `AiInterviewContent` に `jobRouteUrlId` を渡す・`use-interview-config.hook.ts` を `?jobRouteUrlId=` へ）+ §7 のガード撤去 | **高** | #2027 PR 7, 5 |
-| **11** | ilink-frontend | **URL 書き換え migration**（#2027 PR 9 の M2 に `aiInterview` の 3 行を含める） | 中（応募者の URL が実際に変わる） | 8, 9 |
-| **12** | ilink-frontend | **応募者側の config 解決を切替**（`[stepId]` → 行 → 代表行 → config。セッションへの config 紐付け）+ ai-backend への受け渡し | **高** | 11, 7 |
-| **13** | ilink-frontend | **N2 migration**（`jobId` / `jobCode` の unique 撤廃）+ ilink への schema 同期 | 中（不可逆） | 10, 12 |
+| **8** | wing-frontend | **AI 面接 3 行の動的セグメントページ追加**（`interview-setup/enter-name/[stepId]` / `interview-setup/camera-check/[stepId]` / `v2/interview/custom/[company]/step/[stepId]`）。中身は旧ページと同一実装（この時点では config を引き分けない）。**旧静的ページは残す**（§3.4）。**`mobile-redirect.ts:6-17` の `EXCLUDED_PATHS` 照合を前方一致へ**（§2.4.1） | 低（新規ファイル中心。middleware は 1 行） | #2027 PR 3 |
+| **9** | wing | **`buildNewStepUrls` の AI 面接 3 行に `{step_access_uid}` を付与**（#2027 PR 6 の `FLOW_STEP_URL_TEMPLATES` 一元化に相乗り）+ `buildInitialRouteUrlRows`（`job-route-urls.server.ts:323-353`）も同時に | 中 | #2027 PR 6, 8 |
+| **10** | wing | **企業側 UI を行単位 config へ**（`RecruitmentFlowContent` → `AiInterviewContent` に `jobRouteUrlId` を渡す・`use-interview-config.hook.ts` を `?jobRouteUrlId=` へ）+ §7 のガード撤去 | **高** | #2027 PR 7, 5 |
+| **11** | wing-frontend | **URL 書き換え migration**（#2027 PR 9 の M2 に `aiInterview` の 3 行を含める） | 中（応募者の URL が実際に変わる） | 8, 9 |
+| **12** | wing-frontend | **応募者側の config 解決を切替**（`[stepId]` → 行 → 代表行 → config。セッションへの config 紐付け）+ ai-backend への受け渡し | **高** | 11, 7 |
+| **13** | wing-frontend | **N2 migration**（`jobId` / `jobCode` の unique 撤廃）+ wing への schema 同期 | 中（不可逆） | 10, 12 |
 
 マージ順序: `1 → 2`（独立して先行）/ `3 → 4 → 5 → 6`、`3 → 7`（並行可）/
 `8 → 9 → 10 → 11 → 12 → 13`。
@@ -1037,10 +1037,10 @@ URL の形を変えずに解く方針（issue 本文）で、#2038 とは独立�
 
 本書を書く過程で**確認できなかった**もの。実装前に埋める必要がある。推測で埋めていない。
 
-- **本番・staging の実データ。** §1.6 はすべてローカル DB（`localhost:5432/ilink`）の SELECT 結果。
+- **本番・staging の実データ。** §1.6 はすべてローカル DB（`localhost:5432/wing`）の SELECT 結果。
   §6.3 の 4 本のクエリを本番で流し、特に**①（生存募集の AI 面接ステップ重複）が 0 行であること**を
   確認するまで、§7.2 の「既存データの仕様判断は不要」という結論は確定できない。
-- **`mobileInterviewRedirect`（`ilink-frontend/src/middleware.ts:25`）の挙動**。
+- **`mobileInterviewRedirect`（`wing-frontend/src/middleware.ts:25`）の挙動**。
   `/v2/interview/*` を書き換える middleware だが、深さ 5 の新パス
   （`/v2/interview/custom/[company]/step/[stepId]`）をどう扱うか未読・未検証。
 - **`ENABLE_SMARTPHONE_SUPPORT` の各環境での値**（§2.4.1）。
@@ -1056,8 +1056,8 @@ URL の形を変えずに解く方針（issue 本文）で、#2038 とは独立�
 - **`/interview-setup/enter-name/[stepId]` を追加したときの `interviewSetupRedirect` の実挙動**（§2.4）。
   コード上は「middleware が発火しなくなり、marker 機構が不要になる」と読めるが、実機未確認。
   ログイン callback（`callbackUrl` に `NEXT_PUBLIC_ENTRY_URL` が入る経路）との組み合わせも未確認。
-- **`ilink-ai-backend` のマイグレーション体制**。alembic 等のディレクトリが見当たらず、
-  DDL は ilink-frontend の Prisma migration が単独で持っている前提に見えるが、
+- **`wing-ai-backend` のマイグレーション体制**。alembic 等のディレクトリが見当たらず、
+  DDL は wing-frontend の Prisma migration が単独で持っている前提に見えるが、
   ai-backend 側でスキーマを適用する仕組みがあるかは未確認。
 - **`InterviewRequestModel.sections`（`app/api/v1/interview_response.py:62-63`）の値の形式**。
   セクションの `code` か `name` か、`InterviewSectionMaster` のどのカラムと突き合わせるかは未追跡。

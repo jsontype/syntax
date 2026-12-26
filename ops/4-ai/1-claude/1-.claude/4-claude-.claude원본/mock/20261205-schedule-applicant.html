@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /*
-VOICE: ilink-frontend の応募者画面そのもの。新しい装飾は足さない
+VOICE: wing-frontend の応募者画面そのもの。新しい装飾は足さない
 IDEA: 実装（AuthTwoColumnLayout / entry-form の各ステップ画面）の寸法を写した、ログインから日程調整・終わりにまでの通し
 PICTURE: 画面そのもの。日程調整はステップ画面の中に区分・住所とカレンダーを縦に並べる
 COLOUR and TYPE: jsontyper-component のトークン（uiBackground02Blue #f1f7fd、interactive01 #177ee5 ほか）と Noto Sans JP
@@ -171,11 +171,11 @@ select.inp{appearance:none;background:var(--bg01) url("data:image/svg+xml,%3Csvg
         <h2>ログイン</h2>
         <p class="guide">エントリー時に登録したメールアドレスを入力してください。</p>
         <label class="flbl" for="email">メールアドレス</label>
-        <input class="inp" id="email" type="email" placeholder="example@example.com" autocomplete="email">
+        <input class="inp" id="email" type="email" placeholder="mail@example.com" autocomplete="email">
         <p class="errtx" id="email-err" hidden>メールアドレスの形式が正しくありません。</p>
         <div class="agree">
           <span class="cb"><input type="checkbox" id="agree" checked></span>
-          <label for="agree"><a href="https://app.harutaka.jp/web/ja/tou_privacy.html" target="_blank" rel="noopener">harutaka利用規約・プライバシーポリシー</a>、<a href="https://jsontyper.co.jp/telecom_userinfo" target="_blank" rel="noopener">利用者情報の取扱いについて</a>に同意する</label>
+          <label for="agree"><a href="https://app.tsubasa.example/web/ja/tou_privacy.html" target="_blank" rel="noopener">tsubasa利用規約・プライバシーポリシー</a>、<a href="https://jsontyper.example/telecom_userinfo" target="_blank" rel="noopener">利用者情報の取扱いについて</a>に同意する</label>
         </div>
         <div class="login-act">
           <p class="errtx" id="agree-err" hidden>同意いただけない場合はログインできません。</p>
@@ -184,7 +184,7 @@ select.inp{appearance:none;background:var(--bg01) url("data:image/svg+xml,%3Csvg
       </section>
     </div>
     <footer class="foot">
-      <div class="powered"><span>Powered by</span><span class="logo">harutaka</span></div>
+      <div class="powered"><span>Powered by</span><span class="logo">tsubasa</span></div>
       <a class="help" href="#" onclick="return false">ヘルプ<svg class="ic" style="fill:var(--link);width:14px;height:14px"><use href="#i-ext"/></svg></a>
     </footer>
   </main>

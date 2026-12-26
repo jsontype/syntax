@@ -105,7 +105,7 @@ ai-backend のハードモード（`sections/<質問>/config.hard.yaml` の `sub
 
 ### 観点（観点の深掘り）
 
-ai-backend `app/yaml/prompts/ja/axis/*.v4.yaml` の 47 件を、`Category` ごとに 11 カテゴリで出す。観点名は `Title`、説明は `Definition`、質問例は `app/yaml/harutaka_live/prompts/ja/aspect/<key>.yaml` の `TriggerQuestions.new_graduate`（axis 側には質問例が無いため）。
+ai-backend `app/yaml/prompts/ja/axis/*.v4.yaml` の 47 件を、`Category` ごとに 11 カテゴリで出す。観点名は `Title`、説明は `Definition`、質問例は `app/yaml/tsubasa_live/prompts/ja/aspect/<key>.yaml` の `TriggerQuestions.new_graduate`（axis 側には質問例が無いため）。
 
 | カテゴリ | 観点（key） |
 |---|---|
@@ -180,7 +180,7 @@ AI 面接官は 1 つのカスタマイズ質問を次の順で進める。
 | きっかけ質問をそのまま読む | 一問一答（`free_one_shot`）の `start`（`initial_question` をそのまま話す） | 一問一答は回答後すぐ次へ進み、深掘りしない |
 | STARの深掘り | `aspects_type: star`（`app/yaml/prompts/ja/aspect/star.yaml` の Situation/Task/Action/Result）。ガクチカなどの通常セクションの `ing` | 今はセクションマスターごとの YAML に固定で入っている |
 | 多角的な深掘り | ハードモード（`section_variant: hard`・`app/yaml/sections/*/config.hard.yaml` の `sub_ing` 5 型・`prompts/ja/status/action_flow/policies/hard/`） | ハードモードは 5 型から AI が選び、`competency_max_questions` で回数を決める。カスタマイズ質問は企業が 1 型を指定し、回数・時間は深掘り質問設定に従う |
-| 観点の深掘り | `app/yaml/prompts/ja/axis/*.v4.yaml`（評価観点の定義・評価レベル）と `harutaka_live/prompts/ja/aspect/*.yaml`（`TriggerQuestions`・`FollowUpQuestions`） | axis は今は評価（evaluation_metric）で使っており、面接中の深掘りには使っていない |
+| 観点の深掘り | `app/yaml/prompts/ja/axis/*.v4.yaml`（評価観点の定義・評価レベル）と `tsubasa_live/prompts/ja/aspect/*.yaml`（`TriggerQuestions`・`FollowUpQuestions`） | axis は今は評価（evaluation_metric）で使っており、面接中の深掘りには使っていない |
 | 深掘り質問設定 | 通常の質問の `depth_mode`・`depth_min`・`depth_max` | 通常の質問は 1 質問に 1 つ。カスタマイズ質問は深掘り方法ごとに持つ |
 | 見出し | 一問一答の `job_interview_sections.title` | なし |
 

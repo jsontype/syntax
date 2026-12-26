@@ -11,10 +11,10 @@
 
 ```bash
 # issue ステータス一括確認
-gh issue list --repo jsontyper/ilink --state all --limit 200 --json number,title,state --jq '.[] | select(.number == 570 or .number == 571 or .number == 572 or .number == 573 or .number == 574 or .number == 575 or .number == 593 or .number == 596 or .number == 597 or .number == 633 or .number == 644 or .number == 645 or .number == 646 or .number == 647 or .number == 648 or .number == 649 or .number == 650 or .number == 651 or .number == 636 or .number == 637) | "  \(.state)\t#\(.number)\t\(.title)"' | sort
+gh issue list --repo jsontyper/wing --state all --limit 200 --json number,title,state --jq '.[] | select(.number == 570 or .number == 571 or .number == 572 or .number == 573 or .number == 574 or .number == 575 or .number == 593 or .number == 596 or .number == 597 or .number == 633 or .number == 644 or .number == 645 or .number == 646 or .number == 647 or .number == 648 or .number == 649 or .number == 650 or .number == 651 or .number == 636 or .number == 637) | "  \(.state)\t#\(.number)\t\(.title)"' | sort
 
 # 関連PR ステータス一括確認
-gh pr list --repo jsontyper/ilink --state all --json number,title,state,reviewDecision --jq '.[] | select(.number == 578 or .number == 581 or .number == 582 or .number == 601 or .number == 602) | "  \(.state)\t#\(.number)\t[review: \(.reviewDecision)]\t\(.title)"' | sort
+gh pr list --repo jsontyper/wing --state all --json number,title,state,reviewDecision --jq '.[] | select(.number == 578 or .number == 581 or .number == 582 or .number == 601 or .number == 602) | "  \(.state)\t#\(.number)\t[review: \(.reviewDecision)]\t\(.title)"' | sort
 ```
 
 ---
@@ -72,8 +72,8 @@ AI面接企業管理画面の各機能について、既存issueの消化・PR�
 
 | # | タイトル | 内容 |
 |---|---------|------|
-| #649 | 既存コンポーネントの精査 | ilink-frontend側の流用可能コンポーネント特定 |
-| #650 | sync-ilink-frontend.shでの同期 | スキーマ・共有型定義の最新化 |
+| #649 | 既存コンポーネントの精査 | wing-frontend側の流用可能コンポーネント特定 |
+| #650 | sync-wing-frontend.shでの同期 | スキーマ・共有型定義の最新化 |
 | #644 | プレビュー画面コンポーネントの作成 | UI仮実装（ダミーデータ表示） |
 | #645 | データ取得hooksの作成 | hooks雛形＋ダミーデータ返却 |
 | #646 | バックエンドAPIルートの作成 | external-api側のエンドポイント実装 |

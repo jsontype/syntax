@@ -45,7 +45,7 @@ flowchart LR
 - ④ の経路に、処理の途中で DB へ書く箇所は見つからなかった（`app/services/virtual_human_service/` と `dialogue_manager.py` を `commit` / `db.add` で検索）。
 - 評価レポート・面接の終了の通知・外部連携は、この呼び出しでは行わない（終了フラグは応答で返すだけ）。
 - ④ は保存の直前までメモリの中だけで完結している。保存はバックグラウンド処理 2 つ（`interview_response.py:213-231`）だけなので、捨てた返答を消すには「次の保存で上書きする」か「保存させない」のどちらかで足りる。
-- 根拠: `ilink-ai-backend: app/api/v1/interview_response.py:138-139,201-231`、`app/services/session_manager.py:49-67,184-200`、`app/services/dialogue_manager.py:459-531,533-549`、`app/services/llm_models/gemini_genai_oidc_model.py:317,335`
+- 根拠: `wing-ai-backend: app/api/v1/interview_response.py:138-139,201-231`、`app/services/session_manager.py:49-67,184-200`、`app/services/dialogue_manager.py:459-531,533-549`、`app/services/llm_models/gemini_genai_oidc_model.py:317,335`
 
 ## 壁 2: 捨てた返答はリセットで取り消せるが、古い保存が後から上書きする
 
@@ -56,7 +56,7 @@ flowchart LR
 - 作り直しは同じターン番号・つないだ発話（元の発話＋続き）で送られる。画面は確定結果をターンの終わりまで連結して持っている。
 - 巻き戻しの単位は直前の 1 ターンだけ（控えを 1 世代しか持たない）。同じターンを続けて何度も作り直すことはできる。
 - `origin/main` と `release/20261222`・`20270107`・`20270127` のすべてにある（導入は 2024-10、直近の修正は 2026-12-03）。
-- 根拠（`origin/release/20270127`）: `ilink-ai-backend: app/api/v1/interview_response.py:160-162`、`app/services/dialogue_manager.py:565-635`、`ilink-frontend: src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx:253-259,588-605`、`src/components/features/v2/virtual-human-viewer/hooks/use-get-dialogue-request.hook.ts:113`、`src/components/contents/interview-screen/v2/stt/hooks/use-speech-to-text.hook.ts:524-532`
+- 根拠（`origin/release/20270127`）: `wing-ai-backend: app/api/v1/interview_response.py:160-162`、`app/services/dialogue_manager.py:565-635`、`wing-frontend: src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx:253-259,588-605`、`src/components/features/v2/virtual-human-viewer/hooks/use-get-dialogue-request.hook.ts:113`、`src/components/contents/interview-screen/v2/stt/hooks/use-speech-to-text.hook.ts:524-532`
 
 ### 巻き戻るもの・戻らないもの
 
@@ -71,9 +71,9 @@ flowchart LR
 | 全件ログ（all_log）と、保存ごとのスナップショット | **戻らない** | 追記のみ。捨てた返答も残り、捨てた印は付かない（`app/services/dialogue_logger.py:75,255-265`） |
 | DB の状態（pickle）と対話ログのファイル | 作り直しの保存までは捨てた返答のまま | 作り直しが保存されると上書きされる |
 | LLM の費用と記録（Langfuse）、音声合成の費用 | **戻らない** | — |
-| 画面の履歴表示 | 戻る | 前のリクエストの発話を差し替える（`ilink-frontend: src/components/contents/interview-screen/hooks/use-interview-history.hook.ts:67-69`） |
+| 画面の履歴表示 | 戻る | 前のリクエストの発話を差し替える（`wing-frontend: src/components/contents/interview-screen/hooks/use-interview-history.hook.ts:67-69`） |
 
-- 行番号は `ilink-ai-backend` の `origin/release/20270127`。
+- 行番号は `wing-ai-backend` の `origin/release/20270127`。
 - 評価レポートには捨てた返答が入らない（入力の対話ログ本体から消えるため）。
 - 品質モニタは `reset` 付きの行を集計から外す（`app/services/quality_monitor_service/analyzers/base_analyzer.py:279`）。`reset` が付くのは**作り直した側（採用された側）**の行なので、捨てる回数が増えると、モニタから外れるターンも増える。
 
@@ -120,7 +120,7 @@ sequenceDiagram
 
 - 変更の中身と PR の分け方は [design.md](design.md)。
 - それでも残るもの: A の保存から B の保存までの短い間、応募者が聞いていない返答が DB と対話ログに載る（この間に面接が切れると残る。いまも同じ）。全件ログには捨てた返答が残る。
-- 根拠（`origin/release/20270127`）: `ilink-ai-backend: app/services/dialogue_manager.py:517-519,581-589,606-627`、`app/services/session_manager.py:57-65`、`app/api/v1/interview_response.py:116,213-231`、`ilink-frontend: src/components/features/v2/virtual-human-viewer/hooks/use-get-dialogue-request.hook.ts:111,182`、`src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx:494-497`
+- 根拠（`origin/release/20270127`）: `wing-ai-backend: app/services/dialogue_manager.py:517-519,581-589,606-627`、`app/services/session_manager.py:57-65`、`app/api/v1/interview_response.py:116,213-231`、`wing-frontend: src/components/features/v2/virtual-human-viewer/hooks/use-get-dialogue-request.hook.ts:111,182`、`src/components/contents/interview-screen/v2/stt/interview-screen-client.tsx:494-497`
 
 ## 壁 3: ④ は評価が出るまで発言を使えるか決まらない
 
@@ -153,7 +153,7 @@ flowchart LR
 | 発言と評価を別の呼び出しに分ける | — | 構成の変更が大きい |
 
 - Gemini がスキーマの並びどおりに出力するかは未確認（並びを指定する設定は見当たらない）。
-- 根拠: `ilink-ai-backend: app/services/llm_models/gemini_genai_oidc_model.py:13`、`app/utils/llm_invoke.py:121`、`app/services/virtual_human_service/interview_context.py:307-323`、`app/yaml/schema/ja/interviewer_response.default.yaml`、`app/services/dialogue_manager.py:1024-1065,354-374`、`app/services/virtual_human_service/response_strategy/runtime/response_runtime.py:364-395`、`app/api/v2/synthesize_speech_stream.py:76-80`、`ilink-frontend: src/app/api/(ai-backend)/ai-backend/[...path]/route.ts:98-111`
+- 根拠: `wing-ai-backend: app/services/llm_models/gemini_genai_oidc_model.py:13`、`app/utils/llm_invoke.py:121`、`app/services/virtual_human_service/interview_context.py:307-323`、`app/yaml/schema/ja/interviewer_response.default.yaml`、`app/services/dialogue_manager.py:1024-1065,354-374`、`app/services/virtual_human_service/response_strategy/runtime/response_runtime.py:364-395`、`app/api/v2/synthesize_speech_stream.py:76-80`、`wing-frontend: src/app/api/(ai-backend)/ai-backend/[...path]/route.ts:98-111`
 
 ## 途中の文字起こしは画面まで届いている
 
@@ -172,7 +172,7 @@ flowchart LR
 - 途中結果を使わない理由が実装にある: 「途中結果は発話の一部しか含まないことがあるため、回答としては採用しない」。先に作るのに使う場合も、採用は確定結果と一致したときだけにする。
 - 途中結果が届くのは約 5.2 秒おき（実測）。確定の 38.2% は、途中結果が 1 回も届かないまま確定する。最後の途中結果が確定結果と同じ文字数なのは、確定の 4.8%（ターンの最後の区切りでは 2.5%）。文字数での比較なので、一言一句の一致の上限（[interim-results.md](interim-results.md)）。
 - 約 5.2 秒おきは音声認識のモデル（chirp_3）の作りとみていて、こちらの実装や設定では変えられない。途中結果で ④ を先に始めるには、途中結果を細かく返す音声認識（別のモデルを並行で流す・モデルを切り替える・別サービス）が前提になる。
-- 根拠: `ilink-ai-backend: app/services/v2/speech_recognition_streaming.py:141-143,374,694-731`、`ilink-frontend: src/components/contents/interview-screen/v2/stt/hooks/use-speech-to-text.hook.ts:410-411,521-532,604-608`
+- 根拠: `wing-ai-backend: app/services/v2/speech_recognition_streaming.py:141-143,374,694-731`、`wing-frontend: src/components/contents/interview-screen/v2/stt/hooks/use-speech-to-text.hook.ts:410-411,521-532,604-608`
 
 ## ⑤ の文単位・ストリーミングは作れる
 
@@ -185,7 +185,7 @@ flowchart LR
 | 合成を先に走らせて副作用はあるか | ない（同じテキストから同じ音声を返すだけ）。増えるのは合成の呼び出し回数 |
 
 - いまの `v2-streaming` は、④ の全文が届いてから文に区切っている。④ がストリーミングになっていない間は、縮むのは ⑤ の後半だけ。
-- 根拠: `ilink-ai-backend: app/services/speech_synthesis.py:104-178`、`app/services/v2/speech_synthesis_stream.py:47-151`、`ilink-frontend: src/hooks/audio-hooks/use-voice-synthesis.hook.ts:52-58`、`src/libs/streaming-tts-segmentation.ts`、`src/libs/streaming-tts-orchestrator.ts`、`src/components/shared/v2/vrm-viewer/hooks/animation/use-speech-animation.hook.ts:38-82`
+- 根拠: `wing-ai-backend: app/services/speech_synthesis.py:104-178`、`app/services/v2/speech_synthesis_stream.py:47-151`、`wing-frontend: src/hooks/audio-hooks/use-voice-synthesis.hook.ts:52-58`、`src/libs/streaming-tts-segmentation.ts`、`src/libs/streaming-tts-orchestrator.ts`、`src/components/shared/v2/vrm-viewer/hooks/animation/use-speech-animation.hook.ts:38-82`
 
 ## 未確認
 

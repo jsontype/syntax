@@ -10,7 +10,7 @@
 
 - 上流: `bug/2026/20261029-gemini-37-flash-interview-stop.md`
 - 下流: `plan/2026/20261029-gemini-37-flash-interview-stop.md`
-- 関連: ilink-ai-backend PR #2513、PR #3462
+- 関連: wing-ai-backend PR #2513、PR #3462
 
 ## 一覧
 
@@ -42,7 +42,7 @@ D-2〜D-4 は責任者の確認待ち。PR #3462 と plan の SQL は担当の�
 
 **決定**
 
-A。決定者は担当エンジニア（2026-10-29）。ilink-ai-backend PR #2513 で実装。
+A。決定者は担当エンジニア（2026-10-29）。wing-ai-backend PR #2513 で実装。
 
 **理由**
 
@@ -83,7 +83,7 @@ A。決定者は担当エンジニア（2026-10-29）。ilink-ai-backend PR #251
 |---|---|---|
 | v4 | v4 のプロンプト × Gemini 3.5 Flash-Lite | プロンプトが変わる。画面の表示も v4 になる |
 | v2 | v2 のプロンプト × Gemini 2.5 Flash | モデルが変わる |
-| v5 | v5 のプロンプト × Gemini 3.7 Flash | 両方変わる。ilink-ai-backend PR #2513 が本番に出るまで面接が止まる |
+| v5 | v5 のプロンプト × Gemini 3.7 Flash | 両方変わる。wing-ai-backend PR #2513 が本番に出るまで面接が止まる |
 
 **担当の案**
 

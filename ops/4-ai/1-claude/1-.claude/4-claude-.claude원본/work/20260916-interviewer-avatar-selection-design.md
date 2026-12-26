@@ -29,7 +29,7 @@
 
 ### アバターの実体は2人しかいない
 
-`ilink-frontend/src/types/interviewers.ts:176-276` の `INTERVIEWERS` は9件あるが、中身は「田中 美咲（女）」「佐藤 健吾（男）」をシーン別に複製したもの＋英語1件。
+`wing-frontend/src/types/interviewers.ts:176-276` の `INTERVIEWERS` は9件あるが、中身は「田中 美咲（女）」「佐藤 健吾（男）」をシーン別に複製したもの＋英語1件。
 
 | id | 表示名 | 音声フォルダ | 対象シーン |
 |---|---|---|---|
@@ -59,7 +59,7 @@
 
 ### 採用フロー（新導線）には、そもそも選択画面が無い
 
-`ilink/services/company-web/src/types/recruitment-flow/base.ts:165-174` の `STANDARD_FLOW_STEP_URL_TEMPLATES` を見ると、AI 面接ステップの応募者導線は次の5行。
+`wing/services/company-web/src/types/recruitment-flow/base.ts:165-174` の `STANDARD_FLOW_STEP_URL_TEMPLATES` を見ると、AI 面接ステップの応募者導線は次の5行。
 
 ```
 aiInterview: [
@@ -96,7 +96,7 @@ v2 の採用フロー画面（`components/contents/recruitment-flow/recruitment-
 **募集編集フォーム**（`/jobs/{jobCode}/edit`・600px 1 カラム・タブ無し）で企業担当者に見えるのは **募集名・概要・募集期間・上限回数設定の 4 つだけ**。面接シーンの Select は `isFeatureAccessible`（URL クエリ `access_code` 一致）配下の **[CS用]** セクションにあり、通常の企業ユーザーには見えない。この画面は **v1 / v2 のどちらの企業からも同じように開ける唯一の設定画面**。
 
 - DB に avatar / interviewer / character 相当のカラム・マスターテーブルは存在しない
-- 企業別カスタム（名前変更・挨拶文差し替え）は `src/utils/company-custom-helper.ts` の `CUSTOM_COMPANIES_CONFIG` にハードコードされ、CS がコード修正＋デプロイで運用している（ana-group / jp-kpmg / east-ntt / city-shiojiri / palacehotel / solasto）
+- 企業別カスタム（名前変更・挨拶文差し替え）は `src/utils/company-custom-helper.ts` の `CUSTOM_COMPANIES_CONFIG` にハードコードされ、CS がコード修正＋デプロイで運用している（ana-group / jp-kpmg / east-ntt / city-city-a / palacehotel / solasto）
 - `JobInterviewConfig.interviewSettings`（Json）が**未使用のまま空いている**（複製処理が値をコピーするだけ）
 
 ### 応募者側の面接画面は 2 系統あり、レイアウトが違う
@@ -144,7 +144,7 @@ h-svh / 画面全体に backgroundImage: BACKGROUND_IMAGE_URL
 
 ### バックエンドはアバターを知らない
 
-`ilink-ai-backend` に `avatar` / `vrm` / `character` のヒットはゼロ。
+`wing-ai-backend` に `avatar` / `vrm` / `character` のヒットはゼロ。
 
 | フィールド | 実際の用途 |
 |---|---|
@@ -184,7 +184,7 @@ interface Avatar {
 
 挨拶文・挨拶音声は `(avatarId, interviewScene)` の2引数で解決する。既存の `getAudioUrls(interviewerId, ...)` / `getCustomGreetingText(interviewerId, ...)` はこの形へ移行する。
 
-既存 ID `'1'`〜`'9'` は `INTERVIEWER_ID_TO_AVATAR` のエイリアスとして残し、Redis に残っている応募者の選択値と既存募集を壊さない。
+既存 ID `'1'`〜`'9'` は `INTERVIEWER_ID_TO_AVATAR` のサンプル社7リアスとして残し、Redis に残っている応募者の選択値と既存募集を壊さない。
 
 ### R2. ミライ就活 — 練習メニューごとにアバターを固定
 
@@ -196,7 +196,7 @@ interface Avatar {
 | ピンポイント練習 / 一般質問 | 柔らかい若めのアバター |
 | ピンポイント練習 / 業界別質問（金融・IT 等） | 専門職っぽい方 |
 
-- 対応表は `src/configs/mirai/configs/` に定数として置く（`questions.config.ts` の各項目に `avatarId` を併記するのが最小）
+- 対応表は `src/configs/partner-b/configs/` に定数として置く（`questions.config.ts` の各項目に `avatarId` を併記するのが最小）
 - `/try/interview-setup/select-interviewer` は**通さない**。`chat.tsx` が既に `interview_scene` / `interview_url` をクエリで渡しているので、そこに `avatar_id` を足して `config-check` で確定させる
 - 男女の選択は無くなる。どちらを出すかは対応表で決める
 
@@ -251,7 +251,7 @@ interface Avatar {
 
 ### R8. 移行と後方互換
 
-`getInterviewSession`（`ilink-frontend/src/libs/get-interview-session.ts:24-63`）が唯一の合流点なので、解決順序をここに集約する。
+`getInterviewSession`（`wing-frontend/src/libs/get-interview-session.ts:24-63`）が唯一の合流点なので、解決順序をここに集約する。
 
 1. 募集の設定値（管理画面で指定されたアバター）— **最優先**
 2. 応募者が Redis に保存した選択値 — 募集が未設定のときだけ有効（旧導線の後方互換。R9 で廃止する）
@@ -273,7 +273,7 @@ interface Avatar {
 | 書き込み | `select-interviewer.tsx:75`（開始）・`:102`（戻る）の2箇所のみ |
 | 読み出し（サーバー） | `src/libs/get-interview-session.ts:41` |
 | 読み出し（クライアント） | `src/hooks/use-interview-session.ts:49` |
-| 選択画面のルート | `interview-setup/select-interviewer` / `interview-setup/tutorial/select-interviewer` / `(mirai)/try/interview-setup/select-interviewer` の3本 |
+| 選択画面のルート | `interview-setup/select-interviewer` / `interview-setup/tutorial/select-interviewer` / `(partner-b)/try/interview-setup/select-interviewer` の3本 |
 
 #### 廃止後に面接官がどう決まるか
 
@@ -308,26 +308,26 @@ interface Avatar {
 ```prisma
 model Job {
   // ...
-  interviewerDisplayType String? @map("interviewer_display_type") @db.VarChar(20) // avatar3d | still | custom
-  interviewerAvatarId    String? @map("interviewer_avatar_id")    @db.VarChar(50)
-  interviewerImageUrl    String? @map("interviewer_image_url")                    // カスタム画像（GCS）
-  interviewerName        String? @map("interviewer_name")         @db.VarChar(100)
-  interviewBackgroundId  String? @map("interview_background_id")  @db.VarChar(50)
+  interviewerDisplayType String? @member-12("interviewer_display_type") @member-11VarChar(20) // avatar3d | still | custom
+  interviewerAvatarId    String? @member-12("interviewer_avatar_id")    @member-11VarChar(50)
+  interviewerImageUrl    String? @member-12("interviewer_image_url")                    // カスタム画像（GCS）
+  interviewerName        String? @member-12("interviewer_name")         @member-11VarChar(100)
+  interviewBackgroundId  String? @member-12("interview_background_id")  @member-11VarChar(50)
 }
 ```
 
 - 応募者側は `/api/companies/{companyCode}/jobs/{jobCode}` の `job` select に足すだけで届く（`useInterviewConfig` / `getServerSideInterviewConfig` が既にこの経路を使っている）
 - `JobInterviewConfig.interviewSettings`（Json・未使用）にまとめて入れる案もあるが、応募者側の取得に `include` が増え、キー検証も自前になるため見送り
 - カスタム画像の保管は動画エントリーの画像ストレージ（`EntryMovieStorage` / GCS）と同じ仕組みに寄せられる
-- **schema の正本は `ilink-frontend`**。company-web は schema-sync で取り込む（migration は company-web では書かない）
+- **schema の正本は `wing-frontend`**。company-web は schema-sync で取り込む（migration は company-web では書かない）
 
 ## 影響範囲
 
-### ilink-frontend
+### wing-frontend
 
 | 対象 | 内容 |
 |---|---|
-| `src/types/interviewers.ts` | アバターマスター新設。`INTERVIEWERS` はエイリアスとして縮小 |
+| `src/types/interviewers.ts` | アバターマスター新設。`INTERVIEWERS` はサンプル社7リアスとして縮小 |
 | `getVoiceKey()`（`:448`） | 戻り値が `'female' \| 'male'` 固定・判定が `voiceName.includes('Nanami')` という文字列一致。**14箇所**で `interviewerGender` として使われ、音声フォルダと音声のみモードの静止画を決めている。`Avatar.gender` 参照へ全面置換 |
 | `select-interviewer` | 固定時はルートから外す。フックの実体コピー3本を1本に寄せる |
 | `use-interview-preload.hook.ts` | 候補全件を prefetch する実装。固定なら1体だけ。静止画・カスタム画像なら prefetch 自体が不要 |
@@ -336,16 +336,16 @@ model Job {
 | `get-interview-session.ts` | 解決順序の集約点（R4） |
 | 面接画面 6種＋チュートリアル | `interviewerGender` の参照元差し替え |
 
-### ilink（company-web）
+### wing（company-web）
 
 | 対象 | 内容 |
 |---|---|
 | 採用フロー AI面接ステップ | ヘッダーの「担当者」チップと設定モーダル（表示タイプ・アバター・カスタム画像・背景・プレビュー）の追加 |
 | 画像アップロード | カスタム画像の登録。`entry-movie-image-library-modal` と同じ作りに寄せられるが、**透過 PNG の判定は今どこにも無い**ため新規 |
-| `src/types/interviewers.ts` | **ilink-frontend と重複した 347 行のコピーが存在する**。マスター追加時に両方直す必要がある（分離するか、片方を正本にするかは別途） |
+| `src/types/interviewers.ts` | **wing-frontend と重複した 347 行のコピーが存在する**。マスター追加時に両方直す必要がある（分離するか、片方を正本にするかは別途） |
 | API | 募集更新の PUT に `interviewerAvatarId` を追加 |
 
-### ilink-ai-backend
+### wing-ai-backend
 
 無改修。`interviewerId` はログ、`interviewerName` はプロンプト変数としてフロントから渡ってくる値をそのまま使う。
 
@@ -461,7 +461,7 @@ senior_male
 
 TODO:
 
-- [ ] **面接官 ID の役割を分離する**。見た目（アバター）を独立した型に切り出し、挨拶テンプレートはシーンから、挨拶音声フォルダは (性別, シーン) から解決する形にする。既存 ID `'1'`〜`'9'` はエイリアスとして残し、Redis の残存値と既存募集を壊さない
+- [ ] **面接官 ID の役割を分離する**。見た目（アバター）を独立した型に切り出し、挨拶テンプレートはシーンから、挨拶音声フォルダは (性別, シーン) から解決する形にする。既存 ID `'1'`〜`'9'` はサンプル社7リアスとして残し、Redis の残存値と既存募集を壊さない
 - [ ] **`getVoiceKey` の文字列一致をやめる**（`voiceName.v1.voiceName.includes('Nanami')`）。性別を明示的に持つ。**ID 3（英語・Misaki Tanaka）が `'male'` に落ちる既知の穴**があるため、挙動を変えないなら現状の値を明示的に持たせる判断が要る
 - [ ] **立ち絵の出し分けを1箇所に集約する**。いま6ファイルで `getVoiceKey` → `interview_{female,male}_audio_only.png` の同じコピペになっている
 - [ ] **音声のみモードの判定を1箇所に集約する**。いま3系統ある（Redis の `{hash}:isSoundOnly` / AP 画面は常に true / モバイルは `selectedInterviewerId === '6'` のハードコード）。段階2で選択画面を外すと Redis の書き手が消えるため、ここが先に要る
@@ -485,9 +485,9 @@ TODO:
 
 TODO:
 
-- [ ] **メニュー → アバターの対応表を持つ**。`src/configs/mirai/configs/questions.config.ts` の各項目に `avatarId` を併記するのが最小
+- [ ] **メニュー → アバターの対応表を持つ**。`src/configs/partner-b/configs/questions.config.ts` の各項目に `avatarId` を併記するのが最小
 - [ ] **`chat.tsx` / `questions.tsx` が avatar をクエリで渡す**。いま `interview_scene` / `interview_url` を渡しているのと同じ経路に足し、`config-check` で確定させる
-- [ ] **ミライの導線で選択画面を通さない**。`/interview-setup/select-interviewer` と `(mirai)/try/interview-setup/select-interviewer`
+- [ ] **ミライの導線で選択画面を通さない**。`/interview-setup/select-interviewer` と `(partner-b)/try/interview-setup/select-interviewer`
 - [ ] **VRM の先読みの置き場を移す**。`use-interview-preload.hook.ts` の呼び出し元が選択画面の1箇所しかないため、選択画面を外すと先読みが消える。camera-check / speaker-check など前段へ
 - [ ] **音声のみモードの書き込みを手当てする**。`{hash}:isSoundOnly` の唯一の書き手が選択画面（`:78`）。段階1で集約した判定に寄せる
 - [ ] **ミライ分の Redis 読み出しを外す**（[R9](#r9-応募者による面接官選択redisの廃止) のミライ分）
@@ -504,11 +504,11 @@ TODO:
 
 TODO:
 
-- [ ] **`interviewer_avatar_masters` を作る**（DDL の正本は ilink-frontend）。持つのは見た目と表示名（`code` / 表示名 / 性別 / VRM URL / サムネイル URL / 立ち絵 URL / 並び順）。引退は**論理削除1系統**（`is_active` と `deleted` の2本は持たない。`interview_section_masters` が2本持っていて、片方だけ倒れた行が管理画面と面接で食い違う不具合を出しているため）
+- [ ] **`interviewer_avatar_masters` を作る**（DDL の正本は wing-frontend）。持つのは見た目と表示名（`code` / 表示名 / 性別 / VRM URL / サムネイル URL / 立ち絵 URL / 並び順）。引退は**論理削除1系統**（`is_active` と `deleted` の2本は持たない。`interview_section_masters` が2本持っていて、片方だけ倒れた行が管理画面と面接で食い違う不具合を出しているため）
 - [ ] **ER図を `prisma/README.md` に追加する**（`main` 向けの別 PR）
-- [ ] **既存の面接官をマスタへ投入する**。seed の正本は company-web の `prisma/seeds/master/csv/`（ilink-frontend の migration に INSERT を書く前例はゼロ）
+- [ ] **既存の面接官をマスタへ投入する**。seed の正本は company-web の `prisma/seeds/master/csv/`（wing-frontend の migration に INSERT を書く前例はゼロ）
 - [ ] **マスタ取得 API**（CS向け画面用・応募者側の読み出し用）
-- [ ] **`INTERVIEWERS` のコード定義からマスタ参照へ切り替える**。段階1 のエイリアスを経由して既存 ID からマスタ行を引けるようにする
+- [ ] **`INTERVIEWERS` のコード定義からマスタ参照へ切り替える**。段階1 のサンプル社7リアスを経由して既存 ID からマスタ行を引けるようにする
 - [ ] **CS向けマスタ管理画面**。`isFeatureAccessible`（URL クエリ `access_code` 一致）配下に置く。一覧・追加・編集・引退（論理削除）
 - [ ] **画面のルートを決める**。マスタは企業横断なので、募集配下（`/jobs/{jobCode}/...`）ではなく新しいルートが要る
 

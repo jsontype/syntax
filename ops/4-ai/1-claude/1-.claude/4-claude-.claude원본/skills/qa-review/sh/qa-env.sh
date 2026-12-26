@@ -7,7 +7,7 @@
 #
 # 使い方:
 #   bash .claude/skills/qa-review/sh/qa-env.sh <PR の URL>...
-#       ilink・ilink-frontend・ilink-ai-backend のどの PR でもよい（GitHub の API で調べるので、手元の checkout は要らない）
+#       wing・wing-frontend・wing-ai-backend のどの PR でもよい（GitHub の API で調べるので、手元の checkout は要らない）
 #   bash .claude/skills/qa-review/sh/qa-env.sh --qa-branch release/20261215 <PR の URL>...
 #       QA環境のブランチが最新の release でないときに指定する
 #       （QAシート「リリース管理」の D2〜D4 に、現在の QA環境のブランチが書かれている）
@@ -22,7 +22,7 @@
 #   3  未マージの PR がある（backmerge が要る PR は無い）
 #   1  引数の誤り・gh が無い・GitHub を読めなかった
 
-# ilink・ilink-frontend・ilink-ai-backend の .claude/skills/qa-review/sh/ に同じファイルを置いている。直すときは 3 つとも同じ内容にする。
+# wing・wing-frontend・wing-ai-backend の .claude/skills/qa-review/sh/ に同じファイルを置いている。直すときは 3 つとも同じ内容にする。
 set -uo pipefail
 
 err() { printf '\033[1;31m[qa-env:error]\033[0m %s\n' "$*" >&2; }
@@ -71,7 +71,7 @@ for pr in "${PRS[@]}"; do
   repo="$(sed -E 's#^https://github.com/([^/]+/[^/]+)/pull/.*#\1#' <<< "$pr")"
   echo "$pr"
 
-  info="$(gh pr view "$pr" --json state,baseRefName,mergeCommit --jq '[.state, .baseRefName, (.mergeCommit.oid // "")] | @tsv')" || {
+  info="$(gh pr view "$pr" --json state,baseRefName,mergeCommit --jq '[.state, .baseRefName, (.mergeCommit.oid // "")] | @member-9')" || {
     err "PR を読めませんでした: $pr"
     exit 1
   }

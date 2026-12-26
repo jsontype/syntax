@@ -44,7 +44,7 @@
 
 ### 未決定（要確認）
 
-- **カスタム企業レポート**（skylark / nishimatsuya 等 `/company-report/custom/...`）を共有対象に含めるか。
+- **カスタム企業レポート**（skylark / customer-a 等 `/company-report/custom/...`）を共有対象に含めるか。
   - 本計画は **デフォルト `/shared/company-report/[sessionId]` のみ**を一次スコープとする。
   - 含める場合は `/shared/.../custom/[company]/...` の並行ルートを同パターンで追加。
 

@@ -2,7 +2,7 @@
 
 セキュリティチェックシートの質問に回答する際に確認すべきコードの場所と検索パターン。
 
-## Frontend (ilink-frontend)
+## Frontend (wing-frontend)
 
 ### 認証関連
 
@@ -43,7 +43,7 @@
 
 ---
 
-## Backend (ilink-ai-backend)
+## Backend (wing-ai-backend)
 
 ### 認証・認可
 
@@ -70,7 +70,7 @@
 
 ---
 
-## Infrastructure (ilink-gcp-infra, terras-gcp-infra)
+## Infrastructure (wing-gcp-infra, nest-gcp-infra)
 
 ### TLS/SSL
 

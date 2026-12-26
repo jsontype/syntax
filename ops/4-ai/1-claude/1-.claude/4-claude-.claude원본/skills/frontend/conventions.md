@@ -1,6 +1,6 @@
 # Frontend Component Conventions
 
-このドキュメントは、`ilink`（company-web）におけるフロントエンド開発の詳細な規約を定義します。
+このドキュメントは、`wing`（company-web）におけるフロントエンド開発の詳細な規約を定義します。
 
 ## 1. ディレクトリ構造規約
 
@@ -39,8 +39,8 @@ src/
 │   │
 │   └── shared/             # 純粋なUIコンポーネント（hooks なし）
 │       ├── brand-logos/
-│       │   ├── mirai/
-│       │   ├── offerbox/
+│       │   ├── partner-b/
+│       │   ├── jobsite-a/
 │       │   └── ucareer/   # ❌ hooksディレクトリは作成しない
 │       └── common-ui/
 │
@@ -207,7 +207,7 @@ import { clsx } from 'clsx';
 import { useAtom } from 'jotai';
 
 // 3. Internal absolute imports (@/)
-import { Button } from '@jsontyper-inc/component-ui';
+import { Button } from '@member-3inc/component-ui';
 import { useFormManager } from '@/hooks/use-form-manager.hook';
 
 // 4. Relative imports (同一コンポーネント内のみ)
@@ -371,7 +371,7 @@ export function useFeatureName(options: UseFeatureNameOptions = {}): UseFeatureN
 ```typescript
 // use-feature-name.hook.test.ts
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, act, waitFor } from '@testing-library/react';
+import { renderHook, act, waitFor } from '@member-5library/react';
 import { useFeatureName } from './use-feature-name.hook';
 
 describe('useFeatureName', () => {

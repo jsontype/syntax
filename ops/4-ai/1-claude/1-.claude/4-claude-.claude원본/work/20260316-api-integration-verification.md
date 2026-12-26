@@ -9,7 +9,7 @@
 ## 検証環境
 
 - 本番環境
-- harutaka管理画面: https://company.harutaka.jp/candidates
+- tsubasa管理画面: https://company.tsubasa.example/candidates
   - シークレットの作成はこちらから行う
 
 ---
@@ -24,7 +24,7 @@ CLIENT_SECRET=
 ### 0-2. トークン取得 (GET)
 
 ```sh
-curl -s "https://developers.entry-interview.harutaka.jp/api/v1/oauths/authorizations?client_id=${CLIENT_ID}&client_secret=${CLIENT_SECRET}"
+curl -s "https://developers.entry-interview.tsubasa.example/api/v1/oauths/authorizations?client_id=${CLIENT_ID}&client_secret=${CLIENT_SECRET}"
 ```
 
 - [x] GETでもアクセストークンが正常に返却されること
@@ -44,7 +44,7 @@ WHERE client_id = '${CLIENT_ID}';
 
 ```sh
 curl -s -H "Authorization: Bearer ${ACCESS_TOKEN}" \
-  "https://developers.entry-interview.harutaka.jp/api/v1/oauths/jobs" | jq '.jobs | length'
+  "https://developers.entry-interview.tsubasa.example/api/v1/oauths/jobs" | jq '.jobs | length'
 ```
 
 - [x] 求人一覧が返却されること
@@ -69,7 +69,7 @@ CLIENT_ENTRY_ID=
 
 ```sh
 curl -s -H "Authorization: Bearer ${ACCESS_TOKEN}" \
-  "https://developers.entry-interview.harutaka.jp/api/v1/oauths/job_candidates/${CLIENT_ENTRY_ID}" | jq 'keys'
+  "https://developers.entry-interview.tsubasa.example/api/v1/oauths/job_candidates/${CLIENT_ENTRY_ID}" | jq 'keys'
 ```
 
 - [x] 候補者情報が返却されること
@@ -78,7 +78,7 @@ curl -s -H "Authorization: Bearer ${ACCESS_TOKEN}" \
 ### 0-5. 候補者閲覧画面
 
 ```
-https://company.entry-interview.harutaka.jp/oauths/candidate?access_token={ACCESS_TOKEN}&client_entry_id={CLIENT_ENTRY_ID}
+https://company.entry-interview.tsubasa.example/oauths/candidate?access_token={ACCESS_TOKEN}&client_entry_id={CLIENT_ENTRY_ID}
 ```
 
 - [x] 候補者画面が正常に表示されること（提出済みステータスで確認）
@@ -88,7 +88,7 @@ https://company.entry-interview.harutaka.jp/oauths/candidate?access_token={ACCES
 ## 1. API連携の変更
 
 ```sh
-BASE_URL=https://developers.entry-interview.harutaka.jp
+BASE_URL=https://developers.entry-interview.tsubasa.example
 ```
 
 ### 1-1. トークン取得 (POST /api/v1/oauths/authorizations)
@@ -131,7 +131,7 @@ curl -s -H "Authorization: Bearer ${ACCESS_TOKEN}" \
 ### 1-5. 候補者閲覧画面 (ブラウザアクセス)
 
 ```
-https://company.entry-interview.harutaka.jp/oauths/candidate?access_token=${ACCESS_TOKEN}&client_entry_id=${CLIENT_ENTRY_ID}
+https://company.entry-interview.tsubasa.example/oauths/candidate?access_token=${ACCESS_TOKEN}&client_entry_id=${CLIENT_ENTRY_ID}
 ```
 
 - [x] トークンとclient_entry_idを指定して候補者画面が正常に表示されること
@@ -140,7 +140,7 @@ https://company.entry-interview.harutaka.jp/oauths/candidate?access_token=${ACCE
 
 ## 2. 画面上の変更
 
-- [x] harutaka管理画面からシークレットの再作成が正常に行えること
+- [x] tsubasa管理画面からシークレットの再作成が正常に行えること
 - [x] 再作成後、APIでトークン取得が正常に動作すること
 
 ### 2-2. トークン取得 (GET /api/v1/oauths/authorizations)
@@ -184,7 +184,7 @@ curl -s -H "Authorization: Bearer ${ACCESS_TOKEN}" \
 ### 3-3. 候補者閲覧画面
 
 ```
-https://company.entry-interview.harutaka.jp/oauths/candidate?access_token=${ACCESS_TOKEN}&client_entry_id=${CLIENT_ENTRY_ID}
+https://company.entry-interview.tsubasa.example/oauths/candidate?access_token=${ACCESS_TOKEN}&client_entry_id=${CLIENT_ENTRY_ID}
 ```
 
 - [x] 旧トークンでは「認証に失敗しました。」→ 無効化されている
@@ -202,10 +202,10 @@ https://company.entry-interview.harutaka.jp/oauths/candidate?access_token=${ACCE
 (古いトークンでは接続ができるようでした)
 
 ①
-https://company.entry-interview.harutaka.jp/oauths/candidate?access_token=${ACCESS_TOKEN}&client_entry_id=${CLIENT_ENTRY_ID_1}
+https://company.entry-interview.tsubasa.example/oauths/candidate?access_token=${ACCESS_TOKEN}&client_entry_id=${CLIENT_ENTRY_ID_1}
 
 ②
-https://company.entry-interview.harutaka.jp/oauths/candidate?access_token=${ACCESS_TOKEN}&client_entry_id=${CLIENT_ENTRY_ID_2}
+https://company.entry-interview.tsubasa.example/oauths/candidate?access_token=${ACCESS_TOKEN}&client_entry_id=${CLIENT_ENTRY_ID_2}
 
 ### 検証から判明した事象
 
@@ -219,28 +219,28 @@ https://company.entry-interview.harutaka.jp/oauths/candidate?access_token=${ACCE
 
 > ご確認ありがとうございます
 > ①
-> ご認識の通り、harutaka管理画面でAPI認証情報>client_id「再発行」を実行しましたが、
+> ご認識の通り、tsubasa管理画面でAPI認証情報>client_id「再発行」を実行しましたが、
 > 再発行したclient_idとclient_secretを用いて、i-webからauthorizationsを実行した認識です。
 > ②
-> developers.entry-interview.harutaka.jpだとアクセストークンが返却されず、/api.harutaka.jpで実行するとアクセストークンが返却されました。
+> developers.entry-interview.tsubasa.jpだとアクセストークンが返却されず、/api.tsubasa.jpで実行するとアクセストークンが返却されました。
 >
 > ```
-> $ curl -s "https://developers.entry-interview.harutaka.jp/api/v1/oauths/authorizations?client_id=${NEW_CLIENT_ID}&client_secret=${CLIENT_SECRET}"
+> $ curl -s "https://developers.entry-interview.tsubasa.example/api/v1/oauths/authorizations?client_id=${NEW_CLIENT_ID}&client_secret=${CLIENT_SECRET}"
 > {"detail":"Unregistered client_id"}
 >
-> $ curl -s "https://api.harutaka.jp/api/v1/oauths/authorizations?client_id=${NEW_CLIENT_ID}&client_secret=${CLIENT_SECRET}"
+> $ curl -s "https://api.tsubasa.example/api/v1/oauths/authorizations?client_id=${NEW_CLIENT_ID}&client_secret=${CLIENT_SECRET}"
 > {"access_token":"${ACCESS_TOKEN}"}
 > ```
 
 ### 原因分析
 
-- ilink external-api（developers.entry-interview.harutaka.jp）はharutaka API（api.harutaka.jp）へのプロキシ
-- authorizations実行時にclient_idでilink側DBを検索し、取得したトークンを保存する
-- harutaka管理画面でclient_idを再発行すると、client_id自体が新しい値に変わる
-- ilink側DBには旧client_idしか登録されていないため、新client_idで`Unregistered client_id`になる
-- harutaka側でclient_idが変更された際にilink側DBを同期する仕組みがない
+- wing external-api（developers.entry-interview.tsubasa.example）はtsubasa API（api.tsubasa.example）へのプロキシ
+- authorizations実行時にclient_idでwing側DBを検索し、取得したトークンを保存する
+- tsubasa管理画面でclient_idを再発行すると、client_id自体が新しい値に変わる
+- wing側DBには旧client_idしか登録されていないため、新client_idで`Unregistered client_id`になる
+- tsubasa側でclient_idが変更された際にwing側DBを同期する仕組みがない
 
-### 対応: ilink側DBのclient_id更新
+### 対応: wing側DBのclient_id更新
 
 ```sql
 -- company_code一覧

@@ -81,9 +81,9 @@ DB スキーマ（`JobAtsConfig`）と PUT API（`route.ts` L82-97）は実装�
 
 #### アジェンダ全般
 
-待ち: `ilink-ai-backend` Step 2 — `GET /api/v1/interview-config/{job_code}` 実装、`DialogueManager._resolve_interview_config()` 実装。詳細は `.claude/work/20260421-agenda-feature-status.md`（PR #1184）。
+待ち: `wing-ai-backend` Step 2 — `GET /api/v1/interview-config/{job_code}` 実装、`DialogueManager._resolve_interview_config()` 実装。詳細は `.claude/work/20260421-agenda-feature-status.md`（PR #1184）。
 
-- [ ] `ilink-ai-backend` Step 2 完了
+- [ ] `wing-ai-backend` Step 2 完了
 - [ ] サイドバーのアジェンダタブ（`job-detail-sidebar.tsx` L56）のガード除去
 
 #### ムービーセミナー一式
@@ -100,11 +100,11 @@ DB スキーマ（`JobAtsConfig`）と PUT API（`route.ts` L82-97）は実装�
 - [ ] **PR #?** 自動提出設定 UI 配線（`AtsIntegration` の controlled 化、`JobData` 型拡張、`POST /jobs` 受領追加、編集時初期値展開）
 - [ ] **PR #?** ATS連携セレクトを `Company.ats_integration` からの read-only 表示に変更
 - [ ] **PR #?** 自動提出 + ATS セクションの隠蔽解除（前2件マージ後）
-- [ ] **PR #?** アジェンダのガード解除（`ilink-ai-backend` Step 2 完了後）
+- [ ] **PR #?** アジェンダのガード解除（`wing-ai-backend` Step 2 完了後）
 - [ ] **PR #?** ムービーセミナーのガード解除（backend 反映完了後）
 
 ## 5. 関連ドキュメント
 
 - `services/company-web/docs/requirements/20260204-auto-submission-settings-requirements.md` — 自動提出設定 要件
 - `.claude/work/20260421-agenda-feature-status.md` — アジェンダ Step 2 残対応
-- `ilink-frontend/docs/requirements/20260204-interview-flow-settings-requirements.md` — アジェンダ要件正本（参考）
+- `wing-frontend/docs/requirements/20260204-interview-flow-settings-requirements.md` — アジェンダ要件正本（参考）

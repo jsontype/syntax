@@ -2,14 +2,14 @@
 
 作成日: 2026-05-03
 対象環境: **development（検証環境）**
-URL: https://company.development.terras.harutaka-dev.jp/
+URL: https://company.development.nest.tsubasa-dev.example/
 
 ## 検証ステータス
 
 - 状態: ✅ **検証完了**
 - 検証日: 2026-05-03
 - 検証環境: development
-- 検証PR: [#1232](https://github.com/jsontyper/ilink/pull/1232)
+- 検証PR: [#1232](https://github.com/jsontyper/wing/pull/1232)
 - 結果サマリ:
   - パート1（SSR 500解消・4項目）: 全OK
   - パート2（クエリ引き継ぎ回帰確認・6項目）: 全OK
@@ -30,7 +30,7 @@ development環境で「画面を開いてもエラーで表示されない」不
 
 ## 始める前に
 
-1. ブラウザで development環境（ https://company.development.terras.harutaka-dev.jp/ ）にアクセスしてログインしてください
+1. ブラウザで development環境（ https://company.development.nest.tsubasa-dev.example/ ）にアクセスしてログインしてください
 2. **エンジニアから動作確認用の `access_code` の値を受け取ってください**
    - この手順書では `<ACCESS_CODE>` と書いてある場所すべてを、受け取った値に置き換えて使ってください
    - 例：`<ACCESS_CODE>` → `abcd1234-...`（エンジニアから渡された値）
@@ -56,13 +56,13 @@ development環境で「画面を開いてもエラーで表示されない」不
 1. ブラウザのURL欄に以下を**コピペ**して開く
 
 ```
-https://company.development.terras.harutaka-dev.jp/?access_code=<ACCESS_CODE>
+https://company.development.nest.tsubasa-dev.example/?access_code=<ACCESS_CODE>
 ```
 
 ### 期待される結果
 
 - [x] エラー画面ではなく、**募集一覧の画面**が普通に表示される
-- [x] 画面の上部に **harutaka のロゴ** が表示されている
+- [x] 画面の上部に **tsubasa のロゴ** が表示されている
 
 > ❌ もし「Application error」や「500」「真っ白な画面」が出たら、修正が効いていない可能性があります。エンジニアに報告してください。
 
@@ -75,7 +75,7 @@ https://company.development.terras.harutaka-dev.jp/?access_code=<ACCESS_CODE>
 1. URL欄に以下をコピペして開く
 
 ```
-https://company.development.terras.harutaka-dev.jp/jobs/new?access_code=<ACCESS_CODE>
+https://company.development.nest.tsubasa-dev.example/jobs/new?access_code=<ACCESS_CODE>
 ```
 
 ### 期待される結果
@@ -91,7 +91,7 @@ https://company.development.terras.harutaka-dev.jp/jobs/new?access_code=<ACCESS_
 1. URL欄に以下をコピペして開く
 
 ```
-https://company.development.terras.harutaka-dev.jp/movie-seminar?access_code=<ACCESS_CODE>
+https://company.development.nest.tsubasa-dev.example/movie-seminar?access_code=<ACCESS_CODE>
 ```
 
 ### 期待される結果
@@ -107,7 +107,7 @@ https://company.development.terras.harutaka-dev.jp/movie-seminar?access_code=<AC
 1. 確認1-1で開いたトップページに戻る
 2. **募集の一覧から、任意の募集をクリック**する
 3. 開いた募集ダッシュボードのURLをそのまま使い、URL欄の最後に `?access_code=<ACCESS_CODE>` を**追加**してEnterキーを押す
-   - 例：`https://company.development.terras.harutaka-dev.jp/jobs/ABC123/dashboard/interview-logs` → `https://company.development.terras.harutaka-dev.jp/jobs/ABC123/dashboard/interview-logs?access_code=<ACCESS_CODE>`
+   - 例：`https://company.development.nest.tsubasa-dev.example/jobs/ABC123/dashboard/interview-logs` → `https://company.development.nest.tsubasa-dev.example/jobs/ABC123/dashboard/interview-logs?access_code=<ACCESS_CODE>`
 
 ### 期待される結果
 
@@ -126,16 +126,16 @@ https://company.development.terras.harutaka-dev.jp/movie-seminar?access_code=<AC
 1. URL欄に以下をコピペして開く
 
 ```
-https://company.development.terras.harutaka-dev.jp/jobs/new?access_code=<ACCESS_CODE>
+https://company.development.nest.tsubasa-dev.example/jobs/new?access_code=<ACCESS_CODE>
 ```
 
-2. 募集新規作成フォームが表示されたら、**画面左上の harutaka のロゴ** をクリック
+2. 募集新規作成フォームが表示されたら、**画面左上の tsubasa のロゴ** をクリック
 3. 移動先のURL欄を見る
 
 ### 期待される結果
 
 - [x] トップページに戻る
-- [x] 戻ったあとのURL欄が `https://company.development.terras.harutaka-dev.jp/?access_code=<ACCESS_CODE>` になっている（**`?access_code=...` が消えていないこと**）
+- [x] 戻ったあとのURL欄が `https://company.development.nest.tsubasa-dev.example/?access_code=<ACCESS_CODE>` になっている（**`?access_code=...` が消えていないこと**）
 
 ---
 
@@ -146,7 +146,7 @@ https://company.development.terras.harutaka-dev.jp/jobs/new?access_code=<ACCESS_
 1. URL欄に以下をコピペして開く
 
 ```
-https://company.development.terras.harutaka-dev.jp/jobs/new?access_code=<ACCESS_CODE>
+https://company.development.nest.tsubasa-dev.example/jobs/new?access_code=<ACCESS_CODE>
 ```
 
 2. 募集新規作成フォームが表示されたら、**画面左上のホーム（家のアイコン）** をクリック
@@ -155,7 +155,7 @@ https://company.development.terras.harutaka-dev.jp/jobs/new?access_code=<ACCESS_
 ### 期待される結果
 
 - [x] トップページに戻る
-- [x] 戻ったあとのURL欄が `https://company.development.terras.harutaka-dev.jp/?access_code=<ACCESS_CODE>` になっている
+- [x] 戻ったあとのURL欄が `https://company.development.nest.tsubasa-dev.example/?access_code=<ACCESS_CODE>` になっている
 
 ---
 
@@ -166,7 +166,7 @@ https://company.development.terras.harutaka-dev.jp/jobs/new?access_code=<ACCESS_
 1. URL欄に以下をコピペして開く
 
 ```
-https://company.development.terras.harutaka-dev.jp/movie-seminar?access_code=<ACCESS_CODE>
+https://company.development.nest.tsubasa-dev.example/movie-seminar?access_code=<ACCESS_CODE>
 ```
 
 2. 一覧の中から **任意のセミナータイトル（青字のリンク）** をクリック
@@ -186,7 +186,7 @@ https://company.development.terras.harutaka-dev.jp/movie-seminar?access_code=<AC
 1. URL欄に以下をコピペして開く
 
 ```
-https://company.development.terras.harutaka-dev.jp/movie-seminar?access_code=<ACCESS_CODE>
+https://company.development.nest.tsubasa-dev.example/movie-seminar?access_code=<ACCESS_CODE>
 ```
 
 2. 一覧の中から任意のセミナーの **「レポートを見る」ボタン** をクリック
@@ -206,7 +206,7 @@ https://company.development.terras.harutaka-dev.jp/movie-seminar?access_code=<AC
 1. URL欄に以下をコピペして開く
 
 ```
-https://company.development.terras.harutaka-dev.jp/?access_code=<ACCESS_CODE>
+https://company.development.nest.tsubasa-dev.example/?access_code=<ACCESS_CODE>
 ```
 
 2. 一覧から **任意の募集** をクリック
@@ -226,7 +226,7 @@ https://company.development.terras.harutaka-dev.jp/?access_code=<ACCESS_CODE>
 1. URL欄に以下をコピペして開く
 
 ```
-https://company.development.terras.harutaka-dev.jp/?access_code=<ACCESS_CODE>
+https://company.development.nest.tsubasa-dev.example/?access_code=<ACCESS_CODE>
 ```
 
 2. 画面の **「+ 新規募集」ボタン** をクリック
@@ -235,7 +235,7 @@ https://company.development.terras.harutaka-dev.jp/?access_code=<ACCESS_CODE>
 ### 期待される結果
 
 - [x] 募集新規作成画面が開く
-- [x] URL欄が `https://company.development.terras.harutaka-dev.jp/jobs/new?access_code=<ACCESS_CODE>` になっている
+- [x] URL欄が `https://company.development.nest.tsubasa-dev.example/jobs/new?access_code=<ACCESS_CODE>` になっている
 
 ---
 
@@ -250,7 +250,7 @@ URLに `?access_code=...` などをつけずに普通に画面を移動した時
 1. URL欄に以下をコピペして開く（`?` 以降を**つけない**）
 
 ```
-https://company.development.terras.harutaka-dev.jp/
+https://company.development.nest.tsubasa-dev.example/
 ```
 
 2. 画面の **「+ 新規募集」ボタン** をクリック
@@ -258,7 +258,7 @@ https://company.development.terras.harutaka-dev.jp/
 
 ### 期待される結果
 
-- [x] URL欄が `https://company.development.terras.harutaka-dev.jp/jobs/new` になっている
+- [x] URL欄が `https://company.development.nest.tsubasa-dev.example/jobs/new` になっている
 - [x] **`?` がついていないこと**（`/jobs/new?` のように `?` だけ残っていないか確認）
 
 ---

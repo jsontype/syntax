@@ -9,8 +9,8 @@
 問題 1（3.7 Flash で面接が止まる）と問題 2（テンプレートで作ると画面の版とモデルがずれる）の設計・実装 TODO と、既存データを揃える SQL を置く。
 
 - 上流: `bug/2026/20261029-gemini-37-flash-interview-stop.md`、`discussion/2026/20261029-gemini-37-flash-interview-stop.md`
-- 関連: ilink-ai-backend PR #2513、PR #3462
-- 正本リポジトリ: ilink
+- 関連: wing-ai-backend PR #2513、PR #3462
+- 正本リポジトリ: wing
 
 ## 前提
 
@@ -22,7 +22,7 @@
 
 ## 設計
 
-### 問題 1（ilink-ai-backend）
+### 問題 1（wing-ai-backend）
 
 - `InterviewContext._resolve_model_for_section` で別のモデルに切り替えるときは、シーンの設定から `thinking_level` だけを外して渡す。切り替え先のモデルは自分の既定値を使う（3.7 Flash は `low`）
 - `temperature`・`max_tokens`・`thinking_budget`・`location` は今までどおり引き継ぐ
@@ -36,7 +36,7 @@
 
 ## TODO
 
-### Step 1: 3.7 Flash で止まらないようにする（ilink-ai-backend PR #2513、release/20261104）
+### Step 1: 3.7 Flash で止まらないようにする（wing-ai-backend PR #2513、release/20261104）
 
 - [x] `_resolve_model_for_section` でシーンの `thinking_level` を渡さない
 - [x] pytest: `test_section_model_drops_scene_thinking_level` を追加。品質ゲート 7327 passed, 334 skipped
@@ -70,7 +70,7 @@ D-4 が「画面の版に合わせてモデルを変える」に決まってか�
 
 | 順 | 環境 | タイミング |
 |---|---|---|
-| 1 | dev | ilink-ai-backend PR #2513 と PR #3462 が dev に出たあと |
+| 1 | dev | wing-ai-backend PR #2513 と PR #3462 が dev に出たあと |
 | 2 | stg | 2 つの PR が stg に出たあと |
 | 3 | 本番 | 2 つの PR が本番に出たあと |
 
@@ -163,6 +163,6 @@ ORDER BY j.company_code, j.code;
 
 ## 参照
 
-- ilink-ai-backend: `app/services/virtual_human_service/interview_context.py`（`_resolve_model_for_section`）、`tests/app/services/virtual_human_service/test_interview_context_section_model.py`
+- wing-ai-backend: `app/services/virtual_human_service/interview_context.py`（`_resolve_model_for_section`）、`tests/app/services/virtual_human_service/test_interview_context_section_model.py`
 - company-web: `services/company-web/src/types/agenda.ts`（`findTemplateSectionMaster`）、`services/company-web/src/components/contents/agenda/ai-interview/hooks/use-agendas.hook.ts`
 - 根拠の file:line は bug の「コード調査」

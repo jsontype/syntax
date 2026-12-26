@@ -1,7 +1,7 @@
 # LLM の待ち時間（打ち切りと再試行）の調査
 
 - 調査日: 2026-12-20。対象: 2026-12-07 0:00 〜 12-20 9:00（日本時間）のバックエンド（返答の生成）のログ
-- 実装: ilink-ai-backend origin/main `4e017c97a`、ilink-frontend origin/main `d9880b0e4`（リリース前のブランチに、関係するファイルの差分は無い）
+- 実装: wing-ai-backend origin/main `4e017c97a`、wing-frontend origin/main `d9880b0e4`（リリース前のブランチに、関係するファイルの差分は無い）
 - 「実測」はログの集計値、「シミュレーション」は実測の分布に待ち方だけを入れ替えた計算、「推定」はログとコードからの読み取り
 - 秒数は断りが無いかぎりバックエンドの中の時間。画面で見える時間（[../04-over-20s/research.md](../04-over-20s/research.md) の件数）とは数え方が違う（下の「数字の読み方」）
 
@@ -30,7 +30,7 @@ sequenceDiagram
 
 | 値 | いま | 場所 |
 |---|---|---|
-| 1 回の打ち切り（設定値） | 20 秒 | `ilink-ai-backend: app/utils/llm_invoke.py:54`（`LLM_INVOKE_TIMEOUT_SECONDS`） |
+| 1 回の打ち切り（設定値） | 20 秒 | `wing-ai-backend: app/utils/llm_invoke.py:54`（`LLM_INVOKE_TIMEOUT_SECONDS`） |
 | 実際に打ち切られる時刻 | 17.5〜18.5 秒（実測。120 回中 117 回がモデル側の 504、3 回が 20.0 秒の読み取りタイムアウト） | 設定値を `X-Server-Timeout` で送り、モデル側がそれより手前で締め切る。`llm_invoke.py:38-45` のコメントは「設定値の約 7 割」だが、いまの実測は約 9 割 |
 | 再試行の回数 | 1 回（計 2 回） | `llm_invoke.py:65`（`LLM_INVOKE_MAX_RETRIES`） |
 | 再試行までの待ち | 1.0 秒（回数ごとに 2 倍） | `llm_invoke.py:68,125,134` |
@@ -40,8 +40,8 @@ sequenceDiagram
 | フォールバック（別モデル・別リージョン） | 無い | — |
 | 設定で変える口 | 無い（コードの定数。環境変数なし） | `app/core/settings.py` に該当の項目なし |
 | レポートなど長い処理のタイムアウト | 60 秒（別の定数。今回の対象外） | `llm_invoke.py:58` |
-| 画面の再送 | 最大 3 回・1 秒あけて。タイムアウトなし | `ilink-frontend: src/components/features/v2/virtual-human-viewer/hooks/use-get-dialogue-request.hook.ts:23-24,129,147,212-216` |
-| バックエンドが 500 のとき | 状態を保存しないので、再送は最初からやり直す | `ilink-ai-backend: app/api/v1/interview_response.py:201-231` |
+| 画面の再送 | 最大 3 回・1 秒あけて。タイムアウトなし | `wing-frontend: src/components/features/v2/virtual-human-viewer/hooks/use-get-dialogue-request.hook.ts:23-24,129,147,212-216` |
+| バックエンドが 500 のとき | 状態を保存しないので、再送は最初からやり直す | `wing-ai-backend: app/api/v1/interview_response.py:201-231` |
 
 ### 共通の関数を通る呼び出し・通らない呼び出し
 
@@ -226,14 +226,14 @@ sequenceDiagram
 
 | 優先 | 案 | 変更箇所 | 効果（2 週。A の表） | リスク |
 |---|---|---|---|---|
-| 1 | 値を設定で変えられるようにする（既定値はいまのまま） | `ilink-ai-backend: app/core/settings.py`、`app/utils/llm_invoke.py:54,65,68` | 効果なし（後の案の前提）。秒数を再デプロイで調整できる | 小さい。モデルのクラスが定数を import しているので、参照の置き換えが 4 ファイルに及ぶ（`llm_models/*.py`） |
+| 1 | 値を設定で変えられるようにする（既定値はいまのまま） | `wing-ai-backend: app/core/settings.py`、`app/utils/llm_invoke.py:54,65,68` | 効果なし（後の案の前提）。秒数を再デプロイで調整できる | 小さい。モデルのクラスが定数を import しているので、参照の置き換えが 4 ファイルに及ぶ（`llm_models/*.py`） |
 | 2 | 打ち切り・再試行のログに、モデル・呼び出しの種類・何秒で切れたかを出す | `llm_invoke.py:119-140`、呼び出し側 3 箇所（`response_runtime.py:263`、`action_flow/runner.py:460`、`element_answer_checker.py:135`） | 効果の確認に必要。いまは失敗した呼び出しの種類・モデルが分からない | 小さい |
 | 3 | 5 秒で 2 本目を並行に出し、先に返ったほうを使う（1 本目は止めない） | `llm_invoke.py:98-143`（スレッドで 2 本目を出す。スレッドの置き方は `interview_context.py:46` に前例） | シミュレーション: 20 秒超 61 → 9。10 秒超 193 → 173（8 秒）/ 100（6 秒）/ 76（5 秒）。500 は増えない | 費用: 呼び出し +0.65%（5 秒のとき。8 秒なら +0.15%）。この増加は許容する。止めた側の呼び出しも最後まで走る（最長 20 秒）。モデル側が遅い時間帯に呼び出しが最大 2 倍になる。返答の重複・状態の二重保存は起きない（使うのは片方だけで、状態の更新は呼び出しのあと）。トレース（Langfuse）には 2 本とも残る |
 | 4 | 再試行までの待ち 1.0 秒を 0 にする | `llm_invoke.py:68` | シミュレーション: 20 秒超 61 → 56 | 小さい。レート制限は 2 週で 0 回 |
 | 5 | 打ち切りの秒数を短くする（単独） | `llm_invoke.py:54` | シミュレーション: 8 秒で 20 秒超 61 → 43、500 が 19 → 56、10 秒超 193 → 241 | **勧めない**。待てば成功する呼び出しを止める。設定値と実際の打ち切り時刻の対応も未確認 |
 | 6 | 再試行の回数を増やす（単独） | `llm_invoke.py:65` | シミュレーション: 500 が 19 → 12、20 秒超 61 → 65 | 最悪の待ちが 38 → 57 秒に延びる。画面の再送と役割が重なる |
 | 7 | 共通の関数を通らない呼び出しを通す・答えた要素の判定の待ちに上限を付ける | `competency_manager.py:237`、`embedded_questions_manager/main.py:287`、`interview_context.py:541` | 実測: 本体以外で 5 秒以上かかったターンが 38 件（最大 23 秒）。内訳は未計測 | 小さい |
-| — | 画面の再送（回数・タイムアウト）の見直し | `ilink-frontend: .../use-get-dialogue-request.hook.ts:23-24,129-216` | 3 回とも失敗の 15 ターンは 104〜125 秒待っている。案 3 を入れると 1 回の失敗が約 38 秒 → 約 23 秒（5 秒 ＋ 18 秒）になる | 返答を待つ間の表示・つなぎの発話と一緒に決める（[../01-response-prefetch/roadmap.md](../01-response-prefetch/roadmap.md)） |
+| — | 画面の再送（回数・タイムアウト）の見直し | `wing-frontend: .../use-get-dialogue-request.hook.ts:23-24,129-216` | 3 回とも失敗の 15 ターンは 104〜125 秒待っている。案 3 を入れると 1 回の失敗が約 38 秒 → 約 23 秒（5 秒 ＋ 18 秒）になる | 返答を待つ間の表示・つなぎの発話と一緒に決める（[../01-response-prefetch/roadmap.md](../01-response-prefetch/roadmap.md)） |
 
 別リージョンへの切り替え: 実装はできる（モデルの生成時に `location` を渡せる。`gemini_genai_oidc_model.py:163-165,228`）。ただし、いまはほぼ全部が `global`（98,408 回。`asia-northeast1` は 31 回）で、リージョンを固定したときの速さの実測が無い。効果は不明。
 
@@ -301,7 +301,7 @@ KPI は次の 2 つ。どちらも LLM の呼び出し 1 回あたりの割合�
 
 1 日（UTC）ずつ実行し、結果を手元で集計した。`__A__` / `__B__` を日付に置き換える（例: `2026-12-08 00:00:00` と `2026-12-09 00:00:00`。初日だけ `2026-12-06 15:00:00` から）。
 
-実行は `bq --quiet --format=csv --project_id=terras-entry-interview-prod query --use_legacy_sql=false --max_rows=3000000 "$(cat extract.sql)"`。
+実行は `bq --quiet --format=csv --project_id=nest-entry-interview-prod query --use_legacy_sql=false --max_rows=3000000 "$(cat extract.sql)"`。
 
 - BigQuery の使用量: 約 12.5 GB（各クエリの見積もりの上限の合計。1 日あたり 0.2〜3.4 GB。14 日分 ＋ 試し 1 回）。
 - 個人情報の列は取っていない。発話・返答・プロンプトの本文が入る行は、時刻と番号だけを取り出している。利用者の ID とインスタンスの ID はハッシュの先頭 8 桁。
@@ -316,7 +316,7 @@ WITH be0 AS (
     SAFE_CAST(JSON_VALUE(json_raw,'$.httpRequest.status') AS INT64) AS status
   FROM `jsontyper-logging-platform-prod.logging_app.raw_logs`
   WHERE event_timestamp >= '__A__' AND event_timestamp < '__B__'
-    AND gcp_pj_id = 'terras-entry-interview-prod' AND service_name = 'api-entry-interview-production'
+    AND gcp_pj_id = 'nest-entry-interview-prod' AND service_name = 'api-entry-interview-production'
 )
 SELECT FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%E6S', ts) AS ts, inst, IFNULL(SUBSTR(trace_id, -8), '') AS tr,
   CASE
