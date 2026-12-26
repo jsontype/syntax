@@ -1,0 +1,117 @@
+[검색앱 만들기]
+
+1. 다음 코드를 삭제
+  app1/insert.py
+  app1/search.py
+
+
+
+1. app1/docs.txt 생성 : 검색할 문서. 한 줄이 "카테고리|내용"
+  환불|환불은 구매 후 7일 이내에만 가능하다.
+  환불|개봉한 상품은 환불할 수 없다.
+  배송|배송은 결제 후 2~3일이 걸린다.
+  배송|제주와 도서 지역은 배송이 2일 더 걸린다.
+  회원|회원 등급은 실버, 골드, 플래티넘 세 가지다.
+  회원|골드 등급부터 배송비가 무료다.
+  결제|결제는 신용카드와 계좌이체를 지원한다.
+  결제|할부는 5만 원 이상 결제할 때만 가능하다.
+
+
+
+1. app1/index.py 생성 : docs.txt를 읽어서 DB에 넣는다. (색인)
+  import psycopg
+  from fastembed import TextEmbedding
+
+  DB_URL = "postgresql://postgres:secret@localhost:5433/postgres"
+
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+
+  # 1. docs.txt를 읽는다. 한 줄이 "카테고리|내용"
+  with open("docs.txt", encoding="utf-8") as f:
+      rows = [line.strip().split("|", 1) for line in f if line.strip()]
+
+  # 2. 내용을 임베딩한다.
+  vectors = list(model.embed([content for category, content in rows]))
+
+  # 3. 테이블을 비우고 다시 채운다. (색인 = 검색할 수 있게 미리 넣어 두는 작업)
+  with psycopg.connect(DB_URL) as conn:
+      conn.execute("TRUNCATE docs RESTART IDENTITY")
+      for (category, content), vector in zip(rows, vectors):
+          conn.execute(
+              "INSERT INTO docs (category, content, embedding) VALUES (%s, %s, %s::vector)",
+              (category, content, str(vector.tolist())),
+          )
+
+  print(len(rows), "건 색인")
+
+
+
+1. app1/app.py 생성 : 질문을 입력받아 검색 결과를 출력한다.
+  import psycopg
+  from fastembed import TextEmbedding
+
+  DB_URL = "postgresql://postgres:secret@localhost:5433/postgres"
+
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+
+
+  def search(conn, question, k=3):
+      vector = str(next(iter(model.embed([question]))).tolist())
+      return conn.execute(
+          """
+          SELECT category, content, 1 - (embedding <=> %s::vector) AS similarity
+          FROM docs
+          ORDER BY embedding <=> %s::vector
+          LIMIT %s
+          """,
+          (vector, vector, k),
+      ).fetchall()
+
+
+  # 질문을 입력받아 검색 결과를 출력한다. 빈 줄을 입력하면 끝난다.
+  with psycopg.connect(DB_URL) as conn:
+      while True:
+          question = input("질문> ").strip()
+          if not question:
+              break
+          for category, content, similarity in search(conn, question):
+              print(f"  {similarity:.3f} [{category}] {content}")
+
+
+
+1. 테스트
+  $ cd app1
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f schema.sql
+  $ python index.py
+  $ python app.py
+  결과
+    8 건 색인
+
+    질문> 카드로 낼 수 있어요?
+      0.578 [결제] 결제는 신용카드와 계좌이체를 지원한다.
+      0.341 [회원] 골드 등급부터 배송비가 무료다.
+      0.241 [회원] 회원 등급은 실버, 골드, 플래티넘 세 가지다.
+    질문> 섬에 사는데 언제 와요?
+      0.284 [배송] 제주와 도서 지역은 배송이 2일 더 걸린다.
+      0.147 [배송] 배송은 결제 후 2~3일이 걸린다.
+      0.119 [환불] 환불은 구매 후 7일 이내에만 가능하다.
+    질문> 돈 돌려받을 수 있나요?
+      0.407 [결제] 결제는 신용카드와 계좌이체를 지원한다.
+      0.394 [환불] 환불은 구매 후 7일 이내에만 가능하다.
+      0.390 [환불] 개봉한 상품은 환불할 수 없다.
+
+
+
+1. 앱의 구조
+  색인(index.py) : 문서가 바뀔 때 한 번 돌린다. 문서 → 임베딩 → DB
+  검색(app.py)  : 질문마다 돈다. 질문 → 임베딩 → DB에서 가까운 것 k개
+  이 둘로 나뉘는 것이 벡터 검색 앱의 기본 모양이다. RAG도 이 위에 "찾은 문서를 LLM에 넘긴다"가 붙을 뿐이다.
+    상세: 같은 rag 묶음의 2-rag 노트 참조
+
+
+
+1. 주의 : 1위가 항상 정답은 아니다.
+  "돈 돌려받을 수 있나요?"의 1위가 결제 문서다. 문서가 6건이던 앞 단계에서는 환불 문서가 1위였다.
+    문서가 늘어나면 더 헷갈리는 문서도 같이 늘어난다.
+  그래서 k를 1이 아니라 여유 있게 잡는다. 정답인 환불 문서는 2위와 3위에 들어와 있다.
+  더 줄이는 방법(카테고리 필터, 유사도 기준)은 중급의 검색앱에서 한다.

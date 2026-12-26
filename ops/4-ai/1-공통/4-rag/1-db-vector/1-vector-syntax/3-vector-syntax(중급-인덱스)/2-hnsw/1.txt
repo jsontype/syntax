@@ -1,0 +1,104 @@
+[HNSW 인덱스 - 근사 검색]
+
+1. HNSW 인덱스 쓰는 법 요약
+  인덱스 만든다. → 실행 계획이 바뀐 것을 확인한다. → 정확 검색과 결과를 비교한다.
+
+
+
+1. 근사 검색(ANN) 정의
+  ANN이란, Approximate Nearest Neighbor의 약자로서,
+    전부 뒤지지 않고 "아마 가장 가까울 것 같은 곳"만 뒤져서 빨리 찾는 방식이다.
+  조금 틀릴 수 있다. 정확도(recall)와 속도를 맞바꾼다.
+    recall : 진짜 상위 k개 중 몇 개를 찾았는가. 10개 중 9개면 0.9
+  B-tree는 크다/작다로 정렬하는 구조라 벡터 거리에는 쓸 수 없다. 그래서 벡터 전용 인덱스가 따로 있다.
+    상세: dev/backend의 postgresql 인덱스 노트 참조
+
+
+
+1. ★★ HNSW 특징
+  HNSW란, Hierarchical Navigable Small World의 약자로서, 가까운 벡터끼리 선으로 이어 둔 그래프다.
+  검색할 때는 그래프를 타고 질문 벡터 쪽으로 가까워지는 방향으로만 이동한다.
+  검색이 빠르고 정확도가 높다. 대신 인덱스를 만드는 시간이 길고 메모리를 더 쓴다.
+  pgvector에서 먼저 고르는 인덱스다.
+
+
+
+1. app1/index.sql 생성
+  -- 다시 실행해도 되도록 먼저 지운다.
+  DROP INDEX IF EXISTS idx_big_hnsw;
+
+  -- 1. HNSW 인덱스를 만든다. L2 거리(<->)로 찾을 것이므로 vector_l2_ops
+  CREATE INDEX idx_big_hnsw ON big_items USING hnsw (embedding vector_l2_ops);
+
+
+
+1. app1/explain.sql 수정
+  -- 2. 같은 쿼리의 실행 계획을 다시 본다. Seq Scan이 Index Scan으로 바뀐다.
+  EXPLAIN ANALYZE
+  SELECT id FROM big_items
+  ORDER BY embedding <-> (SELECT embedding FROM big_items WHERE id = 1)
+  LIMIT 5;
+
+  -- 3. 인덱스 검색(근사) 결과
+  SELECT array_agg(id) AS approx FROM (
+    SELECT id FROM big_items
+    ORDER BY embedding <-> (SELECT embedding FROM big_items WHERE id = 1)
+    LIMIT 10
+  ) AS t;
+
+  -- 4. 정확 검색 결과와 비교한다. 인덱스를 잠깐 끄면 정확 검색이 된다.
+  SET enable_indexscan = off;
+
+  SELECT array_agg(id) AS exact FROM (
+    SELECT id FROM big_items
+    ORDER BY embedding <-> (SELECT embedding FROM big_items WHERE id = 1)
+    LIMIT 10
+  ) AS t;
+
+  RESET enable_indexscan;
+
+  -- 5. 검색 옵션 ef_search : 후보를 몇 개까지 들고 다닐지. 올리면 정확도↑ 속도↓ (기본 40)
+  SHOW hnsw.ef_search;
+  SET hnsw.ef_search = 100;
+
+  SELECT array_agg(id) AS approx_100 FROM (
+    SELECT id FROM big_items
+    ORDER BY embedding <-> (SELECT embedding FROM big_items WHERE id = 1)
+    LIMIT 10
+  ) AS t;
+
+  RESET hnsw.ef_search;
+
+
+
+1. 테스트 (앞 단계의 seed.sql을 먼저 실행해 둔다)
+  $ cd app1
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f index.sql
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f explain.sql
+  결과 (실행 계획은 핵심 줄만 옮겼다)
+    Limit
+      ->  Index Scan using idx_big_hnsw on big_items  (actual ... rows=5 ...)
+            Order By: (embedding <-> ...)
+    Execution Time: 0.364 ms
+
+    approx     : {1,2718,1182,4740,6841,177,325,6044,8864,2416}
+    exact      : {1,2718,1182,4740,6841,177,325,6044,8864,2416}
+    approx_100 : {1,2718,1182,4740,6841,177,325,6044,8864,2416}
+
+
+
+1. 결과 읽는 법
+  Seq Scan + Sort 가 Index Scan using idx_big_hnsw 로 바뀌었다. 1만 건을 다 읽지 않고 5건을 찾았다.
+  시간은 앞 단계의 3.470 ms에서 0.364 ms로 줄었다. (숫자는 환경마다 다르다. 줄어드는 방향을 본다)
+  이 데이터에서는 근사 결과가 정확 결과와 10개 모두 같았다. (recall 1.0)
+    ef_search를 100으로 올려도 결과가 같다. 이미 다 찾고 있기 때문이다.
+  데이터가 달라지면 일부를 놓칠 수 있다. 그때 ef_search를 올린다. 반드시 자기 데이터로 4번처럼 비교해서 정한다.
+
+
+
+1. 보충 : 인덱스를 만들 때의 옵션
+  CREATE INDEX ... USING hnsw (embedding vector_l2_ops) WITH (m = 16, ef_construction = 64);
+    m : 한 벡터에서 이어 두는 선의 수 (기본 16)
+    ef_construction : 만들 때 들고 다니는 후보 수 (기본 64). 올리면 품질↑ 만드는 시간↑
+  기본값으로 시작하고, recall이 모자랄 때만 건드린다.
+  인덱스는 초기 데이터를 넣은 뒤에 만드는 쪽이 빠르다.

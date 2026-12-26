@@ -54,7 +54,7 @@ JavaScript가 손에 익을 때까지 `dev/frontend/` 안에 있는다. 프레�
 
 ## 프론트엔드 다음
 
-`dev/frontend/3-js/4-syntax(고급-api전)` 이 익숙해지면 `dev/backend/` 다. 컴퓨터 과학 노트, Express, Swagger, Go, PostgreSQL, 벡터DB, RAG, LangGraph. `3-api-swagger(할차례)` 가 지금 할 차례다. `6-db-vector`, `7-ai-rag`, `8-ai-langgraph` 는 뒤가 앞을 전제로 하니 번호 순으로 본다. `6-db-vector/1-vector-syntax` 는 `1-vector-준비하기`, `2-vector-syntax(초급-기초)`, `3-vector-syntax(중급-인덱스)` 순으로, 각 단계의 `app1` 을 직접 실행하며 따라간다. `7-ai-rag/1-rag-syntax` 는 `1-rag-준비하기`, `2-rag-syntax(초급-기초)`, `3-rag-syntax(중급-품질)` 순으로, `8-ai-langgraph/1-langgraph-syntax` 는 `1-langgraph-준비하기`, `2-langgraph-syntax(초급-기초)`, `3-langgraph-syntax(중급-llm연결)` 순으로 같은 식으로 따라간다. `[old](window)` 는 보관용이다.
+`dev/frontend/3-js/4-syntax(고급-api전)` 이 익숙해지면 `dev/backend/` 다. 컴퓨터 과학 노트, Express, Swagger, Go, PostgreSQL. `3-api-swagger(할차례)` 가 지금 할 차례다. 벡터DB · RAG · LangGraph 는 `ops/4-ai/1-공통/4-rag` 로 옮겼다. PostgreSQL 까지 끝낸 뒤에 연다. `[old](window)` 는 보관용이다.
 
 ## ops, 도구와 일하는 법
 
@@ -72,9 +72,12 @@ JavaScript가 손에 익을 때까지 `dev/frontend/` 안에 있는다. 프레�
    애드센스 연동, 크롬 확장 만들기, 비트코인 분석, 스트라이프 결제 연동. 일이 그 노트를 필요로 할 때 연다.
 
 4. `ops/4-ai`
-   `1.txt` 가 Cursor · Claude · Codex 를 언제 쓰는지 한 장으로 가른다. 그다음 `1-claude`, `2-cursor`, `3-codex`, `4-활용`(MCP 서버, PR 에이전트, Cursor 리뷰 자동화), `5-survive`(AI 시대 엔지니어 생존 커리큘럼. `1.txt` 가 목차다). 프레임워크 하나로 앱을 만들어 본 뒤에 연다.
-   - `1-claude/1-.claude`: Claude Code 설정을 한 단계에 하나씩 붙이는 실습 트랙. `1-claude-준비하기`, `2-claude-syntax(초급-안내와절차)`, `3-claude-syntax(중급-차단과게이트)` 순으로, 각 단계의 `app1` 과 비교하며 따라간다.
-   - `1-claude/2-ai구동개발체계구축`: 하네스 구동 개발체계 구축 과정. `1.txt` 가 목차다. 투입 전에 1~3장(하네스, 테스트 전략, 전달력), 첫 달에 4~5장(컨설팅 진행법, 애자일 · XP 코칭), 그 뒤에 6~7장(아키텍처 현대화, 기반 기술).
+   `1-공통` 이 도구를 가리지 않는 공통 노트, `2-claude`, `3-cursor`, `4-codex` 가 도구별 노트다. 프레임워크 하나로 앱을 만들어 본 뒤에 연다.
+   - `1-공통`: `1-agent-선정기준`(Cursor · Claude · Codex 를 언제 쓰는지 한 장으로 가른다), `2-mcp-server(외부api연계)`, `3-pr-agent(리뷰자동화)`, `4-rag`.
+   - `1-공통/4-rag`: 벡터DB → RAG → LangGraph 묶음. `1-db-vector`, `2-rag`, `3-langgraph` 는 뒤가 앞을 전제로 하니 번호 순으로 본다. 각 폴더의 `1.txt` 가 개요, `1-*-syntax` 아래 `1-*-준비하기`, `2-*-syntax(초급-…)`, `3-*-syntax(중급-…)` 순으로 각 단계의 `app1` 을 직접 실행하며 따라간다. `dev/backend` 의 PostgreSQL 을 끝낸 뒤에 연다.
+   - `2-claude/1-.claude`: Claude Code 설정을 한 단계에 하나씩 붙이는 실습 트랙. `1-claude-준비하기`, `2-claude-syntax(초급-안내와절차)`, `3-claude-syntax(중급-차단과게이트)` 순으로, 각 단계의 `app1` 과 비교하며 따라간다. `4-claude-.claude원본` 은 현장 설정을 이름만 바꿔 그대로 둔 참고용이다.
+   - `2-claude/2-ai구동개발체계구축`: 하네스 구동 개발체계 구축 과정. `1.txt` 가 목차다. 투입 전에 1~3장(하네스, 테스트 전략, 전달력), 첫 달에 4~5장(컨설팅 진행법, 애자일 · XP 코칭), 그 뒤에 6~7장(아키텍처 현대화, 기반 기술).
+   - `3-cursor`: `1-cursor-설정`, `2-cursor-리뷰`(리뷰 자동화 세팅). `4-codex`: `1-codex-설정`(LiteLLM 연동).
 
 5. `ops/etc`
    - `1-assets`: 예제가 쓰는 이미지 · 음악(`1-statics`)과 CSV · SQL mock 데이터(`2-mock-db`). 따로 읽지 않는다.

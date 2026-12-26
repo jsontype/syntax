@@ -1,0 +1,215 @@
+[hybrid search - 벡터 검색과 키워드 검색을 합치기]
+
+1. hybrid search 하는 법 요약
+  벡터 검색으로 순위를 매긴다. → 키워드 검색으로 순위를 매긴다. → 두 순위를 합쳐서(RRF) 다시 줄을 세운다.
+
+
+
+1. hybrid search 정의
+  벡터 검색과 키워드 검색을 같이 돌려서 결과를 합치는 검색이다.
+  벡터 검색   : 뜻이 가까운 것을 찾는다. 글자가 달라도 찾는다. 대신 짧은 질문이나 딱 맞는 단어를 놓칠 때가 있다.
+  키워드 검색 : 글자가 겹치는 것을 찾는다. 단어가 그대로 있으면 확실히 찾는다. 대신 표현이 다르면 못 찾는다.
+  약한 곳이 서로 반대라서, 합치면 놓치는 질문이 줄어든다.
+
+
+
+1. ★★ BM25 와 RRF
+  BM25 : 키워드 검색의 점수 계산법이다. 질문의 단어가 문서에 있으면 점수를 준다.
+    여러 문서에 다 나오는 흔한 단어는 점수가 작고, 몇 군데에만 나오는 드문 단어는 점수가 크다.
+  RRF(Reciprocal Rank Fusion) : 두 검색의 결과를 합치는 방법이다. 점수가 아니라 순위를 쓴다.
+    청크마다 1/(60+순위)를 더한다. 양쪽에서 다 위에 있는 청크가 가장 높아진다.
+    벡터의 유사도와 BM25 점수는 단위가 달라서 그대로 더할 수 없다. 그래서 순위로 합친다.
+
+
+
+1. 설치 (2단계와 같다)
+  app1/requirements.txt 생성
+    fastembed
+    numpy
+  $ cd app1
+  $ pip install -r requirements.txt
+  - 이번 단계도 API 키를 쓰지 않는다. BM25 는 직접 짠다. 라이브러리를 더 깔지 않는다.
+
+
+
+1. 다음 코드를 삭제
+  app1/search.py
+
+
+
+1. app1/docs.txt 생성 (2단계와 같다)
+  환불은 구매 후 7일 이내에만 가능하다. 개봉한 상품은 환불할 수 없다.
+
+  교환은 구매 후 14일 이내에 가능하다. 교환할 때 드는 배송비는 고객이 낸다.
+
+  배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+
+  회원 등급은 실버, 골드, 플래티넘 세 가지다. 골드부터 배송비가 무료다.
+
+  결제는 신용카드와 계좌이체를 지원한다. 할부는 5만 원 이상 결제할 때만 가능하다.
+
+  고객센터는 평일 오전 9시부터 오후 6시까지 운영한다. 주말과 공휴일은 쉰다.
+
+  무선 청소기 AX-200 은 무게가 1.2kg 이다. 한 번 충전하면 40분 동안 쓸 수 있다.
+
+  무선 청소기 AX-300 은 무게가 1.5kg 이다. 한 번 충전하면 60분 동안 쓸 수 있다.
+
+  공기청정기 PF-10 은 필터를 6개월마다 교체한다. 필터는 고객센터에서 살 수 있다.
+
+  쿠폰은 한 번 결제할 때 한 장만 쓸 수 있다. 쿠폰으로 할인받은 금액은 환불할 때 돌려주지 않는다.
+
+
+
+1. app1/hybrid.py 생성
+  import math
+  import sys
+  from collections import Counter
+
+  import numpy as np
+  from fastembed import TextEmbedding
+
+  # 1. 청크 : 빈 줄로 나눈 문단 하나가 청크 하나다.
+  with open("docs.txt", encoding="utf-8") as f:
+      chunks = [c.strip() for c in f.read().split("\n\n") if c.strip()]
+
+  # 2. 벡터 검색 준비 : 청크를 임베딩해 둔다.
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+  vectors = np.array(list(model.embed(chunks)))
+
+
+  # 3. 키워드 검색 준비 : 글을 두 글자씩 잘라서 토큰으로 쓴다. ("환불은" → "환불", "불은")
+  #    형태소 분석기가 없어도 "환불은"과 "환불하고"가 "환불"에서 만난다.
+  def tokenize(text):
+      tokens = []
+      for word in text.lower().split():
+          word = "".join(ch for ch in word if ch.isalnum())
+          tokens += [word[i : i + 2] for i in range(len(word) - 1)] or [word]
+      return [token for token in tokens if token]
+
+
+  chunk_tokens = [tokenize(chunk) for chunk in chunks]
+  df = Counter(token for tokens in chunk_tokens for token in set(tokens))  # 그 토큰이 나오는 청크 수
+  avg_len = sum(len(tokens) for tokens in chunk_tokens) / len(chunks)
+
+
+  # 4. 벡터 검색 : (점수, 청크 번호)를 점수가 높은 순으로 돌려준다.
+  def vector_search(question):
+      q = next(iter(model.embed([question])))
+      scores = vectors @ q / (np.linalg.norm(vectors, axis=1) * np.linalg.norm(q))
+      return sorted(((float(score), i) for i, score in enumerate(scores)), reverse=True)
+
+
+  # 5. 키워드 검색(BM25) : 질문의 토큰이 청크에 있으면 점수를 준다. 드문 토큰일수록 점수가 크다.
+  #    겹치는 토큰이 하나도 없는 청크는 결과에 넣지 않는다.
+  def keyword_search(question, k1=1.5, b=0.75):
+      results = []
+      for i, tokens in enumerate(chunk_tokens):
+          tf = Counter(tokens)
+          score = 0.0
+          for token in set(tokenize(question)):
+              if token in tf:
+                  idf = math.log(1 + (len(chunks) - df[token] + 0.5) / (df[token] + 0.5))
+                  score += idf * tf[token] * (k1 + 1) / (tf[token] + k1 * (1 - b + b * len(tokens) / avg_len))
+          if score > 0:
+              results.append((score, i))
+      return sorted(results, reverse=True)
+
+
+  # 6. hybrid(RRF) : 두 검색의 점수가 아니라 "순위"를 합친다. 청크마다 1/(60+순위)를 더한다.
+  def hybrid_search(question, c=60):
+      scores = Counter()
+      for results in (vector_search(question), keyword_search(question)):
+          for rank, (score, i) in enumerate(results, 1):
+              scores[i] += 1 / (c + rank)
+      return sorted(((score, i) for i, score in scores.items()), reverse=True)
+
+
+  # 7. 세 가지 검색 결과를 3위까지 출력한다.
+  question = sys.argv[1] if len(sys.argv) > 1 else "할부 되나요?"
+  print("질문:", question)
+  for name, search in [("벡터", vector_search), ("키워드", keyword_search), ("hybrid", hybrid_search)]:
+      print(name)
+      results = search(question)[:3]
+      for rank, (score, i) in enumerate(results, 1):
+          print(f"  {rank}위 {score:.4f} {chunks[i]}")
+      if not results:
+          print("  (겹치는 글자가 없다)")
+
+
+
+1. 테스트
+  $ cd app1
+  $ python hybrid.py
+  $ python hybrid.py "토요일에 전화해도 돼요?"
+  $ python hybrid.py "돈 돌려받고 싶어요"
+  결과
+    질문: 할부 되나요?
+    벡터
+      1위 0.1471 쿠폰은 한 번 결제할 때 한 장만 쓸 수 있다. 쿠폰으로 할인받은 금액은 환불할 때 돌려주지 않는다.
+      2위 0.0904 환불은 구매 후 7일 이내에만 가능하다. 개봉한 상품은 환불할 수 없다.
+      3위 0.0902 교환은 구매 후 14일 이내에 가능하다. 교환할 때 드는 배송비는 고객이 낸다.
+    키워드
+      1위 1.9503 결제는 신용카드와 계좌이체를 지원한다. 할부는 5만 원 이상 결제할 때만 가능하다.
+    hybrid
+      1위 0.0318 결제는 신용카드와 계좌이체를 지원한다. 할부는 5만 원 이상 결제할 때만 가능하다.
+      2위 0.0164 쿠폰은 한 번 결제할 때 한 장만 쓸 수 있다. 쿠폰으로 할인받은 금액은 환불할 때 돌려주지 않는다.
+      3위 0.0161 환불은 구매 후 7일 이내에만 가능하다. 개봉한 상품은 환불할 수 없다.
+
+    질문: 토요일에 전화해도 돼요?
+    벡터
+      1위 0.3468 고객센터는 평일 오전 9시부터 오후 6시까지 운영한다. 주말과 공휴일은 쉰다.
+      2위 0.1387 배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+      3위 0.1000 교환은 구매 후 14일 이내에 가능하다. 교환할 때 드는 배송비는 고객이 낸다.
+    키워드
+      (겹치는 글자가 없다)
+    hybrid
+      1위 0.0164 고객센터는 평일 오전 9시부터 오후 6시까지 운영한다. 주말과 공휴일은 쉰다.
+      2위 0.0161 배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+      3위 0.0159 교환은 구매 후 14일 이내에 가능하다. 교환할 때 드는 배송비는 고객이 낸다.
+
+    질문: 돈 돌려받고 싶어요
+    벡터
+      1위 0.1207 쿠폰은 한 번 결제할 때 한 장만 쓸 수 있다. 쿠폰으로 할인받은 금액은 환불할 때 돌려주지 않는다.
+      2위 0.1021 배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+      3위 0.0889 회원 등급은 실버, 골드, 플래티넘 세 가지다. 골드부터 배송비가 무료다.
+    키워드
+      1위 1.8109 쿠폰은 한 번 결제할 때 한 장만 쓸 수 있다. 쿠폰으로 할인받은 금액은 환불할 때 돌려주지 않는다.
+    hybrid
+      1위 0.0328 쿠폰은 한 번 결제할 때 한 장만 쓸 수 있다. 쿠폰으로 할인받은 금액은 환불할 때 돌려주지 않는다.
+      2위 0.0161 배송은 결제 후 2~3일이 걸린다. 제주와 도서 지역은 2일이 더 걸린다.
+      3위 0.0159 회원 등급은 실버, 골드, 플래티넘 세 가지다. 골드부터 배송비가 무료다.
+
+
+
+1. ★★ 결과 읽는 법
+  "할부 되나요?" : 벡터는 3위 안에 정답(결제 청크)이 없다. 키워드는 "할부"라는 글자로 정답 하나만 찾았다. 합치니 정답이 1위다.
+  "토요일에 전화해도 돼요?" : 키워드는 겹치는 글자가 없어서 아무것도 못 찾았다. 벡터가 뜻으로 고객센터 청크를 찾았다. 합쳐도 1위다.
+    한쪽이 못 찾는 질문을 다른 쪽이 메워 준다.
+  "돈 돌려받고 싶어요" : 정답은 환불 청크다. 벡터도 키워드도 쿠폰 청크를 1위로 골랐다. 둘 다 틀리면 합쳐도 틀린다.
+    문서에는 "환불"이라고 쓰여 있고 질문은 "돈 돌려받고"라고 한다. 글자가 겹치지 않고, 이 모델은 뜻으로도 잇지 못했다.
+  세 점수는 단위가 다르다. 벡터는 코사인 유사도, 키워드는 BM25 점수, hybrid 는 1/(60+순위)의 합이다. 서로 비교하지 않는다.
+
+
+
+1. ★★ 코드 읽는 법
+  tokenize() : 낱말을 두 글자씩 겹쳐서 자른다. "환불은" → "환불", "불은" / "AX-300" → "ax", "x3", "30", "00"
+    한국어는 낱말에 조사가 붙는다. 낱말째로 비교하면 "환불은"과 "환불하고"는 다른 글자다. 두 글자로 자르면 "환불"에서 만난다.
+  df : 그 토큰이 몇 개의 청크에 나오는지 센 것이다. 적게 나오는 토큰일수록 idf 가 커져서 점수를 많이 받는다.
+  keyword_search() 는 점수가 0인 청크를 결과에 넣지 않는다. 겹치는 글자가 없는 청크에 순위를 주면 안 되기 때문이다.
+  hybrid_search() 의 60 : RRF에서 흔히 쓰는 값이다. 클수록 1위와 2위의 차이가 완만해진다.
+
+
+
+1. 주의
+  둘 다 못 찾는 질문은 hybrid 로도 못 고친다. 이때는 다른 방법을 쓴다.
+    문서에 그 표현을 넣는다. (환불 문단에 "돈을 돌려받는다"는 말을 같이 적는다)
+    임베딩 모델을 더 큰 것으로 바꾼다. 전부 다시 임베딩해야 한다.
+    질문을 고쳐서 다시 검색한다. LLM에게 질문을 검색에 맞는 말로 바꾸게 한다.
+      상세: 같은 rag 묶음의 3-langgraph 노트 참조
+  두 글자씩 자르는 것은 형태소 분석기 없이 돌리려는 간단한 방법이다. 실무에서는 검색 엔진의 한국어 분석기를 쓴다.
+
+
+
+1. 보충 : rerank
+  후보를 넉넉히 뽑은 뒤(예: 20개) 별도의 모델로 질문과 청크를 다시 채점해서, 위의 몇 개만 LLM에 넘기는 방법이다.
+  hybrid 로 후보를 모으고 rerank 로 순서를 다시 매기는 조합을 많이 쓴다. 모델을 하나 더 돌리는 만큼 느려진다.

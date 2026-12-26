@@ -1,0 +1,403 @@
+[RAG 앱 중급 - pgvector, 출처, hybrid search, 평가]
+
+1. 초급의 RAG 앱에 중급에서 배운 것을 전부 넣는다.
+  pgvector : 청크와 벡터를 DB에 저장한다. 벡터 인덱스(HNSW)와 필터 컬럼 인덱스를 건다.
+  출처     : 청크마다 문서 이름을 같이 저장한다. 임베딩할 때도 내용 앞에 붙인다.
+  hybrid   : 벡터 검색(DB)과 키워드 검색(BM25)을 RRF 로 합친다.
+  필터     : "ax-300: 보증 기간이 얼마예요?" 처럼 쓰면 그 문서 안에서만 찾는다.
+  평가     : eval.py 로 recall@k 를 잰다.
+
+
+
+1. 다음 코드를 삭제
+  app1/rag.py
+
+
+
+1. 그대로 두는 것 (6단계와 같다)
+  app1/requirements.txt
+  app1/docker-compose.yml
+  app1/docs 폴더 (order.txt, member.txt, ax-200.txt, ax-300.txt, pf-10.txt)
+
+
+
+1. app1/schema.sql 수정 : 벡터 인덱스를 추가한다.
+  -- 1. 확장을 켠다. (DB마다 한 번)
+  CREATE EXTENSION IF NOT EXISTS vector;
+
+  -- 2. 다시 실행해도 되도록 먼저 지운다.
+  DROP TABLE IF EXISTS chunks;
+
+  -- 3. 청크 테이블 : 출처, 내용, 벡터
+  CREATE TABLE chunks (
+    id bigserial PRIMARY KEY,
+    source text NOT NULL,
+    content text NOT NULL,
+    embedding vector(384) NOT NULL
+  );
+
+  -- 4. 인덱스 : 필터 컬럼에는 B-tree, 벡터 컬럼에는 HNSW(코사인)
+  CREATE INDEX chunks_source_idx ON chunks (source);
+  CREATE INDEX chunks_embedding_idx ON chunks USING hnsw (embedding vector_cosine_ops);
+
+
+
+1. app1/index.py 수정 : 내용 앞에 출처를 붙여서 임베딩한다.
+  import os
+
+  import psycopg
+  from fastembed import TextEmbedding
+
+  DB_URL = "postgresql://postgres:secret@localhost:5433/postgres"
+
+  # 1. 청크 : docs 폴더의 파일을 하나씩 읽어서 문단 단위로 자른다. 출처는 파일 이름에서 .txt 를 뗀 것이다.
+  rows = []
+  for name in sorted(os.listdir("docs")):
+      source = name.removesuffix(".txt")
+      with open(os.path.join("docs", name), encoding="utf-8") as f:
+          for chunk in f.read().split("\n\n"):
+              if chunk.strip():
+                  rows.append((source, chunk.strip()))
+
+  # 2. 임베딩 : 내용 앞에 출처를 붙여서 벡터로 바꾼다.
+  #    "보증 기간은 구매한 날부터 2년이다." 에는 제품 이름이 없다. 출처를 붙여야 어느 제품의 문단인지가 벡터에 들어간다.
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+  vectors = list(model.embed([f"{source} {content}" for source, content in rows]))
+
+  # 3. 저장 : 테이블을 비우고 출처, 내용, 벡터를 같이 넣는다.
+  with psycopg.connect(DB_URL) as conn:
+      conn.execute("TRUNCATE chunks RESTART IDENTITY")
+      for (source, content), vector in zip(rows, vectors):
+          conn.execute(
+              "INSERT INTO chunks (source, content, embedding) VALUES (%s, %s, %s::vector)",
+              (source, content, str(vector.tolist())),
+          )
+
+  print(len(rows), "건 색인")
+
+
+
+1. app1/search.py 생성 : 검색을 한 파일에 모은다. app.py 와 eval.py 가 같이 쓴다.
+  import math
+  from collections import Counter
+
+  import psycopg
+  from fastembed import TextEmbedding
+
+  DB_URL = "postgresql://postgres:secret@localhost:5433/postgres"
+
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+
+  # 1. 키워드 검색에 쓸 청크를 DB에서 한 번 읽어 온다. {id: (출처, 내용)}
+  with psycopg.connect(DB_URL) as conn:
+      chunks = {id: (source, content) for id, source, content in conn.execute("SELECT id, source, content FROM chunks ORDER BY id").fetchall()}
+
+
+  # 2. 키워드 검색 준비 : 두 글자씩 잘라서 토큰으로 쓴다. 출처도 같이 넣어서 "AX-300" 이라는 글자로도 찾게 한다.
+  def tokenize(text):
+      tokens = []
+      for word in text.lower().split():
+          word = "".join(ch for ch in word if ch.isalnum())
+          tokens += [word[i : i + 2] for i in range(len(word) - 1)] or [word]
+      return [token for token in tokens if token]
+
+
+  chunk_tokens = {id: tokenize(f"{source} {content}") for id, (source, content) in chunks.items()}
+  df = Counter(token for tokens in chunk_tokens.values() for token in set(tokens))
+  avg_len = sum(len(tokens) for tokens in chunk_tokens.values()) / len(chunks)
+
+
+  # 3. 벡터 검색 : DB가 한다. source 를 주면 그 문서 안에서만 찾는다. 청크 id 를 가까운 순으로 돌려준다.
+  def vector_search(conn, question, source=None, limit=10):
+      vector = str(next(iter(model.embed([question]))).tolist())
+      where = "WHERE source = %s" if source else ""
+      params = ([source] if source else []) + [vector, limit]
+      rows = conn.execute(f"SELECT id FROM chunks {where} ORDER BY embedding <=> %s::vector LIMIT %s", params).fetchall()
+      return [id for (id,) in rows]
+
+
+  # 4. 키워드 검색(BM25) : 파이썬에서 한다. 겹치는 토큰이 없는 청크는 결과에 넣지 않는다.
+  def keyword_search(question, source=None, k1=1.5, b=0.75):
+      scores = {}
+      for id, tokens in chunk_tokens.items():
+          if source and chunks[id][0] != source:
+              continue
+          tf = Counter(tokens)
+          score = 0.0
+          for token in set(tokenize(question)):
+              if token in tf:
+                  idf = math.log(1 + (len(chunks) - df[token] + 0.5) / (df[token] + 0.5))
+                  score += idf * tf[token] * (k1 + 1) / (tf[token] + k1 * (1 - b + b * len(tokens) / avg_len))
+          if score > 0:
+              scores[id] = score
+      return sorted(scores, key=scores.get, reverse=True)
+
+
+  # 5. hybrid(RRF) : 두 검색의 순위를 합쳐서 청크 id 를 돌려준다.
+  def hybrid_search(conn, question, source=None):
+      scores = Counter()
+      for ids in (vector_search(conn, question, source), keyword_search(question, source)):
+          for rank, id in enumerate(ids, 1):
+              scores[id] += 1 / (60 + rank)
+      return [id for id, score in scores.most_common()]
+
+
+  # 6. 앱이 부르는 검색 : hybrid 로 찾아서 위에서 k개의 (출처, 내용)을 돌려준다.
+  def search(conn, question, k=3, source=None):
+      return [chunks[id] for id in hybrid_search(conn, question, source)[:k]]
+
+
+
+1. app1/app.py 생성 : 질문을 입력받아 답과 근거를 출력한다.
+  import os
+
+  import anthropic
+  import psycopg
+
+  from search import DB_URL, search
+
+  # 생성 모델. 싸고 빠른 쪽이 필요하면 claude-haiku-5-5 로 바꾼다.
+  LLM = "claude-opus-5-5"
+
+  SYSTEM = """[자료]에 있는 내용만으로 답한다.
+  자료마다 번호와 (출처)가 붙어 있다. 출처는 그 자료가 어느 문서에서 왔는지를 뜻한다.
+  질문이 특정 제품을 묻는데 그 제품의 자료가 없으면, 다른 제품의 자료로 답하지 않는다.
+  자료에 없는 것은 추측하지 말고 '자료에 없음'이라고만 답한다.
+  답한 문장 끝에는 근거가 된 자료 번호를 [1]처럼 적는다."""
+
+
+  # 1. 프롬프트 조립 : 자료마다 번호와 출처를 붙인다.
+  def build_prompt(question, found):
+      context = "\n".join(f"[{n}] ({source}) {content}" for n, (source, content) in enumerate(found, 1))
+      return f"[자료]\n{context}\n\n[질문]\n{question}"
+
+
+  # 2. 생성
+  def answer(client, question, found):
+      response = client.messages.create(
+          model=LLM,
+          max_tokens=16000,
+          system=SYSTEM,
+          messages=[{"role": "user", "content": build_prompt(question, found)}],
+      )
+      if response.stop_reason == "refusal":
+          return "모델이 답변을 거절했다."
+      return "".join(block.text for block in response.content if block.type == "text")
+
+
+  # 3. 질문을 입력받아 답과 근거를 출력한다. 빈 줄을 입력하면 끝난다.
+  #    "ax-300: 보증 기간이 얼마예요?" 처럼 문서 이름을 앞에 붙이면 그 문서 안에서만 찾는다.
+  client = anthropic.Anthropic() if os.environ.get("ANTHROPIC_API_KEY") else None
+  if client is None:
+      print("ANTHROPIC_API_KEY 가 없어서 답은 만들지 않고 근거만 보여 준다.")
+  with psycopg.connect(DB_URL) as conn:
+      sources = [source for (source,) in conn.execute("SELECT DISTINCT source FROM chunks ORDER BY source").fetchall()]
+      print("문서:", ", ".join(sources))
+      while True:
+          question = input("질문> ").strip()
+          if not question:
+              break
+          source = None
+          head, colon, rest = question.partition(":")
+          if colon and head.strip() in sources:
+              source, question = head.strip(), rest.strip()
+          found = search(conn, question, source=source)
+          if client is not None:
+              print("답:", answer(client, question, found))
+          for n, (src, content) in enumerate(found, 1):
+              print(f"  [{n}] ({src}) {content}")
+
+
+
+1. app1/evalset.txt 생성 : 한 줄이 "질문|정답 청크의 출처|정답 청크에 들어 있는 글"
+  물건 받고 나서 돈 돌려받을 수 있나요?|order|환불은 구매
+  돈 돌려받고 싶어요|order|환불은 구매
+  환불하고 싶어요|order|환불은 구매
+  환불 규정 알려줘|order|환불은 구매
+  뜯어 본 물건도 환불돼요?|order|환불은 구매
+  바꾸고 싶은데 언제까지 돼요?|order|교환은 구매
+  교환 배송비는 누가 내요?|order|교환은 구매
+  제주도인데 며칠 걸려요?|order|배송은 결제
+  배송 얼마나 걸려요?|order|배송은 결제
+  카드로 낼 수 있어요?|order|결제는 신용
+  할부 되나요?|order|결제는 신용
+  쿠폰 두 장 쓸 수 있어요?|order|쿠폰은 한
+  쿠폰 쓴 것도 환불하면 돌려받나요?|order|쿠폰은 한
+  배송비 안 내려면?|member|회원 등급
+  골드 회원은 뭐가 좋아요?|member|회원 등급
+  토요일에 전화해도 돼요?|member|고객센터는 평일
+  고객센터 몇 시까지 해요?|member|고객센터는 평일
+  AX-200 무게가 얼마예요?|ax-200|무게가
+  AX-200 먼지통 씻어도 돼요?|ax-200|먼지통은
+  AX-200 배터리 보증은요?|ax-200|보증 기간은
+  AX-300 은 몇 분 쓸 수 있어요?|ax-300|충전하면
+  AX-300 필터는 언제 갈아요?|ax-300|필터는
+  AX-300 보증 기간이 얼마예요?|ax-300|보증 기간은
+  PF-10 필터 언제 갈아요?|pf-10|필터를
+  PF-10 보증 기간 알려줘|pf-10|보증 기간은
+
+
+
+1. app1/eval.py 생성
+  import psycopg
+
+  from search import DB_URL, chunks, hybrid_search, keyword_search, vector_search
+
+  # 1. 평가셋을 읽는다. 한 줄이 "질문|정답 청크의 출처|정답 청크에 들어 있는 글"
+  with open("evalset.txt", encoding="utf-8") as f:
+      evalset = [line.strip().split("|") for line in f if line.strip()]
+
+
+  # 2. 정답 청크가 검색 결과(청크 id 목록)의 몇 위에 있는지 찾는다. 결과에 없으면 None
+  def rank_of(ids, source, key):
+      for rank, id in enumerate(ids, 1):
+          if chunks[id][0] == source and key in chunks[id][1]:
+              return rank
+      return None
+
+
+  # 3. 검색 방식별로 recall@k 를 출력한다.
+  with psycopg.connect(DB_URL) as conn:
+      results = {
+          "벡터": [rank_of(vector_search(conn, question), source, key) for question, source, key in evalset],
+          "키워드": [rank_of(keyword_search(question), source, key) for question, source, key in evalset],
+          "hybrid": [rank_of(hybrid_search(conn, question), source, key) for question, source, key in evalset],
+      }
+
+  print(f"질문 {len(evalset)}개")
+  for name, ranks in results.items():
+      cells = []
+      for k in (1, 2, 3):
+          hit = sum(1 for rank in ranks if rank is not None and rank <= k)
+          cells.append(f"recall@{k} {hit / len(evalset):.2f} ({hit}개)")
+      print(f"  {name} : " + " / ".join(cells))
+
+  # 4. 앱이 쓰는 hybrid 가 3위 안에 못 넣은 질문을 출력한다.
+  print("[hybrid] 3위 안에 못 넣은 질문")
+  for (question, source, key), rank in zip(evalset, results["hybrid"]):
+      if rank is None or rank > 3:
+          print(f"  {question} → {'결과에 없음' if rank is None else f'{rank}위'}")
+
+
+
+1. 테스트 1 : 색인과 평가
+  $ cd app1
+  $ pip install -r requirements.txt
+  $ docker compose up -d
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f schema.sql
+  $ python index.py
+  $ python eval.py
+  결과
+    15 건 색인
+
+    질문 25개
+      벡터 : recall@1 0.60 (15개) / recall@2 0.72 (18개) / recall@3 0.80 (20개)
+      키워드 : recall@1 0.84 (21개) / recall@2 0.84 (21개) / recall@3 0.84 (21개)
+      hybrid : recall@1 0.68 (17개) / recall@2 0.92 (23개) / recall@3 0.92 (23개)
+    [hybrid] 3위 안에 못 넣은 질문
+      돈 돌려받고 싶어요 → 7위
+      바꾸고 싶은데 언제까지 돼요? → 5위
+
+
+
+1. 테스트 2 : 앱 (키를 넣지 않았을 때)
+  $ python app.py
+  결과
+    ANTHROPIC_API_KEY 가 없어서 답은 만들지 않고 근거만 보여 준다.
+    문서: ax-200, ax-300, member, order, pf-10
+    질문> AX-300 보증 기간이 얼마예요?
+      [1] (ax-300) 무선 청소기 AX-300 은 무게가 1.5kg 이다. 한 번 충전하면 60분 동안 쓸 수 있다.
+      [2] (ax-300) 보증 기간은 구매한 날부터 2년이다. 배터리는 1년이다.
+      [3] (ax-200) 보증 기간은 구매한 날부터 1년이다. 배터리는 6개월이다.
+    질문> 보증 기간이 얼마예요?
+      [1] (pf-10) 보증 기간은 구매한 날부터 1년이다.
+      [2] (ax-200) 보증 기간은 구매한 날부터 1년이다. 배터리는 6개월이다.
+      [3] (ax-300) 보증 기간은 구매한 날부터 2년이다. 배터리는 1년이다.
+    질문> ax-300: 보증 기간이 얼마예요?
+      [1] (ax-300) 보증 기간은 구매한 날부터 2년이다. 배터리는 1년이다.
+      [2] (ax-300) 무선 청소기 AX-300 은 무게가 1.5kg 이다. 한 번 충전하면 60분 동안 쓸 수 있다.
+      [3] (ax-300) 먼지통은 물로 씻을 수 있다. 필터는 6개월마다 교체한다.
+    질문> 할부 되나요?
+      [1] (order) 결제는 신용카드와 계좌이체를 지원한다. 할부는 5만 원 이상 결제할 때만 가능하다.
+      [2] (order) 쿠폰은 한 번 결제할 때 한 장만 쓸 수 있다. 쿠폰으로 할인받은 금액은 환불할 때 돌려주지 않는다.
+      [3] (order) 교환은 구매 후 14일 이내에 가능하다. 교환할 때 드는 배송비는 고객이 낸다.
+    질문> 포인트 적립되나요?
+      [1] (member) 회원 등급은 실버, 골드, 플래티넘 세 가지다. 골드부터 배송비가 무료다.
+      [2] (order) 쿠폰은 한 번 결제할 때 한 장만 쓸 수 있다. 쿠폰으로 할인받은 금액은 환불할 때 돌려주지 않는다.
+      [3] (order) 결제는 신용카드와 계좌이체를 지원한다. 할부는 5만 원 이상 결제할 때만 가능하다.
+    질문> 
+
+  - 빈 줄을 입력하면 끝난다.
+
+
+
+1. 테스트 3 : 앱 (키를 넣었을 때)
+  $ python app.py
+  결과 예 (근거 줄은 실제 실행 결과다. 답 줄은 직접 실행한 값이 아니라 형태를 보이기 위한 예다)
+    문서: ax-200, ax-300, member, order, pf-10
+    질문> ax-300: 보증 기간이 얼마예요?
+    답: 구매한 날부터 2년입니다. 배터리는 1년입니다. [1]
+      [1] (ax-300) 보증 기간은 구매한 날부터 2년이다. 배터리는 1년이다.
+      [2] (ax-300) 무선 청소기 AX-300 은 무게가 1.5kg 이다. 한 번 충전하면 60분 동안 쓸 수 있다.
+      [3] (ax-300) 먼지통은 물로 씻을 수 있다. 필터는 6개월마다 교체한다.
+    질문> 포인트 적립되나요?
+    답: 자료에 없음
+      [1] (member) 회원 등급은 실버, 골드, 플래티넘 세 가지다. 골드부터 배송비가 무료다.
+      [2] (order) 쿠폰은 한 번 결제할 때 한 장만 쓸 수 있다. 쿠폰으로 할인받은 금액은 환불할 때 돌려주지 않는다.
+      [3] (order) 결제는 신용카드와 계좌이체를 지원한다. 할부는 5만 원 이상 결제할 때만 가능하다.
+
+
+
+1. ★★ 결과 읽는 법
+  평가 : hybrid 의 recall@3 이 0.92 다. 25개 중 23개의 정답이 3위 안에 들어온다. 벡터만 쓰면 0.80 이다.
+  "AX-300 보증 기간이 얼마예요?" : 6단계에서는 AX-300 의 보증 문단이 3위 안에 없었다. 지금은 [2] 에 있다.
+    출처를 붙여서 임베딩했고, 키워드 검색도 출처의 "ax-300" 이라는 글자를 보기 때문이다.
+  "보증 기간이 얼마예요?" : 제품을 말하지 않은 질문이다. 세 제품의 보증이 다 나온다. 출처가 붙어 있어서 제품별로 나눠 답할 수 있다.
+  "ax-300: 보증 기간이 얼마예요?" : 필터가 걸려서 ax-300 문서의 청크만 나온다.
+  "할부 되나요?" : 초급 앱에서는 못 찾던 질문이다. 키워드 검색이 "할부"를 잡아서 [1] 로 올라왔다.
+  "포인트 적립되나요?" : 문서에 없는 내용이다. 그래도 3개가 채워진다. 답은 '자료에 없음'이 나와야 한다.
+
+
+
+1. 보충 : 출처를 붙여 임베딩한 효과 (실측)
+  index.py 의 임베딩 줄에서 출처를 빼고( f"{source} {content}" → content ) 다시 색인한 뒤 eval.py 를 돌리면
+    벡터   : recall@3 0.68 (17개)   ← 출처를 붙이면 0.80 (20개)
+    hybrid : recall@1 0.56 (14개)   ← 출처를 붙이면 0.68 (17개)
+    hybrid 의 recall@3 은 0.92 로 같다. 키워드 검색이 출처의 글자로 이미 찾아 주기 때문이다.
+  설정 하나를 바꾸고 숫자가 어떻게 달라지는지 본다. 평가를 만들어 둔 이유다.
+
+
+
+1. 주의 : 아직 못 찾는 질문이 있다.
+  "돈 돌려받고 싶어요"(7위)와 "바꾸고 싶은데 언제까지 돼요?"(5위)는 3위 안에 들어오지 못한다.
+    문서의 단어("환불", "교환")를 쓰지 않은 짧은 질문이다. 벡터도 키워드도 약한 곳이다.
+  "바꾸고 싶은데 언제까지 돼요?" 는 청크가 10개이던 4단계에서는 3위 안에 들어왔다. 15개로 늘면서 밀렸다.
+  고치는 방법 : 문서에 그 표현을 더한다 / 임베딩 모델을 바꾼다 / 질문을 고쳐서 다시 검색한다.
+    어느 것을 하든 eval.py 를 다시 돌려서 다른 질문이 망가지지 않았는지 본다.
+
+
+
+1. 앱의 구조
+  색인(index.py)  : 문서 → 청크 → (출처 + 내용) 임베딩 → DB
+  검색(search.py) : 질문 → 벡터 검색(DB) + 키워드 검색(BM25) → RRF → 위에서 k개
+  질의(app.py)    : 검색 → 프롬프트 조립(번호, 출처) → 생성 → 답과 근거
+  평가(eval.py)   : 평가셋 → 검색 → recall@k
+  검색을 search.py 한 곳에 모았다. 앱과 평가가 같은 검색을 써야 평가의 숫자가 앱의 품질이 된다.
+
+
+
+1. 보충
+  키워드 검색은 청크를 전부 메모리에 올려서 파이썬으로 계산한다. 문서가 많아지면 검색 엔진이나 DB의 전문 검색으로 옮긴다.
+  docs 의 문서를 고쳤으면 index.py 를 다시 돌리고 app.py 를 다시 켠다. search.py 가 시작할 때 청크를 읽어 두기 때문이다.
+  문단이 길면 1단계의 make_chunks 로 다시 자른다. 여기서는 문단이 짧아서 그대로 썼다.
+  청크가 15개뿐이면 DB는 벡터 인덱스를 쓰지 않고 전부 읽는다. 그쪽이 더 빠르기 때문이다. 정상이다.
+    상세: 같은 rag 묶음의 1-db-vector 노트 참조
+  모델이 답을 거절했을 때 다른 모델로 자동 재시도하는 옵션(fallbacks)도 있다.
+    상세: ai-rag 폴더 바로 아래의 1.txt 참조
+
+
+
+1. 다음 단계
+  검색 결과가 모자랄 때 질문을 고쳐서 다시 검색하는 루프를 만든다.
+    상세: 같은 rag 묶음의 3-langgraph 노트 참조
+  전체 개념 요약은 상세: ai-rag 폴더 바로 아래의 1.txt 참조
