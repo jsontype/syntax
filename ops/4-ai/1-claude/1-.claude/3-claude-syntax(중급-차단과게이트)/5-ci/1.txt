@@ -69,6 +69,10 @@
         - uses: gitleaks/gitleaks-action@v3
           env:
             GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  - 이 저장소의 app1 에는 이 파일이 (예시).github/workflows/ci.(예시)yml 이라는 이름으로 들어 있다.
+    공책 저장소 안에 진짜 .github/workflows/*.yml 이 있으면 이 저장소의 워크플로처럼 보이므로, 폴더 이름과 확장자 앞에 (예시)를 붙여 두었다.
+  - 내 저장소에 옮길 때는 폴더를 .github 로, 파일을 ci.yml 로 이름을 바꾼다. 그 이름이어야 GitHub 가 워크플로로 읽는다.
+  # 교과서에 실린 수표에는 "견본"이라고 찍혀 있다. 진짜로 쓰이지 않게 하려는 것이다. 내가 쓸 때는 그 글자가 없는 종이에 쓴다.
 
 
 
