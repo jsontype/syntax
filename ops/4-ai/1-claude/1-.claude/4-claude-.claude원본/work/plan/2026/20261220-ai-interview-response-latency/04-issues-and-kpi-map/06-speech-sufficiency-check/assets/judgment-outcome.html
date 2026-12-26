@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>「言い切っていない」と判定されたあと、続きは来たか</title>
+<style>
+:root { --bg:#ffffff; --ink:#17212c; --muted:#586574; --line:#d5dce4; --stt:#3f6fb0; --client:#7b8794; --llm:#c2571a; --tts:#0d7a6f; --tts2:#58a89f; --tts3:#b5d9d4; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); }
+body { width: 960px; padding: 28px 32px 24px; font-family: "Hiragino Sans", "Yu Gothic", sans-serif; -webkit-font-smoothing: antialiased; }
+h1 { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+h2 { font-size: 15px; font-weight: 700; margin: 22px 0 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+.c-a { background: var(--tts); } .c-b { background: var(--tts2); } .c-c { background: var(--tts3); } .c-d { background: var(--llm); }
+.c-s { background: var(--stt); } .c-g { background: var(--client); }
+.c-unk { background: repeating-linear-gradient(135deg, var(--muted) 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 1px var(--muted); }
+.badge { font-style: normal; display: inline-block; font-size: 11.5px; font-weight: 700; line-height: 1; padding: 4px 7px; border-radius: 3px; white-space: nowrap; }
+.sure { background: var(--ink); color: #fff; }
+.guess { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.row { display: grid; grid-template-columns: 250px 1fr 190px; gap: 2px 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.row.axis { padding: 0 0 4px; border-bottom: 1px solid var(--ink); align-items: end; }
+.row.sep { border-bottom: 1px solid var(--ink); }
+.name { font-weight: 600; font-size: 14px; line-height: 1.5; }
+.name small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+.head { font-size: 12px; font-weight: 600; line-height: 1.5; }
+.note { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.note strong { display: block; font-size: 15px; color: var(--ink); }
+.bar { display: flex; height: 28px; width: 100%; }
+.bar i { display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; font-weight: 700; color: #fff; overflow: hidden; white-space: nowrap; min-width: 1px; }
+.bar i.c-c { color: var(--ink); } .bar i.c-unk { color: transparent; }
+.ticks { position: relative; height: 18px; }
+.ticks span { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 11.5px; color: var(--muted); }
+.ticks span:first-child { transform: none; } .ticks span:last-child { transform: translateX(-100%); }
+.src { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin-top: 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th { font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--ink); vertical-align: bottom; line-height: 1.5; }
+th:first-child, td:first-child { text-align: left; }
+td.b { position: relative; text-align: left; padding-left: 0; }
+td.b .t { position: relative; height: 20px; background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: 25% 100%; }
+td.b .t i { position: absolute; left: 0; top: 2px; bottom: 2px; border-radius: 0 3px 3px 0; min-width: 2px; }
+td.b .t b { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; font-size: 12.5px; padding-left: 6px; background: transparent; }
+tr.now td { font-weight: 700; background: #f3f5f8; }
+</style>
+</head>
+<body>
+<h1>「言い切っていない」と判定されたあと、続きは来たか（2 週の実測）</h1>
+<div class="legend"><span><i class="sw c-a"></i>判定している間に続きを話した</span><span><i class="sw c-b"></i>待っている間（4.85 秒まで）に続きを話した</span><span><i class="sw c-c"></i>返答を作っている間に続きを話した（返答は捨てる）</span><span><i class="sw c-d"></i>続きが来ないまま AI が話し始めた</span><span><i class="sw c-unk"></i>その他（離脱など）</span></div>
+<div role="img" aria-label="言い切っていないと判定された 5,493 回のうち、続きが来たのは 82%、来ないまま AI が話し始めたのは 16.5%。言い切ったと判定された 70,065 回では続きが来たのは 13%。">
+  <div class="row axis"><div class="head">判定の結果</div><div class="ticks"><span style="left:0">0</span><span style="left:25%">25</span><span style="left:50%">50</span><span style="left:75%">75</span><span style="left:100%">100%</span></div><div class="head">続きが来た割合<br>来ないまま AI が話した回数</div></div>
+  <div class="row"><div class="name">「言い切っていない」の全部<small>2 週で 5,493 回（判定の 7.3%）</small></div><div class="bar"><i class="c-a" style="width:39.81%">40%</i><i class="c-b" style="width:38.49%">38%</i><i class="c-c" style="width:3.71%"></i><i class="c-d" style="width:16.46%">16%</i><i class="c-unk" style="width:1.53%"></i></div><div class="note"><strong>続きが来た <b>82%</b></strong>来ないまま AI が話した 904 回（16.5%）</div></div>
+  <div class="row"><div class="name">　うち 文末が助詞<small>判定が 0.7 秒以上（倒置の確認を通った）。2,924 回</small></div><div class="bar"><i class="c-a" style="width:64.26%">64%</i><i class="c-b" style="width:21.48%">21%</i><i class="c-c" style="width:2.74%"></i><i class="c-d" style="width:9.88%">10%</i><i class="c-unk" style="width:1.64%"></i></div><div class="note"><strong>続きが来た 88%</strong>AI が話した 289 回（9.9%）</div></div>
+  <div class="row"><div class="name">　うち 文末が助詞以外<small>名詞・動詞の普通の形・つなぎ言葉など。2,353 回</small></div><div class="bar"><i class="c-a" style="width:13.09%">13%</i><i class="c-b" style="width:59.92%">60%</i><i class="c-c" style="width:4.33%"></i><i class="c-d" style="width:21.12%">21%</i><i class="c-unk" style="width:1.53%"></i></div><div class="note"><strong>続きが来た 77%</strong>AI が話した 497 回（21.1%）</div></div>
+  <div class="row sep"><div class="name">　うち 文字起こしが空<small>形態素解析を呼ばずに「言い切っていない」。216 回</small></div><div class="bar"><i class="c-b" style="width:35.19%">35%</i><i class="c-c" style="width:10.19%">10%</i><i class="c-d" style="width:54.63%">55%</i></div><div class="note"><strong>続きが来た 45%</strong>AI が話した 118 回（54.6%）</div></div>
+  <div class="row sep"><div class="name">5 秒固定待ち<small>80 文字以上で文末が助詞。判定は「言い切った」。422 回</small></div><div class="bar"><i class="c-a" style="width:71.56%">72%</i><i class="c-c" style="width:4.50%"></i><i class="c-d" style="width:23.46%">23%</i><i class="c-unk" style="width:0.47%"></i></div><div class="note"><strong>続きが来た 76%</strong>AI が話した 99 回（23.5%）</div></div>
+  <div class="row"><div class="name">比較:「言い切った」の全部<small>2 週で 70,065 回（上の 422 回を含む）</small></div><div class="bar"><i class="c-a" style="width:2.25%"></i><i class="c-c" style="width:10.35%">10%</i><i class="c-d" style="width:87.33%">87%</i><i class="c-unk" style="width:0.07%"></i></div><div class="note"><strong>続きが来た 13%</strong>AI が話した 61,186 回（87.3%）</div></div>
+</div>
+<p class="src">対象: 2026-12-07 の週と 2026-12-14 の週（12/20 途中まで）の v2/stt の画面。操作ログの <code>user_speech_check_complete</code> 1 回を 1 件とし、そのあとに <code>user_speech_start</code>（続き）と <code>vh_speaking_start</code>（AI の話し始め）のどちらが先に来たかで分けた。発話の本文は見ていない。<br>「文末が助詞／助詞以外／空」は判定にかかった時間からの推定（助詞のときだけ形態素解析を 8 回呼ぶので 0.7 秒以上かかる）。本文と突き合わせた 843 件で 9 割以上が一致。<br>AI が話し始めたあとは録音を止めるので、そのあとに応募者が話したかは分からない。「続きが来ないまま AI が話し始めた」＝「言い終わっていた」とは限らない（考えていた・言い直そうとしていた場合を含む）。</p>
+</body>
+</html>

@@ -1,0 +1,1158 @@
+<title>着地画面オプション化モック</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --ground: #eaeef4;
+    --surface: #ffffff;
+    --surface-2: #f4f6fa;
+    --ink: #161b22;
+    --ink-2: #4d5866;
+    --ink-3: #79838f;
+    --line: #d2dae5;
+    --line-2: #b9c4d2;
+    --accent: #2059c8;
+    --accent-soft: #e2ebfc;
+    --danger: #c2334c;
+    --danger-soft: #fbe6ea;
+    --success: #10704f;
+    --success-soft: #dcf0e7;
+    --warn: #8a5a05;
+    --warn-soft: #fbeed3;
+    /* モックの中身は製品画面（ライト固定）を写したものとして扱う。ダークでは白を少し落とす */
+    --mock-ground: #eef1f6;
+    --mock-surface: #ffffff;
+    --mock-ink: #1a1f26;
+    --mock-ink-2: #5a6572;
+    --mock-line: #dde3ec;
+    --mock-line-2: #c2cad6;
+    --mock-accent: #1f5fd0;
+    --mock-danger: #b3253d;
+    --mock-success: #0d6046;
+    --mock-success-bg: #dcf0e7;
+    --plate: #ffffff;
+    --radius: 10px;
+    --font-display: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+    --font-body: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #10141a; --surface: #171d25; --surface-2: #1d242e;
+      --ink: #e6ebf2; --ink-2: #a9b4c1; --ink-3: #7e8a98;
+      --line: #2a323d; --line-2: #3a4553;
+      --accent: #7ba5f7; --accent-soft: #1b2942;
+      --danger: #f4899c; --danger-soft: #3a1f26;
+      --success: #71c9a6; --success-soft: #16302a;
+      --warn: #e0b160; --warn-soft: #33270f;
+      --mock-ground: #dbe1ea; --mock-surface: #f1f4f8; --mock-ink: #1a1f26; --mock-ink-2: #566170;
+      --mock-line: #c7cfdb; --mock-line-2: #b0b9c6; --mock-accent: #1b55c0;
+      --mock-danger: #a51f36; --mock-success: #0b5540; --mock-success-bg: #cfe8dd;
+      --plate: #0b0e13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #10141a; --surface: #171d25; --surface-2: #1d242e;
+    --ink: #e6ebf2; --ink-2: #a9b4c1; --ink-3: #7e8a98;
+    --line: #2a323d; --line-2: #3a4553;
+    --accent: #7ba5f7; --accent-soft: #1b2942;
+    --danger: #f4899c; --danger-soft: #3a1f26;
+    --success: #71c9a6; --success-soft: #16302a;
+    --warn: #e0b160; --warn-soft: #33270f;
+    --mock-ground: #dbe1ea; --mock-surface: #f1f4f8; --mock-ink: #1a1f26; --mock-ink-2: #566170;
+    --mock-line: #c7cfdb; --mock-line-2: #b0b9c6; --mock-accent: #1b55c0;
+    --mock-danger: #a51f36; --mock-success: #0b5540; --mock-success-bg: #cfe8dd;
+    --plate: #0b0e13;
+  }
+
+  body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.7; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding-inline: 16px; padding-block: 32px 64px; }
+  h1, h2, h3, h4 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+  h1 { font-size: clamp(26px, 4.4vw, 40px); line-height: 1.25; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; line-height: 1.4; }
+  h3 { font-size: 15px; line-height: 1.5; }
+  p { margin: 0; }
+  code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+
+  .eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+  header.head { display: flex; flex-direction: column; gap: 14px; }
+  .lede { color: var(--ink-2); max-width: 64ch; }
+  .metabar { display: flex; flex-wrap: wrap; gap: 8px 18px; padding-block: 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); }
+  .metabar b { color: var(--ink-2); font-weight: 500; }
+
+  section { margin-top: 48px; display: flex; flex-direction: column; gap: 16px; }
+  .sechead { display: flex; flex-direction: column; gap: 6px; }
+  .sechead .note { color: var(--ink-2); font-size: 13px; max-width: 74ch; }
+
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(248px, 1fr)); gap: 12px; }
+  .fact { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .fact .tag { align-self: flex-start; font-size: 11px; font-family: var(--font-mono); padding: 2px 7px; border-radius: 999px; letter-spacing: 0.04em; }
+  .tag.now { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); }
+  .tag.bite { background: var(--danger-soft); color: var(--danger); }
+  .tag.gap { background: var(--warn-soft); color: var(--warn); }
+  .tag.fixed { background: var(--success-soft); color: var(--success); }
+  .fact p { font-size: 13px; color: var(--ink-2); }
+  .fact .src { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); word-break: break-all; }
+  .fact strong { color: var(--ink); font-weight: 700; }
+
+  .plate { background: var(--plate); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .plate > figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+  .cap-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--ink-3); text-transform: uppercase; }
+  .cap-title { font-family: var(--font-display); font-size: 14px; font-weight: 700; }
+  .cap-desc { font-size: 12px; color: var(--ink-2); }
+  canvas { display: block; width: 100%; height: auto; border-radius: 10px; }
+  canvas.admin { max-width: 760px; }
+  canvas.phone { max-width: 340px; margin-inline: auto; }
+  canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .hint { font-size: 11.5px; color: var(--ink-3); }
+
+  .pair { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+  @media (min-width: 900px) { .pair { grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); } .pair.even { grid-template-columns: 1fr 1fr; } }
+  .pair > .plate { min-width: 0; }
+  .readout { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .readout b { color: var(--accent); }
+
+  .currents { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 780px) { .currents { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1120px) { .currents { grid-template-columns: repeat(3, 1fr); } }
+  canvas.screen { max-width: 380px; margin-inline: auto; }
+  .curfoot { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--ink-2); border-top: 1px solid var(--line); padding-top: 8px; }
+  .curfoot b { font-family: var(--font-mono); font-weight: 500; color: var(--ink); }
+  .curfoot .to { color: var(--accent); font-family: var(--font-mono); }
+  .curfoot .warn { color: var(--danger); flex-basis: 100%; }
+  .curpath { font-family: var(--font-mono); font-size: 11px; color: var(--ink); word-break: break-all; }
+  .patterns { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 1080px) { .patterns { grid-template-columns: 1fr 1fr; } }
+  .patrow { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(0, 320px); gap: 14px; align-items: start; }
+  @media (max-width: 560px) { .patrow { grid-template-columns: 1fr; } }
+  .setlist { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+  .setlist div { display: flex; flex-direction: column; gap: 1px; }
+  .setlist dt { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; color: var(--ink-3); }
+  .setlist dd { margin: 0; font-size: 12.5px; font-weight: 500; }
+  .setlist dd.off { color: var(--ink-3); font-weight: 400; }
+  .setlist .cur { font-size: 11.5px; color: var(--ink-2); font-weight: 400; }
+  .pat.is-current { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .pat .badge { font-family: var(--font-mono); font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; min-width: 560px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { background: var(--surface-2); font-family: var(--font-display); font-size: 11.5px; color: var(--ink-2); white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: none; }
+  td.mono, td .mono { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-2); }
+  td.pid { font-family: var(--font-mono); font-weight: 500; white-space: nowrap; color: var(--accent); }
+  .matrix table { min-width: 420px; }
+  .matrix td.cell { text-align: center; font-family: var(--font-mono); }
+  .matrix td.cell b { display: block; font-size: 13px; color: var(--accent); }
+  .matrix td.cell span { font-size: 10.5px; color: var(--ink-3); }
+  .rec { background: var(--success-soft); }
+  .rec td:first-child { font-weight: 700; }
+  .pill { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 7px; border-radius: 999px; background: var(--success-soft); color: var(--success); margin-left: 6px; }
+
+  .schema { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .schema .row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; align-items: start; }
+  @media (max-width: 620px) { .schema .row { grid-template-columns: 1fr; } }
+  .schema .k { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+  .schema .v { font-size: 12.5px; color: var(--ink-2); }
+  .schema .v b { color: var(--ink); }
+
+  .qs { display: flex; flex-direction: column; gap: 12px; }
+  .q { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .q .qh { display: flex; gap: 10px; align-items: baseline; }
+  .q .qid { font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
+  .q .why { font-size: 12.5px; color: var(--ink-2); }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opt { font: inherit; font-size: 12px; cursor: pointer; background: var(--surface-2); color: var(--ink); border: 1px solid var(--line-2); border-radius: 999px; padding: 5px 12px; }
+  .opt[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .opt:focus-visible, .copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .copyblock { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+  .copyblock pre { margin: 0; overflow-x: auto; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6; white-space: pre-wrap; color: var(--ink-2); }
+  .copy { font: inherit; font-size: 12px; cursor: pointer; align-self: flex-start; background: var(--accent); color: #fff; border: 1px solid transparent; border-radius: 8px; padding: 6px 14px; }
+  .copy[data-state="ok"] { background: var(--success); }
+  .copy[data-state="err"] { background: var(--danger); }
+  .copy:hover { filter: brightness(1.06); }
+  footer.foot { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 12px; display: flex; flex-direction: column; gap: 4px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <span class="eyebrow">Know your unknowns · Pre-implementation</span>
+    <h1>着地画面はパスをやめて、2 つのフラグにする</h1>
+    <p class="lede">
+      採用フロー（アジェンダ v2）の「終わりに」から、パスの選択をなくす。着地先は
+      <code>/interview-results/thank-you</code> の 1 本に固定し、応募者に何をさせるかは
+      <strong>提出させるか</strong>・<strong>レポートを見せるか</strong>の 2 フラグだけで決める。
+      ライトプランにはレポートのトグルを出さず、AI面接が無いフローは両方 false。
+    </p>
+    <div class="metabar">
+      <span><b>mock-before-you-wire</b></span>
+      <span>対象: 「終わりに」ステップ（company-web / ilink-frontend）</span>
+      <span>実装確認: 2026-09-22 <b>release/20260929</b></span>
+      <span><b>決定済み</b>: 2 フラグ / Job＋config の 2 層 / 新規募集のみ</span>
+    </div>
+  </header>
+
+  <section id="now">
+    <div class="sechead">
+      <span class="eyebrow">01 / 前提</span>
+      <h2>2 フラグで足りる理由と、いま残っている穴</h2>
+      <p class="note">実装を release/20260929 で確認した結果。<strong>3 番目は 2026-09-10 の調査から状況が変わっている。</strong></p>
+    </div>
+    <div class="facts">
+      <div class="fact">
+        <span class="tag now">現状</span>
+        <p><strong>Select のラベルは生のパス。</strong>定義が <code>label</code> に URL をそのまま入れており、運用者向けの日本語ラベルは存在しない。選べる 5 つは「募集設定の <code>interviewEndUrl</code> 4 つ ＋ <code>thank-you</code>」を並べただけ。</p>
+        <span class="src">types/recruitment-flow/base.ts:129 / ending-step-content.tsx:96-109</span>
+      </div>
+      <div class="fact">
+        <span class="tag gap">重なり</span>
+        <p><strong>旧 4 画面の違いは、実質この 2 つだけ。</strong>提出させるか（complete は無し・history は表示のみ・report/submission は選んで提出）と、レポートを見せるか。軸で設計された 5 つではないので、2 フラグに畳める。</p>
+        <span class="src">result-plain / result-simple / result-with-report / result-with-submission</span>
+      </div>
+      <div class="fact">
+        <span class="tag fixed">更新</span>
+        <p><strong><code>{sessionId}</code> は AI面接があれば解決するようになった。</strong>全面接画面が <code>useInterviewCompletionRedirect</code> 経由で Route Plan に <code>sessionId</code> を渡す。残る穴は <strong>AI面接が無いフロー</strong>だけ（他ステップは引数なしの <code>goToNext()</code>）。</p>
+        <span class="src">use-interview-completion-redirect.hook.ts:52（v1 stt/vad・v2 ap・mobile-ap・汎用が使用）</span>
+      </div>
+      <div class="fact">
+        <span class="tag bite">危険側</span>
+        <p><strong>レポート導線の定義が実装と逆。</strong><code>history</code> は「レポート無し」と定義されているのに既定 <code>showReportLink = true</code> が効いて出る。これはライトプランにレポートを出さない唯一の判定。<strong>フラグ 1 本に寄せると構造ごと消える。</strong></p>
+        <span class="src">utils/interview-end-url.ts:17 / history-row.tsx:49</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="admin">
+    <div class="sechead">
+      <span class="eyebrow">02 / 設定 ↔ 着地画面</span>
+      <h2>管理画面はトグル 2 つと本文だけになる</h2>
+      <p class="note">
+        右ペインの構成（sticky ヘッダー・本文カラム・保存ボタンを持たず変更ごとに即保存）は現行のまま。
+        <strong>左をクリックすると右の着地画面が変わる</strong>（キーボードは ↑↓ / Space）。
+      </p>
+    </div>
+
+    <div class="pair">
+      <figure class="plate">
+        <figcaption>
+          <span class="cap-label">通常プラン</span>
+          <span class="cap-title">管理画面「終わりに」</span>
+          <span class="cap-desc">提出トグル ＋ レポートトグル ＋ 本文</span>
+        </figcaption>
+        <canvas class="admin" id="cvAdminAfter" width="760" height="320" tabindex="0" role="img"
+          aria-label="管理画面の「終わりに」ステップ。提出とフィードバックレポートをトグルで設定する案。"></canvas>
+        <p class="hint">クリック／↑↓／Space で切り替えると、右の着地画面が入れ替わります。</p>
+      </figure>
+      <figure class="plate">
+        <figcaption><span class="cap-label">応募者</span><span class="cap-title">着地画面</span></figcaption>
+        <canvas class="phone" id="cvPhoneLive" width="340" height="430" role="img" aria-label="設定に対応する応募者側の着地画面。"></canvas>
+        <div class="readout" id="readout"></div>
+      </figure>
+    </div>
+
+    <div class="pair even">
+      <figure class="plate">
+        <figcaption>
+          <span class="cap-label">ライトプラン</span>
+          <span class="cap-title">レポートのトグルは出さない</span>
+          <span class="cap-desc">非活性ではなく非表示。保存値は常に false</span>
+        </figcaption>
+        <canvas class="admin" id="cvAdminLight" width="760" height="275" role="img"
+          aria-label="ライトプランの管理画面。フィードバックレポートのトグルがそもそも表示されない。"></canvas>
+      </figure>
+      <figure class="plate">
+        <figcaption>
+          <span class="cap-label">AI面接なし</span>
+          <span class="cap-title">両方とも出さない</span>
+          <span class="cap-desc">提出・レポートは強制 false。本文だけ</span>
+        </figcaption>
+        <canvas class="admin" id="cvAdminNoAi" width="760" height="230" role="img"
+          aria-label="AI面接ステップが無いフローの管理画面。提出とレポートの設定が表示されず、本文だけになる。"></canvas>
+      </figure>
+    </div>
+
+    <div class="pair even">
+      <figure class="plate">
+        <figcaption>
+          <span class="cap-label">旧募集</span>
+          <span class="cap-title">Select のまま残す</span>
+          <span class="cap-desc">フラグ未設定の募集。触っても移行しない</span>
+        </figcaption>
+        <canvas class="admin" id="cvAdminBefore" width="760" height="350" role="img"
+          aria-label="フラグ未設定の旧募集。着地画面がパス文字列のセレクトボックスのまま残る。"></canvas>
+      </figure>
+      <figure class="plate">
+        <figcaption>
+          <span class="cap-label">[CS用] ゲート</span>
+          <span class="cap-title">Select は feature guard で残す</span>
+          <span class="cap-desc">access_code 付きのときだけ現れる</span>
+        </figcaption>
+        <canvas class="admin" id="cvAdminGuard" width="760" height="390" role="img"
+          aria-label="新方式の募集でも、access_code 付きのときだけ [CS用] 着地画面のURL のセレクトが現れる案。"></canvas>
+      </figure>
+    </div>
+  </section>
+
+  <section id="patterns">
+    <div class="sechead">
+      <span class="eyebrow">03 / 着地画面</span>
+      <h2>枠は 1 枚、パターンは 4 つ</h2>
+      <p class="note">
+        4 つとも <code>/interview-results/thank-you</code> の枠（ヘルプ・企業名/募集名・進捗バー・丸数字見出し・本文）を共有し、
+        差はセクションの出し入れだけ。パスに <code>{sessionId}</code> が無いので、AI面接の有無も PC/SP も問わない。
+        各カードは左が設定内容、右がその画面。
+      </p>
+    </div>
+
+    <div class="matrix tablewrap">
+      <table>
+        <thead><tr><th>提出 ＼ レポート</th><th>見せない</th><th>見せる（通常プランのみ）</th></tr></thead>
+        <tbody>
+          <tr><th>提出させない</th><td class="cell"><b>P1</b><span>本文だけ</span></td><td class="cell"><b>P3</b><span>履歴＋レポート</span></td></tr>
+          <tr><th>提出してもらう</th><td class="cell"><b>P2</b><span>履歴＋提出（既定）</span></td><td class="cell"><b>P4</b><span>履歴＋提出＋レポート</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="patterns" id="patternList"></div>
+  </section>
+
+  <section id="current">
+    <div class="sechead">
+      <span class="eyebrow">04 / 現行 5 画面</span>
+      <h2>いま選べる 5 つは、実際にはこう見えている</h2>
+      <p class="note">
+        パスごとに別コンポーネントで、枠組みからして違う。進捗バーとステップ見出しを持つのは <code>thank-you</code> だけで、
+        残る 4 つは <code>InterviewHeader</code> ＋ 中央寄せ 1 カラムの旧レイアウト。
+        各カードの下に、この画面を新方式の 2 フラグで表したときの値を書いている。
+      </p>
+    </div>
+    <div class="currents" id="currentList"></div>
+  </section>
+
+  <section id="storage">
+    <div class="sechead">
+      <span class="eyebrow">05 / 持ち方（決定）</span>
+      <h2>フラグは Job に持ち、config 行があればそちらを優先する</h2>
+      <p class="note">
+        パスは <code>/interview-results/thank-you</code> の固定値 1 本。フラグの正本は募集（Job = job settings）で、
+        「終わりに」の config 行に値が入っていればそれが勝つ。どちらも未設定なら旧募集として url のパスから読み替える。
+      </p>
+    </div>
+
+    <div class="schema">
+      <div class="row">
+        <span class="k">解決順（応募者側）</span>
+        <span class="v"><b>① 「終わりに」の config 行</b>（値があれば採用） → <b>② Job のフラグ</b> → <b>③ url のパスから読み替え</b>（旧募集の互換）。
+          ①②が両方未設定の募集は、いまと同じ画面に着地したままになる（Q3「新規募集だけ新方式」がこれで成立する）。</span>
+      </div>
+      <div class="row">
+        <span class="k">job（job settings）</span>
+        <span class="v"><b>requires_submission</b> / <b>shows_feedback_report</b> を <b>nullable</b> で追加。募集単位の正本。</span>
+      </div>
+      <div class="row">
+        <span class="k">job_entry_movie_configs</span>
+        <span class="v">同名の 2 列を <b>nullable</b> で追加。本文（<code>ending_message</code>）と同じ行なので、応募者側は 1 回の取得で本文とフラグが揃う。行に束縛されるので「終わりに」を削除すると一緒に消える。</span>
+      </div>
+      <div class="row">
+        <span class="k">nullable が必須な理由</span>
+        <span class="v"><b>「未設定」を表現できないと、優先順と「新規だけ」が両方とも成立しない。</b>
+          既存の Boolean 列（<code>require_play_intro</code> 等）は <code>@default(false)</code> の NOT NULL だが、
+          ここだけは false（明示的に出さない）と null（未設定＝下の層に委ねる）を区別する必要がある。スキーマにその理由をコメントで残す。</span>
+      </div>
+      <div class="row">
+        <span class="k">旧セレクター</span>
+        <span class="v">パスの Select は <b>feature guard（[CS用]）配下に常設</b>して残す（<code>use-feature-accessible.hook.ts</code> / 募集フォームの <code>[CS用]着地画面のURL</code> と同じ作法）。旧募集ではこれが主 UI、新方式の募集では <code>access_code</code> 付きのときだけ現れる。</span>
+      </div>
+      <div class="row">
+        <span class="k">個別移行の窓口</span>
+        <span class="v">Job のフラグに値が入った時点でその募集は新方式になる。旧募集を 1 件ずつ移すなら [CS用] ゲート内に Job フラグの UI を置く（確認 2）。</span>
+      </div>
+      <div class="row">
+        <span class="k">プランのゲート</span>
+        <span class="v"><code>COMPANY_FEATURE_FLAGS_BY_PLAN[plan].feedbackReport</code> が false ならトグルを出さず、保存値も false に落とす。読み取り時もこのゲートを通す（プラン変更で true が残っていても応募者には出さない）。</span>
+      </div>
+      <div class="row">
+        <span class="k">AI面接のゲート</span>
+        <span class="v">フローに AI面接ステップが無ければ 2 つとも出さず、サーバー側でも false を強制する。どちらのフラグも面接レポートの存在が前提のため。</span>
+      </div>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>募集の状態</th><th>config 行</th><th>Job</th><th>応募者が着地する画面</th></tr></thead>
+        <tbody>
+          <tr><td>新規（新方式）</td><td class="mono">null</td><td class="mono">true / false</td><td>Job のフラグどおり（thank-you の枠）</td></tr>
+          <tr><td>ステップ単位で上書き</td><td class="mono">true / false</td><td class="mono">（無視される）</td><td>config 行のフラグどおり</td></tr>
+          <tr><td>明示的に「出さない」</td><td class="mono">false</td><td class="mono">true</td><td>提出もレポートも出さない（null と区別が要る所）</td></tr>
+          <tr><td>既存（旧方式）</td><td class="mono">null</td><td class="mono">null</td><td>url のパスどおり。いまと変わらない</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="migration">
+    <div class="sechead">
+      <span class="eyebrow">06 / 現行値の移行</span>
+      <h2>いま保存されている 5 つの値を、2 フラグへ読み替える</h2>
+      <p class="note">パスを 1 本にする以上、既存募集の値は必ず読み替えが要る。<code>history</code> だけは現状の実装と定義が食い違っているので、どちらに寄せるかで応募者の見え方が変わる。</p>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>いまの保存値</th><th>いま応募者に出るもの</th><th>提出</th><th>レポート</th><th>寄せ先</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">/interview-results/thank-you</td><td>進捗バー＋本文＋面接履歴＋提出</td><td>true</td><td>false</td><td class="pid">P2</td></tr>
+          <tr><td class="mono">/interview-results/complete/{sessionId}</td><td>お礼＋本文だけ</td><td>false</td><td>false</td><td class="pid">P1</td></tr>
+          <tr><td class="mono">/interview-results/history/{sessionId}</td><td>提出予定の表示のみ＋<strong>レポートボタン（定義と逆）</strong></td><td>false</td><td>true</td><td class="pid">P3</td></tr>
+          <tr><td class="mono">/interview-results/report/{sessionId}</td><td>レポートを選んで提出＋閲覧</td><td>true</td><td>true</td><td class="pid">P4</td></tr>
+          <tr><td class="mono">/interview-results/submission/{sessionId}</td><td>レポートを選んで提出（閲覧なし）</td><td>true</td><td>false</td><td class="pid">P2</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">
+      ※ <code>report</code> / <code>submission</code> は「ラジオで 1 件選んで一括提出」で、新方式（行ごとの提出ボタン）とは操作が違う。
+      ※ ライトプラン企業に <code>history</code> / <code>report</code> が残っていた場合、移行時に <code>shows_feedback_report=false</code> へ落とすと応募者の見え方が変わる（レポートが消える）。
+    </p>
+  </section>
+
+  <section id="questions">
+    <div class="sechead">
+      <span class="eyebrow">07 / 決まったこと</span>
+      <h2>確定 4 点と、残っている 1 点</h2>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>論点</th><th>決定</th><th>実装上の帰結</th></tr></thead>
+        <tbody>
+          <tr><td>提出の軸</td><td>2 値（させる / させない）</td><td><code>history</code> の「表示するが操作させない」は残さない</td></tr>
+          <tr><td>レポート</td><td>ライトプランはトグルを出さない。通常プランは「応募者にレポートを見せる」</td><td>プラン判定は <code>COMPANY_FEATURE_FLAGS_BY_PLAN</code> の 1 箇所。<code>showsFeedbackReport</code> の定義ズレは役目を終える</td></tr>
+          <tr><td>フラグの置き場所</td><td>Job（job settings）。<strong>config 行に値があればそちらを優先</strong></td><td>2 層のフォールバック。両方 nullable が必須</td></tr>
+          <tr><td>旧導線</td><td>募集設定の <code>interviewEndUrl</code> と旧 4 画面は当面そのまま</td><td>AI面接単体で受ける経路は変えない。採用フローの選択肢からだけ消える</td></tr>
+          <tr><td>既存募集</td><td>移行 SQL は流さない。新規募集だけ新方式</td><td>①②が未設定なら url を読み替えて現状維持</td></tr>
+          <tr><td>旧募集の管理画面</td><td><strong>Select を残す</strong>。さらに Select は <strong>feature guard（[CS用]）として常設</strong></td><td>通常の企業担当者にはトグルだけ。<code>access_code</code> 付きのときは新方式の募集でも Select が出る</td></tr>
+          <tr><td>提出の操作</td><td><strong>選択＋一括提出を新方式にも持ち込む</strong></td><td>行ごとの提出ボタンではなく、ラジオで 1 件選んで下のボタンで提出。<code>FeedbackReportList</code> を再利用できる</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="qs">
+      <div class="q">
+        <div class="qh"><span class="qid">確認 1</span><h3>履歴リストの取得元をどちらに寄せるか</h3></div>
+        <p class="why">
+          いまの <code>thank-you</code> は <code>useGetInterviewSessions</code> で取ってレポート生成済みだけを出している。
+          再利用したい <code>FeedbackReportList</code> は <code>useGetFeedbackHistory</code> を内側に持つ。
+          コンポーネントごと使うなら取得フックも変わるので、履歴の並びや件数が変わらないか実データで見る必要がある。
+        </p>
+        <div class="opts" data-q="V1">
+          <button class="opt" type="button" aria-pressed="false">FeedbackReportList をそのまま使う</button>
+          <button class="opt" type="button" aria-pressed="false">いまの取得のままラジオと提出ボタンを足す</button>
+          <button class="opt" type="button" aria-pressed="false">実データを見てから決める</button>
+        </div>
+      </div>
+      <div class="q">
+        <div class="qh"><span class="qid">確認 2</span><h3>旧募集を個別に移行する窓口を置くか</h3></div>
+        <p class="why">
+          Job のフラグに値が入った時点でその募集は新方式になる。[CS用] ゲート内に Job フラグの UI を置けば、
+          依頼ベースで 1 募集ずつ移行できる。置かないなら、旧募集は作り直すまで旧方式のままになる。
+        </p>
+        <div class="opts" data-q="V2">
+          <button class="opt" type="button" aria-pressed="false">[CS用] に Job フラグの UI を置く</button>
+          <button class="opt" type="button" aria-pressed="false">置かない（新規募集だけ）</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="copyblock">
+      <h3>回答（選択を反映してコピー）</h3>
+      <pre id="replyOut">まだ選択がありません。上のチップを押すと、ここに回答テキストが入ります。</pre>
+      <button class="copy" type="button" id="copyReply" data-label="回答をコピー">回答をコピー</button>
+    </div>
+
+    <div class="copyblock">
+      <h3>移行の影響を確定させる調査の依頼文</h3>
+      <template id="tplSurvey">dev と本番の job_route_urls から「終わりに」の行（flowStepType が ending、deleted=false）を取り出し、url の値別に件数を集計してください。企業ごとの内訳（company_code 単位）と、その企業の featurePlan も併せて出してください。知りたいのは次の 3 点です。1) /interview-results/history と /interview-results/submission に実際の利用があるか、2) ライトプラン企業に history / report（レポート導線を持つ値）が残っていないか、3) AI面接ステップを含まないフローで {sessionId} 付きの値が保存されている募集があるか。着地画面を 2 フラグへ寄せる際に、応募者の見え方が変わる範囲の確定に使います。</template>
+      <pre id="surveyOut"></pre>
+      <button class="copy" type="button" id="copySurvey" data-label="依頼文をコピー">依頼文をコピー</button>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>mock-before-you-wire · 「終わりに」着地画面 · 2026-09-22</span>
+    <span>根拠: 2026-09-10 の設計会話 ＋ release/20260929 の実装確認。レイアウトと持ち方の合意用で、実装 TODO は含まない。</span>
+    <span>pattern 04 の「プロンプト提示セクション」は、依頼が会話内で完結しているため調査依頼文のブロックで代替している。</span>
+  </footer>
+</div>
+
+<script>
+  (function () {
+    'use strict';
+
+    var SCALE = 2;
+    var BODY = '"Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+    var MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
+
+    function pal() {
+      var s = getComputedStyle(document.documentElement);
+      function v(n) { return s.getPropertyValue(n).trim(); }
+      return {
+        ground: v('--mock-ground'), surface: v('--mock-surface'), ink: v('--mock-ink'),
+        ink2: v('--mock-ink-2'), line: v('--mock-line'), line2: v('--mock-line-2'),
+        accent: v('--mock-accent'), danger: v('--mock-danger'),
+        success: v('--mock-success'), successBg: v('--mock-success-bg')
+      };
+    }
+
+    function prep(cv) {
+      if (!cv.dataset.lw) { cv.dataset.lw = cv.getAttribute('width'); cv.dataset.lh = cv.getAttribute('height'); }
+      var W = parseInt(cv.dataset.lw, 10), H = parseInt(cv.dataset.lh, 10);
+      cv.width = W * SCALE; cv.height = H * SCALE;
+      var c = cv.getContext('2d');
+      c.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      c.textBaseline = 'top';
+      c.clearRect(0, 0, W, H);
+      return { c: c, W: W, H: H };
+    }
+
+    function path(c, x, y, w, h, r) {
+      r = Math.min(r, w / 2, h / 2);
+      c.beginPath(); c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+    function box(c, x, y, w, h, r, fill, stroke, lw, dash) {
+      path(c, x, y, w, h, r);
+      if (fill) { c.fillStyle = fill; c.fill(); }
+      if (stroke) {
+        c.save();
+        if (dash) c.setLineDash([3, 3]);
+        c.strokeStyle = stroke; c.lineWidth = lw || 1; c.stroke();
+        c.restore();
+      }
+    }
+    function circle(c, cx, cy, r, fill, stroke, lw) {
+      c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2);
+      if (fill) { c.fillStyle = fill; c.fill(); }
+      if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw || 1; c.stroke(); }
+    }
+    function line(c, x1, y1, x2, y2, color) {
+      c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2);
+      c.strokeStyle = color; c.lineWidth = 1; c.stroke();
+    }
+    function font(c, size, weight, mono) { c.font = (weight || 400) + ' ' + size + 'px ' + (mono ? MONO : BODY); }
+    function clipText(c, s, max) {
+      if (!max || c.measureText(s).width <= max) return s;
+      var out = s;
+      while (out.length > 1 && c.measureText(out + '…').width > max) out = out.slice(0, -1);
+      return out + '…';
+    }
+    function txt(c, s, x, y, o) {
+      o = o || {};
+      font(c, o.size || 12, o.weight, o.mono);
+      c.fillStyle = o.color || '#000';
+      var str = clipText(c, s, o.max);
+      var w = c.measureText(str).width;
+      var ax = x;
+      if (o.align === 'center') ax = x - w / 2;
+      if (o.align === 'right') ax = x - w;
+      c.fillText(str, ax, y);
+      if (o.underline) line(c, ax, y + (o.size || 12) + 2, ax + w, y + (o.size || 12) + 2, o.color || '#000');
+      return ax + w;
+    }
+    function width(c, s, o) { o = o || {}; font(c, o.size || 12, o.weight, o.mono); return c.measureText(s).width; }
+    function wrap(c, s, max, o) {
+      font(c, o.size || 12, o.weight, o.mono);
+      var out = [];
+      s.split('\n').forEach(function (para) {
+        var cur = '';
+        for (var i = 0; i < para.length; i++) {
+          var ch = para[i];
+          if (c.measureText(cur + ch).width > max && cur !== '') { out.push(cur); cur = ch; }
+          else cur += ch;
+        }
+        out.push(cur);
+      });
+      return out;
+    }
+    function block(c, lines, x, y, o) {
+      var lh = o.lh || (o.size || 12) * 1.7;
+      lines.forEach(function (ln, i) { txt(c, ln, x, y + i * lh, o); });
+      return y + lines.length * lh;
+    }
+
+    /* ---------- 管理画面 ---------- */
+    var STEPS_AI = ['はじめに', '氏名入力', 'AI面接', '終わりに'];
+    var STEPS_NOAI = ['はじめに', '氏名入力', '応募者情報', '終わりに'];
+
+    function adminShell(c, W, H, p, steps) {
+      box(c, 0, 0, W, H, 10, p.ground, p.line);
+      c.save(); path(c, 0, 0, W, H, 10); c.clip();
+      var LW = 200;
+      c.fillStyle = p.surface; c.fillRect(0, 0, LW, H);
+      line(c, LW, 0, LW, H, p.line);
+      txt(c, 'ステップ一覧 / 384px', 12, 14, { size: 9, mono: true, color: p.ink2 });
+      steps.forEach(function (nm, i) {
+        var y = 36 + i * 36, sel = i === steps.length - 1;
+        box(c, 10, y, 180, 30, 6, p.surface, sel ? p.accent : p.line, sel ? 1.5 : 1);
+        circle(c, 26, y + 15, 8, null, p.line2, 1);
+        txt(c, String(i + 1), 26, y + 9, { size: 9, color: p.ink2, align: 'center' });
+        txt(c, nm, 40, y + 8, { size: 11, color: p.ink, max: 120, weight: sel ? 700 : 400 });
+        txt(c, '⋯', 176, y + 7, { size: 11, color: p.ink2 });
+      });
+      var ay = 36 + steps.length * 36;
+      box(c, 10, ay, 180, 28, 6, null, p.line2, 1, true);
+      txt(c, '＋ ステップを追加', 100, ay + 7, { size: 10.5, color: p.accent, align: 'center' });
+      c.fillStyle = p.ground; c.fillRect(LW, 0, W - LW, 44);
+      line(c, LW, 44, W, 44, p.line);
+      circle(c, 232, 22, 9, p.surface, p.line2, 1);
+      txt(c, String(steps.length), 232, 16, { size: 10, color: p.ink2, align: 'center' });
+      txt(c, '終わりに', 248, 14, { size: 12.5, weight: 700, color: p.ink });
+      var cx = 248 + width(c, '終わりに', { size: 12.5, weight: 700 }) + 10;
+      box(c, cx, 13, 52, 18, 9, p.surface, p.line, 1);
+      txt(c, '終わりに', cx + 26, 16, { size: 9.5, color: p.ink2, align: 'center' });
+      txt(c, '⋯', W - 28, 14, { size: 12, color: p.ink2 });
+      c.restore();
+      return { x: 232, w: 360 };
+    }
+
+    function toggleRow(c, p, x, y, w, on, label, sub) {
+      box(c, x, y, w, 40, 6, p.surface, on ? p.accent : p.line, on ? 1.5 : 1);
+      box(c, x + 12, y + 13, 26, 14, 7, on ? p.accent : p.line2, null);
+      circle(c, on ? x + 31 : x + 19, y + 20, 5.4, p.surface, null);
+      txt(c, label, x + 46, y + 8, { size: 11.5, weight: on ? 700 : 400, color: p.ink, max: w - 60 });
+      if (sub) txt(c, sub, x + 46, y + 23, { size: 9.5, color: p.ink2, max: w - 60 });
+    }
+    function bodyCard(c, p, x, y, w, text) {
+      box(c, x, y, w, 42, 6, p.surface, p.line, 1);
+      txt(c, text, x + 12, y + 14, { size: 10.5, color: p.ink2, max: w - 46 });
+      txt(c, '✎', x + w - 24, y + 13, { size: 11, color: p.ink2 });
+    }
+
+    function drawAdminAfter(cv, st) {
+      var r = prep(cv), c = r.c, p = pal();
+      var g = adminShell(c, r.W, r.H, p, STEPS_AI), x = g.x, w = g.w, hit = [];
+      txt(c, '着地画面', x, 66, { size: 11.5, weight: 700, color: p.ink });
+      toggleRow(c, p, x, 86, w, st.submit, '応募者に面接内容を提出してもらう', '面接履歴と「提出」ボタンを出す');
+      hit.push({ x: x, y: 86, w: w, h: 40, act: 'submit' });
+      toggleRow(c, p, x, 134, w, st.report, '応募者にフィードバックレポートを見せる', 'レポートへの導線を出す');
+      hit.push({ x: x, y: 134, w: w, h: 40, act: 'report' });
+      txt(c, '本文', x, 190, { size: 11.5, weight: 700, color: p.ink });
+      bodyCard(c, p, x, 210, w, '未入力（既定の案内文が表示されます）');
+      txt(c, '※ 着地先は /interview-results/thank-you に固定。パスは画面に出さない', x, 264, { size: 10, color: p.ink2 });
+      txt(c, '※ 保存ボタンは無し。変更のたびに即保存（#2458）', x, 284, { size: 10, color: p.ink2 });
+      cv._hit = hit;
+    }
+
+    function drawAdminLight(cv) {
+      var r = prep(cv), c = r.c, p = pal();
+      var g = adminShell(c, r.W, r.H, p, STEPS_AI), x = g.x, w = g.w;
+      txt(c, '着地画面', x, 66, { size: 11.5, weight: 700, color: p.ink });
+      toggleRow(c, p, x, 86, w, true, '応募者に面接内容を提出してもらう', '面接履歴と「提出」ボタンを出す');
+      txt(c, '本文', x, 142, { size: 11.5, weight: 700, color: p.ink });
+      bodyCard(c, p, x, 162, w, '未入力（既定の案内文が表示されます）');
+      txt(c, '※ レポートを提供しないプランのため、トグル自体を表示しない', x, 216, { size: 10, color: p.ink2 });
+      txt(c, '※ 保存値は常に shows_feedback_report = false', x, 236, { size: 10, mono: true, color: p.ink2 });
+    }
+
+    function drawAdminNoAi(cv) {
+      var r = prep(cv), c = r.c, p = pal();
+      var g = adminShell(c, r.W, r.H, p, STEPS_NOAI), x = g.x, w = g.w;
+      txt(c, '着地画面', x, 66, { size: 11.5, weight: 700, color: p.ink });
+      txt(c, '本文', x, 86, { size: 11.5, weight: 700, color: p.ink });
+      bodyCard(c, p, x, 106, w, '未入力（既定の案内文が表示されます）');
+      txt(c, '※ このフローには AI面接ステップが無いため、提出・レポートの設定は表示しない', x, 160, { size: 10, color: p.ink2 });
+      txt(c, '※ 保存値は 2 つとも false（提出も レポートも 面接レポートの存在が前提のため）', x, 180, { size: 10, color: p.ink2 });
+    }
+
+    function drawAdminGuard(cv) {
+      var r = prep(cv), c = r.c, p = pal();
+      var g = adminShell(c, r.W, r.H, p, STEPS_AI), x = g.x, w = g.w;
+      txt(c, '着地画面', x, 66, { size: 11.5, weight: 700, color: p.ink });
+      toggleRow(c, p, x, 86, w, true, '応募者に面接内容を提出してもらう', '面接履歴と提出の操作を出す');
+      toggleRow(c, p, x, 134, w, false, '応募者にフィードバックレポートを見せる', 'レポートへの導線を出す');
+      txt(c, '本文', x, 190, { size: 11.5, weight: 700, color: p.ink });
+      bodyCard(c, p, x, 210, w, '未入力（既定の案内文が表示されます）');
+      // feature gate 配下
+      line(c, x, 268, x + w, 268, p.line2);
+      var bw = width(c, '[CS用]', { size: 9.5, weight: 700 }) + 14;
+      box(c, x, 280, bw, 16, 8, p.ground, p.line2, 1);
+      txt(c, '[CS用]', x + bw / 2, 282, { size: 9.5, weight: 700, color: p.ink2, align: 'center' });
+      txt(c, '着地画面のURL', x + bw + 8, 281, { size: 11, weight: 700, color: p.ink2 });
+      box(c, x, 302, 320, 26, 6, p.surface, p.line, 1);
+      txt(c, '/interview-results/thank-you', x + 10, 309, { size: 9.5, mono: true, color: p.ink, max: 260 });
+      txt(c, '▾', x + 306, 308, { size: 9, color: p.ink2 });
+      txt(c, '※ access_code 付きでアクセスしたときだけ表示（use-feature-accessible.hook.ts）', x, 336, { size: 10, color: p.ink2 });
+      txt(c, '※ 旧募集の修理と、個別移行（Job にフラグを入れる）の窓口として残す', x, 356, { size: 10, color: p.ink2 });
+    }
+
+    function drawAdminBefore(cv) {
+      var r = prep(cv), c = r.c, p = pal();
+      var g = adminShell(c, r.W, r.H, p, STEPS_NOAI), x = g.x, w = g.w;
+      txt(c, '着地画面', x, 66, { size: 11.5, weight: 700, color: p.ink });
+      var rows = [
+        ['/interview-results/thank-you', false],
+        ['/interview-results/history/{sessionId}', true],
+        ['/interview-results/complete/{sessionId}', true],
+        ['/interview-results/report/{sessionId}', true],
+        ['/interview-results/submission/{sessionId}', true]
+      ];
+      var ly = 86, rh = 26;
+      box(c, x, ly, w, rh * rows.length, 6, p.surface, p.line, 1);
+      rows.forEach(function (row, i) {
+        var y = ly + i * rh;
+        if (i > 0) line(c, x, y, x + w, y, p.line);
+        txt(c, row[0], x + 12, y + 8, { size: 9.5, mono: true, color: p.ink, max: w - 44 });
+        if (row[1]) txt(c, '⚠', x + w - 24, y + 7, { size: 10, color: p.danger });
+      });
+      var ay = ly + rh * rows.length + 10;
+      txt(c, '※ ⚠ の 4 つは {sessionId} を要求する。AI面接が無いフローでは解決できず、', x, ay, { size: 10, color: p.danger });
+      txt(c, '　 「遷移先URLの解決に失敗しました」の文字だけの画面で停止する', x, ay + 16, { size: 10, color: p.danger });
+      txt(c, '本文', x, ay + 42, { size: 11.5, weight: 700, color: p.ink });
+      bodyCard(c, p, x, ay + 62, w, '未入力（着地画面ごとの既定の案内文が表示されます）');
+    }
+
+    /* ---------- 応募者側 ---------- */
+    function drawPhone(cv, cfg) {
+      var r = prep(cv), c = r.c, p = pal(), W = r.W;
+      var pad = 16, cw = W - pad * 2;
+      box(c, 0, 0, W, r.H, 12, p.ground, p.line);
+      txt(c, '?', W - pad - 10, 24, { size: 12, color: p.ink2, align: 'center' });
+
+      var co = '株式会社jsontyper', job = '2027卒 総合職';
+      var wc = width(c, co, { size: 9.5 }), wj = width(c, job, { size: 10.5, weight: 700 });
+      var sx = W / 2 - (wc + 6 + wj) / 2;
+      txt(c, co, sx, 52, { size: 9.5, color: p.ink2 });
+      txt(c, job, sx + wc + 6, 51, { size: 10.5, weight: 700, color: p.ink });
+
+      box(c, pad, 76, cw, 4, 2, p.line2, null);
+      box(c, pad, 76, cw, 4, 2, p.accent, null);
+      txt(c, cfg.step + '/' + cfg.step + 'ページ', W - pad, 84, { size: 9.5, color: p.ink2, align: 'right' });
+
+      circle(c, W / 2, 118, 12, null, p.line2, 1.5);
+      txt(c, String(cfg.step), W / 2, 112, { size: 10, color: p.ink2, align: 'center' });
+      txt(c, '終わりに', W / 2, 136, { size: 10.5, color: p.ink, align: 'center' });
+
+      var y = 162;
+      cfg.body.forEach(function (b) {
+        var o = { size: 10.5, color: b.muted ? p.ink2 : p.ink, lh: 17 };
+        y = block(c, wrap(c, b.t, cw, o), pad, y, o) + 6;
+      });
+
+      y += 4;
+      if (!cfg.rows.length) {
+        txt(c, '— これ以降のセクションは出さない —', W / 2, y + 14, { size: 10, color: p.ink2, align: 'center' });
+        return;
+      }
+
+      txt(c, cfg.heading, W / 2, y, { size: 10.5, weight: 700, color: p.ink, align: 'center' });
+      y += 20;
+      cfg.rows.forEach(function (row, idx) {
+        var lx = pad;
+        if (cfg.radio) {
+          circle(c, lx + 6, y + 15, 6, null, p.line2, 1.2);
+          if (idx === 0) circle(c, lx + 6, y + 15, 3.4, p.accent, null);
+          lx += 18;
+        }
+        if (row.count) lx = txt(c, row.count, lx, y + 9, { size: 9, color: p.ink2 }) + 5;
+        var right = txt(c, row.date, lx, y + 8, { size: 10, color: p.accent, underline: true });
+        txt(c, '↗', right + 3, y + 7, { size: 9, color: p.accent });
+        if (row.tag) {
+          var tw = width(c, row.tag, { size: 9 }) + 12, tx = right + 16;
+          var done = row.tag === '提出済み';
+          box(c, tx, y + 7, tw, 15, 7.5, done ? p.successBg : p.surface, done ? null : p.line, 1);
+          txt(c, row.tag, tx + tw / 2, y + 9, { size: 9, color: done ? p.success : p.ink2, align: 'center' });
+        }
+        var edge = W - pad;
+        if (row.btn) {
+          var bw = width(c, row.btn, { size: 9.5 }) + 20;
+          box(c, edge - bw, y + 5, bw, 19, 9.5, null, p.accent, 1);
+          txt(c, row.btn, edge - bw / 2, y + 9, { size: 9.5, color: p.accent, align: 'center' });
+          edge -= bw + 10;
+        }
+        if (row.link) txt(c, row.link, edge, y + 8, { size: 9.5, color: p.accent, align: 'right', underline: true });
+        y += 32;
+        line(c, pad, y - 2, W - pad, y - 2, p.line);
+      });
+
+      if (cfg.submit) {
+        y += 12;
+        var sw = width(c, cfg.submit, { size: 9.5, weight: 700 }) + 26;
+        box(c, W / 2 - sw / 2, y, sw, 24, 12, p.accent, null);
+        txt(c, cfg.submit, W / 2, y + 6, { size: 9.5, weight: 700, color: p.surface, align: 'center' });
+        y += 30;
+      }
+      if (cfg.note) {
+        var onote = { size: 9, color: p.ink2, align: 'center', lh: 14 };
+        y = block(c, wrap(c, '※ ' + cfg.note, W - pad * 2, onote), W / 2, y + 4, onote);
+      }
+
+      if (cfg.retry) {
+        y += 12;
+        txt(c, 'もう一度AI面接を受ける', W / 2, y, { size: 10, color: p.accent, align: 'center' });
+        txt(c, 'もう一度始めから受ける', W / 2, y + 22, { size: 10, color: p.accent, align: 'center' });
+      }
+    }
+
+
+    /* ---------- 現行の旧 4 画面（InterviewHeader ＋ 中央寄せ 1 カラム） ---------- */
+    function drawLegacy(cv, cfg) {
+      var r = prep(cv), c = r.c, p = pal(), W = r.W, pad = 18, cw = W - pad * 2;
+      box(c, 0, 0, W, r.H, 12, p.ground, p.line);
+      c.save(); path(c, 0, 0, W, r.H, 12); c.clip();
+      c.fillStyle = p.surface; c.fillRect(0, 0, W, 38);
+      line(c, 0, 38, W, 38, p.line);
+      txt(c, 'harutaka', 14, 12, { size: 11, weight: 700, color: p.ink });
+      txt(c, '?', W - 24, 11, { size: 12, color: p.ink2 });
+      c.restore();
+
+      var y = 58;
+      var to = { size: 12.5, weight: 700, color: p.ink, align: 'center', lh: 19 };
+      y = block(c, wrap(c, cfg.title, cw, to), W / 2, y, to) + 8;
+      (cfg.body || []).forEach(function (t) {
+        var o = { size: 10, color: p.ink2, align: 'center', lh: 16 };
+        y = block(c, wrap(c, t, cw, o), W / 2, y, o);
+      });
+      y += 12;
+      if (cfg.buttons && cfg.buttons.length) {
+        var total = 0;
+        var ws = cfg.buttons.map(function (b) { var bw = width(c, b, { size: 9.5 }) + 22; total += bw; return bw; });
+        total += (cfg.buttons.length - 1) * 8;
+        var bx = W / 2 - total / 2;
+        cfg.buttons.forEach(function (b, i) {
+          box(c, bx, y, ws[i], 22, 11, null, p.accent, 1);
+          txt(c, b, bx + ws[i] / 2, y + 5, { size: 9.5, color: p.accent, align: 'center' });
+          bx += ws[i] + 8;
+        });
+        y += 34;
+      }
+      var sec = cfg.section;
+      if (sec) {
+        if (sec.heading) { txt(c, sec.heading, pad, y, { size: 11, weight: 700, color: p.ink }); y += 18; }
+        if (sec.desc) {
+          var od = { size: 9.5, color: p.ink2, lh: 15 };
+          y = block(c, wrap(c, sec.desc, cw, od), pad, y, od) + 4;
+        }
+        sec.rows.forEach(function (row) {
+          var x = pad;
+          if (sec.radio) { circle(c, x + 6, y + 15, 6, null, p.line2, 1.2); x += 18; }
+          if (row.count) x = txt(c, row.count, x, y + 9, { size: 9.5, color: p.ink2 }) + 6;
+          x = txt(c, row.date, x, y + 8, { size: 10, color: p.ink }) + 6;
+          if (row.tag) {
+            var tw = width(c, row.tag, { size: 9 }) + 12;
+            box(c, x, y + 7, tw, 15, 7.5, p.successBg, null);
+            txt(c, row.tag, x + tw / 2, y + 9, { size: 9, color: p.success, align: 'center' });
+          }
+          var edge = W - pad;
+          if (sec.reportLink) {
+            txt(c, '⧉', edge - 6, y + 8, { size: 10, color: p.accent, align: 'center' });
+            edge -= 20;
+            var lb = 'フィードバックレポート ↗';
+            var lw = width(c, lb, { size: 9 }) + 16;
+            box(c, edge - lw, y + 5, lw, 20, 10, null, p.accent, 1);
+            txt(c, lb, edge - lw / 2, y + 9, { size: 9, color: p.accent, align: 'center', max: lw - 8 });
+          }
+          y += 32;
+          line(c, pad, y - 2, W - pad, y - 2, p.line);
+        });
+        y += 10;
+      }
+      if (cfg.submit) {
+        var sw = width(c, cfg.submit, { size: 10, weight: 700 }) + 28;
+        box(c, W / 2 - sw / 2, y, sw, 26, 13, p.accent, null);
+        txt(c, cfg.submit, W / 2, y + 7, { size: 10, weight: 700, color: p.surface, align: 'center' });
+        y += 34;
+      }
+      if (cfg.note) {
+        var on = { size: 9, color: p.ink2, align: 'center', lh: 14 };
+        y = block(c, wrap(c, '※ ' + cfg.note, cw, on), W / 2, y, on) + 6;
+      }
+      if (cfg.footerLink) txt(c, cfg.footerLink, W / 2, y, { size: 9.5, color: p.accent, align: 'center' });
+    }
+
+    var PATTERNS = [
+      {
+        id: 'P1', key: 'off-off', submit: false, report: false, step: 4,
+        title: '本文だけ', cur: 'AI面接なしフローの既定 / 現 complete 相当',
+        parts: 'FlowStepProgress · FlowStepHeading · RichText(bodyText)',
+        body: [{ t: 'ご応募いただき、ありがとうございました。' }, { t: '面接結果につきましては、数日以内にご連絡いたします。', muted: true }],
+        heading: '', rows: [], retry: false
+      },
+      {
+        id: 'P2', key: 'on-off', submit: true, report: false, step: 7,
+        title: '履歴＋提出', cur: '現 thank-you（既定）',
+        parts: 'FeedbackReportList（ラジオ）＋ 一括提出ボタン ＋ 確認モーダル',
+        body: [{ t: 'ご応募いただき、ありがとうございました。' }, { t: '提出する面接を選んで、下のボタンを押してください。', muted: true }],
+        heading: '面接履歴', radio: true,
+        rows: [{ count: '2回目', date: '26/09/20 14:56', tag: '提出予定' }, { count: '1回目', date: '26/09/18 10:02' }],
+        submit: '選択した面接レポートを提出する',
+        note: '提出ボタンを押さない場合でも、選択された回答が翌日 9:00 に自動で提出されます。',
+        retry: true
+      },
+      {
+        id: 'P3', key: 'off-on', submit: false, report: true, step: 7,
+        title: '履歴＋レポート', cur: '現 history の実態（提出させず見せるだけ）',
+        parts: 'FeedbackReportList（ラジオなし・showReportLink を明示）',
+        body: [{ t: 'ご対応ありがとうございました。' }, { t: '面接のフィードバックレポートをご覧いただけます。', muted: true }],
+        heading: '面接履歴',
+        rows: [{ count: '2回目', date: '26/09/20 14:56', link: 'レポート' }, { count: '1回目', date: '26/09/18 10:02', link: 'レポート' }],
+        retry: true
+      },
+      {
+        id: 'P4', key: 'on-on', submit: true, report: true, step: 7,
+        title: '履歴＋提出＋レポート', cur: '現 report 相当',
+        parts: 'FeedbackReportList（ラジオ＋レポート導線）＋ 一括提出ボタン',
+        body: [{ t: '面接、お疲れ様でした！' }, { t: '提出する面接を選んでください。レポートは提出後もご覧いただけます。', muted: true }],
+        heading: '面接履歴', radio: true,
+        rows: [{ count: '2回目', date: '26/09/20 14:56', link: 'レポート' }, { count: '1回目', date: '26/09/18 10:02', link: 'レポート' }],
+        submit: '選択した面接レポートを提出する',
+        note: '提出内容の取り消しはできません。',
+        retry: true
+      }
+    ];
+
+    var host = document.getElementById('patternList');
+    PATTERNS.forEach(function (cfg) {
+      var fig = document.createElement('figure');
+      fig.className = 'plate pat';
+      fig.id = 'pat-' + cfg.key;
+      fig.innerHTML =
+        '<figcaption><span class="badge">' + cfg.id + '</span>' +
+        '<span class="cap-title">' + cfg.title + '</span>' +
+        '<span class="cap-desc">' + cfg.cur + '</span></figcaption>' +
+        '<div class="patrow">' +
+        '<dl class="setlist">' +
+        '<div><dt>requires_submission</dt><dd class="' + (cfg.submit ? '' : 'off') + '">' + (cfg.submit ? 'true / 提出してもらう' : 'false / 提出させない') + '</dd></div>' +
+        '<div><dt>shows_feedback_report</dt><dd class="' + (cfg.report ? '' : 'off') + '">' + (cfg.report ? 'true / レポートを見せる' : 'false / 見せない') + '</dd></div>' +
+        '<div><dt>ending_message</dt><dd class="off">未入力（既定文）</dd></div>' +
+        '<div><dt>使う既存部品</dt><dd class="cur">' + cfg.parts + '</dd></div>' +
+        '</dl>' +
+        '<canvas class="phone" width="340" height="430" role="img" aria-label="' + cfg.id + ' ' + cfg.title + 'の着地画面"></canvas>' +
+        '</div>';
+      host.appendChild(fig);
+      fig._cfg = cfg;
+    });
+
+
+    /* ---------- 現行 5 画面 ---------- */
+    var RETRY_BTN = 'もう一度面接を受ける';
+    var SURVEY_BTN = 'アンケートはこちら ↗';
+    var LIMIT_BODY = '・提出内容の取り消しはできませんのでご了承ください。\n・面接は最大2回まで実施することができます\n・サービス向上のため、皆様のご意見をお聞かせください。';
+    var CURRENTS = [
+      {
+        id: 'C1', kind: 'flow', h: 430,
+        path: '/interview-results/thank-you', comp: 'ThankYouClient',
+        desc: '採用フロー用に作られた唯一の画面', submit: 'true', report: 'false', to: 'P2',
+        cfg: {
+          step: 7, heading: '面接履歴', retry: true,
+          body: [{ t: 'ご応募いただき、ありがとうございました。' }, { t: '・面接内容をご確認のうえ、「提出」を押してください。\n・提出を行わない場合、翌日 9:00 に最新の面接内容が自動送信されます。', muted: true }],
+          rows: [{ date: '26/09/20 14:56', tag: '提出予定', btn: '提出' }, { date: '26/09/18 10:02', btn: '提出' }]
+        }
+      },
+      {
+        id: 'C2', kind: 'legacy', h: 175,
+        path: '/interview-results/complete/{sessionId}', comp: 'ResultPlain',
+        desc: '最も情報量が少ない無地の画面', submit: 'false', report: 'false', to: 'P1',
+        cfg: { title: '面接、お疲れ様でした！', body: ['面接サービスをご利用いただき、ありがとうございました。'], buttons: [RETRY_BTN] }
+      },
+      {
+        id: 'C3', kind: 'legacy', h: 285,
+        path: '/interview-results/history/{sessionId}', comp: 'ResultSimple',
+        desc: '提出予定を見せるが提出操作は無い', submit: 'false', report: 'true', to: 'P3',
+        warn: '定義は「レポート導線なし」なのに、showReportLink 既定 true でボタンが出る（危険側のズレ）',
+        cfg: {
+          title: 'ご対応ありがとうございました。', body: [], buttons: [RETRY_BTN],
+          section: {
+            heading: '提出予定の動画',
+            desc: '募集期間終了後、下記の動画を提出予定です。実施履歴から別の動画を選択することもできます。',
+            rows: [{ date: '2026/09/20 14:56', tag: '提出予定' }], reportLink: true
+          },
+          footerLink: '実施履歴 ›'
+        }
+      },
+      {
+        id: 'C4', kind: 'legacy', h: 345,
+        path: '/interview-results/report/{sessionId}', comp: 'ResultWithReport',
+        desc: 'ラジオで 1 件選んで一括提出＋レポート閲覧', submit: 'true', report: 'true', to: 'P4',
+        cfg: {
+          title: '面接、お疲れ様でした！', body: [LIMIT_BODY], buttons: [RETRY_BTN, SURVEY_BTN],
+          section: {
+            radio: true, reportLink: true,
+            rows: [{ count: '1回目', date: '2026/09/18 10:02' }, { count: '2回目', date: '2026/09/20 14:56' }]
+          },
+          submit: '選択した面接レポートを提出する',
+          note: '提出ボタンを押さない場合でも、選択された回答が翌日のAM 9:00に自動で提出されます。'
+        }
+      },
+      {
+        id: 'C5', kind: 'legacy', h: 335,
+        path: '/interview-results/submission/{sessionId}', comp: 'ResultWithSubmission',
+        desc: 'report と同じ提出 UI で、閲覧だけさせない', submit: 'true', report: 'false', to: 'P2',
+        warn: 'report との違いは showReportLink={false} だけ。提出対象の呼び名（面接 / 録画選考）は resultPageConfig 由来',
+        cfg: {
+          title: '面接、お疲れ様でした！', body: [LIMIT_BODY], buttons: [RETRY_BTN, SURVEY_BTN],
+          section: {
+            radio: true, reportLink: false,
+            rows: [{ count: '1回目', date: '2026/09/18 10:02' }, { count: '2回目', date: '2026/09/20 14:56' }]
+          },
+          submit: '選択した面接結果を提出する',
+          note: '提出ボタンを押さない場合でも、選択された回答が翌日のAM 9:00に自動で提出されます。'
+        }
+      }
+    ];
+
+    var curHost = document.getElementById('currentList');
+    CURRENTS.forEach(function (item) {
+      var fig = document.createElement('figure');
+      fig.className = 'plate curcard';
+      fig.innerHTML =
+        '<figcaption><span class="cap-label">' + item.id + '</span>' +
+        '<span class="cap-title">' + item.comp + '</span>' +
+        '<span class="cap-desc">' + item.desc + '</span></figcaption>' +
+        '<div class="curpath">' + item.path + '</div>' +
+        '<canvas class="screen" width="380" height="' + item.h + '" role="img" aria-label="' + item.path + ' の現行画面"></canvas>' +
+        '<div class="curfoot"><span>提出 <b>' + item.submit + '</b></span><span>レポート <b>' + item.report + '</b></span>' +
+        '<span class="to">→ ' + item.to + '</span>' +
+        (item.warn ? '<span class="warn">※ ' + item.warn + '</span>' : '') + '</div>';
+      curHost.appendChild(fig);
+      fig._item = item;
+    });
+
+    function drawCurrents() {
+      Array.prototype.forEach.call(document.querySelectorAll('.curcard'), function (fig) {
+        var cv = fig.querySelector('canvas');
+        if (!cv) return;
+        if (fig._item.kind === 'flow') drawPhone(cv, fig._item.cfg);
+        else drawLegacy(cv, fig._item.cfg);
+      });
+    }
+
+    /* ---------- 状態と描画 ---------- */
+    var state = { submit: true, report: false };
+    var cvAfter = document.getElementById('cvAdminAfter');
+    var readout = document.getElementById('readout');
+
+    function current() {
+      var key = (state.submit ? 'on' : 'off') + '-' + (state.report ? 'on' : 'off');
+      for (var i = 0; i < PATTERNS.length; i++) if (PATTERNS[i].key === key) return PATTERNS[i];
+      return PATTERNS[1];
+    }
+
+    function drawAll() {
+      var cfg = current();
+      drawAdminAfter(cvAfter, state);
+      drawAdminLight(document.getElementById('cvAdminLight'));
+      drawAdminNoAi(document.getElementById('cvAdminNoAi'));
+      drawAdminBefore(document.getElementById('cvAdminBefore'));
+      drawAdminGuard(document.getElementById('cvAdminGuard'));
+      drawPhone(document.getElementById('cvPhoneLive'), cfg);
+      drawCurrents();
+      readout.innerHTML = '提出: ' + (state.submit ? 'する' : 'しない') + ' / レポート: ' + (state.report ? '見せる' : '見せない') +
+        ' → <b>' + cfg.id + '</b>（' + cfg.title + '）';
+      cvAfter.setAttribute('aria-label', '管理画面「終わりに」。提出: ' + (state.submit ? 'する' : 'しない') + '、レポート: ' + (state.report ? '見せる' : '見せない'));
+      Array.prototype.forEach.call(document.querySelectorAll('.pat'), function (fig) {
+        fig.classList.toggle('is-current', fig.id === 'pat-' + cfg.key);
+        var cv = fig.querySelector('canvas');
+        if (cv) drawPhone(cv, fig._cfg);
+      });
+    }
+
+    function hitAt(ev) {
+      var hit = cvAfter._hit || [];
+      var rect = cvAfter.getBoundingClientRect();
+      var s = parseInt(cvAfter.dataset.lw, 10) / rect.width;
+      var x = (ev.clientX - rect.left) * s, y = (ev.clientY - rect.top) * s;
+      for (var i = 0; i < hit.length; i++) {
+        var h = hit[i];
+        if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h;
+      }
+      return null;
+    }
+    cvAfter.addEventListener('click', function (ev) {
+      var h = hitAt(ev);
+      if (!h) return;
+      state[h.act] = !state[h.act];
+      drawAll();
+    });
+    cvAfter.addEventListener('mousemove', function (ev) { cvAfter.style.cursor = hitAt(ev) ? 'pointer' : 'default'; });
+    cvAfter.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowUp' || ev.key === 'ArrowLeft' || ev.key === 'Enter') state.submit = !state.submit;
+      else if (ev.key === 'ArrowDown' || ev.key === 'ArrowRight' || ev.key === ' ') state.report = !state.report;
+      else return;
+      ev.preventDefault();
+      drawAll();
+    });
+
+    drawAll();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawAll);
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(prefers-color-scheme: dark)');
+      if (mq.addEventListener) mq.addEventListener('change', drawAll);
+      else if (mq.addListener) mq.addListener(drawAll);
+    }
+    new MutationObserver(drawAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    /* ---------- 未確定事項とコピー ---------- */
+    var picks = {};
+    Array.prototype.forEach.call(document.querySelectorAll('.opts'), function (group) {
+      var qid = group.getAttribute('data-q');
+      Array.prototype.forEach.call(group.querySelectorAll('.opt'), function (btn) {
+        btn.addEventListener('click', function () {
+          var wasOn = btn.getAttribute('aria-pressed') === 'true';
+          Array.prototype.forEach.call(group.querySelectorAll('.opt'), function (b) { b.setAttribute('aria-pressed', 'false'); });
+          if (wasOn) delete picks[qid];
+          else { btn.setAttribute('aria-pressed', 'true'); picks[qid] = btn.textContent.trim(); }
+          renderReply();
+        });
+      });
+    });
+
+    var LABEL = { V1: '履歴リストの取得元', V2: '旧募集の移行窓口' };
+    var replyOut = document.getElementById('replyOut');
+    function replyText() {
+      var keys = Object.keys(LABEL).filter(function (k) { return picks[k]; });
+      if (!keys.length) return '';
+      var lines = ['着地画面の残論点について、次のとおりで進めてください。', ''];
+      keys.forEach(function (k) { lines.push('- ' + k + ' ' + LABEL[k] + ': ' + picks[k]); });
+      var rest = Object.keys(LABEL).filter(function (k) { return !picks[k]; });
+      if (rest.length) lines.push('', '未回答: ' + rest.join(' / '));
+      return lines.join('\n');
+    }
+    function renderReply() {
+      replyOut.textContent = replyText() || 'まだ選択がありません。上のチップを押すと、ここに回答テキストが入ります。';
+    }
+
+    function copyText(text, btn) {
+      var label = btn.getAttribute('data-label') || 'コピー';
+      function done(ok) {
+        btn.textContent = ok ? 'コピーしました' : 'コピーできませんでした（下のテキストを選択してください）';
+        btn.setAttribute('data-state', ok ? 'ok' : 'err');
+        window.setTimeout(function () { btn.textContent = label; btn.removeAttribute('data-state'); }, 2200);
+      }
+      function fallback() {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select(); ta.setSelectionRange(0, text.length);
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          done(ok);
+        } catch (e) { done(false); }
+      }
+      if (!text) { done(false); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }).catch(fallback);
+      } else fallback();
+    }
+
+    document.getElementById('copyReply').addEventListener('click', function () { copyText(replyText(), this); });
+    var tpl = document.getElementById('tplSurvey');
+    var surveyText = tpl ? tpl.content.textContent.trim() : '';
+    document.getElementById('surveyOut').textContent = surveyText;
+    document.getElementById('copySurvey').addEventListener('click', function () { copyText(surveyText, this); });
+    renderReply();
+  })();
+</script>

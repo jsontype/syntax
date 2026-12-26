@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>話し終えてから「話し終わり」が確定するまでの、2 つの待ち</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --ink: #17212c;
+  --muted: #586574;
+  --line: #d5dce4;
+  --stt: #3f6fb0;
+  --client: #7b8794;
+  --mark: #c2571a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); }
+body {
+  width: 960px;
+  padding: 28px 32px 24px;
+  font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1 { font-size: 20px; font-weight: 700; margin-bottom: 16px; }
+.src { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin-top: 14px; }
+
+svg { display: block; width: 896px; height: 216px; font-family: inherit; }
+svg text { fill: var(--ink); }
+.seg-talk { fill: #e9edf1; }
+.seg-unk { fill: url(#hatch); stroke: var(--muted); stroke-width: 1; }
+.seg-1 { fill: var(--stt); }
+.seg-2 { fill: var(--client); }
+.seg-after { fill: #f4f6f8; stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 3; }
+.edge { stroke: var(--ink); stroke-width: 1.5; }
+.edge-sub { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.edge-label { font-size: 13px; font-weight: 700; text-anchor: middle; }
+.edge-sub-label { font-size: 11.5px; fill: var(--muted); text-anchor: middle; }
+.brace { fill: none; stroke: var(--mark); stroke-width: 2; }
+.call { font-size: 14px; font-weight: 700; text-anchor: middle; }
+.dot { fill: var(--mark); }
+.num { font-size: 14px; font-weight: 700; fill: #fff; text-anchor: middle; }
+.in { font-size: 14px; font-weight: 700; fill: #fff; }
+.in-ink { font-size: 12.5px; font-weight: 600; text-anchor: middle; }
+.in-muted { font-size: 12px; fill: var(--muted); text-anchor: middle; }
+.name { font-size: 13px; font-weight: 700; text-anchor: middle; }
+.fix-box { fill: none; stroke: var(--mark); stroke-width: 2.5; }
+.fix { font-size: 13px; font-weight: 700; fill: var(--mark); text-anchor: middle; }
+
+.desc { margin-top: 10px; border-top: 1px solid var(--line); }
+.desc li { list-style: none; display: grid; grid-template-columns: 26px 200px 1fr; align-items: center; gap: 0 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; line-height: 1.6; }
+.desc i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: var(--mark); color: #fff; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
+.desc b { font-weight: 700; }
+.desc span { color: var(--ink); }
+</style>
+</head>
+<body>
+<h1>話し終えてから「話し終わり」が確定するまでに、2 つの待ちがある</h1>
+<svg viewBox="0 0 896 216" role="img" aria-label="応募者が言い終わってから話し終わりが確定するまでの流れ。無音の判定（長さは未計測）、① 確定した文字起こしを待つ（中央値 0.84 秒）、② 話し直しがないか待つ（固定 1.0 秒）の順に進む。この課題で扱う待ちは、無音の判定 ＋ ① ＋ ②。② が固定 1.0 秒で、固定で待つのをやめる。話し終わりが確定したあとの返答の準備は、この課題の範囲外">
+  <defs>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill="#fff"/>
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#586574" stroke-width="1.5" opacity="0.55"/>
+    </pattern>
+  </defs>
+
+  <!-- 帯（1 秒 = 230px。無音の判定は未計測なので長さは仮） -->
+  <rect class="seg-talk" x="0" y="100" width="130" height="56"/>
+  <rect class="seg-unk" x="130" y="100" width="170" height="56"/>
+  <rect class="seg-1" x="300" y="100" width="193" height="56"/>
+  <rect class="seg-2" x="495" y="100" width="228" height="56"/>
+  <rect class="seg-after" x="725" y="100.5" width="170.5" height="55"/>
+
+  <text class="in-ink" x="65" y="133">応募者が話している</text>
+  <rect x="172" y="118" width="86" height="21" fill="#fff"/>
+  <text class="in-muted" x="215" y="133">長さは未計測</text>
+
+  <circle class="dot" cx="322" cy="128" r="11"/>
+  <text class="num" x="322" y="133">1</text>
+  <text class="in" x="341" y="133">中央値 0.84 秒</text>
+
+  <circle class="dot" cx="517" cy="128" r="11"/>
+  <text class="num" x="517" y="133">2</text>
+  <text class="in" x="536" y="133">固定 1.0 秒</text>
+
+  <text class="in-muted" x="810" y="125">返答の準備</text>
+  <text class="in-muted" x="810" y="142">（この課題の範囲外）</text>
+
+  <!-- 縦線 -->
+  <line class="edge" x1="130" x2="130" y1="26" y2="164"/>
+  <text class="edge-label" x="130" y="16">言い終わり</text>
+  <line class="edge" x1="724" x2="724" y1="26" y2="164"/>
+  <text class="edge-label" x="724" y="16">話し終わりが確定</text>
+  <line class="edge-sub" x1="300" x2="300" y1="86" y2="100"/>
+  <text class="edge-sub-label" x="300" y="81">発話終了の検知</text>
+
+  <!-- この課題で扱う待ち -->
+  <path class="brace" d="M136 64 V54 H718 V64"/>
+  <text class="call" x="427" y="42">この課題で扱う待ち（無音の判定 ＋ ① ＋ ②）</text>
+
+  <!-- 段の名前 -->
+  <text class="name" x="215" y="180">無音の判定</text>
+  <text class="name" x="396" y="180">確定した文字起こしを待つ</text>
+  <text class="name" x="609" y="180">話し直しがないか待つ</text>
+
+  <!-- ② の印 -->
+  <rect class="fix-box" x="491" y="96" width="236" height="64" rx="4"/>
+  <text class="fix" x="609" y="204">ここが固定 1.0 秒。固定で待つのをやめる</text>
+</svg>
+<ul class="desc">
+  <li><i>1</i><b>確定した文字起こしを待つ</b><span>音声認識が、最後の文の文字起こしを確定して返すのを待つ。長さは音声認識しだいで、毎回変わる。</span></li>
+  <li><i>2</i><b>話し直しがないか待つ</b><span>確定結果が届いたあと、応募者が話し直さないかを待つ。① が長くても短くても、必ず 1.0 秒待つ。</span></li>
+</ul>
+<p class="src">① の 0.84 秒は 2026/12/15 11〜13 時の本番ログの中央値（同じ日の 9〜21 時の 23,147 件では 0.79 秒）。② は実装の固定値。<br>無音の判定は、応募者が黙ってから音声認識が発話終了を検知するまで。長さは未計測で、帯の長さは仮。① と ② の帯の長さは秒数に合わせている。</p>
+</body>
+</html>

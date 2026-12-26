@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ある面接の例: 録画の送信の遅れと、返答までの時間</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --ink: #17212c;
+  --muted: #586574;
+  --line: #d5dce4;
+  --stt: #3f6fb0;
+  --client: #7b8794;
+  --llm: #c2571a;
+  --tts: #0d7a6f;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); }
+body {
+  width: 960px;
+  padding: 28px 32px 24px;
+  font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1 { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+.c-stt { background: var(--stt); }
+.c-client { background: var(--client); }
+.c-llm { background: var(--llm); }
+.badge { font-style: normal; display: inline-block; font-size: 11.5px; font-weight: 700; line-height: 1; padding: 4px 7px; border-radius: 3px; white-space: nowrap; }
+.sure { background: var(--ink); color: #fff; }
+.guess { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.src { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin-top: 14px; }
+code { font-family: "SF Mono", Menlo, monospace; font-size: 0.95em; }
+
+.pl { display: grid; grid-template-columns: 150px 1fr; gap: 0 64px; align-items: stretch; }
+.pl-name { font-weight: 600; font-size: 14px; line-height: 1.5; padding-top: 4px; }
+.pl-name small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 2px; }
+.tk { position: relative; border-left: 1px solid var(--ink); border-bottom: 1px solid var(--ink); background-image: linear-gradient(to top, var(--line) 1px, transparent 1px); }
+.tk.lag { height: 200px; background-size: 100% 25%; }
+.tk.rep { height: 190px; background-size: 100% 20%; margin-top: 34px; }
+.lg { position: absolute; bottom: 0; width: 0.72%; background: var(--stt); border-radius: 1px 1px 0 0; }
+.tn { position: absolute; bottom: 0; width: 8px; margin-left: -4px; border-radius: 2px 2px 0 0; }
+.tn.ok { background: var(--client); }
+.tn.slow { background: var(--llm); }
+.tn b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 11.5px; font-weight: 700; font-style: normal; padding: 0 2px; margin-bottom: 2px; line-height: 1.2; background: #fff; white-space: nowrap; z-index: 1; }
+.tn.ok b { color: var(--muted); font-weight: 400; }
+.yl { position: absolute; right: 100%; transform: translateY(50%); font-size: 11.5px; color: var(--muted); padding-right: 6px; white-space: nowrap; }
+.ref { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--llm); }
+.ref span { position: absolute; right: 4px; bottom: 2px; font-size: 11.5px; color: var(--llm); background: #fff; padding: 0 3px; }
+.ax { position: relative; height: 20px; }
+.ax span { position: absolute; top: 4px; transform: translateX(-50%); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.ax span:first-child { transform: none; }
+.ann { position: absolute; font-size: 12px; line-height: 1.5; color: var(--ink); background: #fff; padding: 2px 6px; box-shadow: inset 0 0 0 1px var(--line); border-radius: 3px; }
+</style>
+</head>
+<body>
+<h1>ある面接の例: 録画の送信が遅れるほど、返答までの時間が延びる</h1>
+<div class="legend"><span><i class="sw c-stt"></i>録画のチャンクがサーバーに届くまでの遅れ（10 秒ごとに 1 本）</span><span><i class="sw c-client"></i>返答まで 10 秒以下のターン</span><span><i class="sw c-llm"></i>返答まで 10 秒超のターン</span><span><i class="badge sure">実測</i>1 面接のログ</span></div>
+<div class="pl" role="img" aria-label="1 面接の例。録画の送信の遅れが 0 秒から 69 秒まで増えるあいだ、返答までの時間は 5.8 秒から 20.8 秒へ延びた。遅れが 0 秒に戻ったあとの返答は 1.5〜2.8 秒">
+  <div class="pl-name">録画の送信の遅れ<small>遅れ 10 秒ごとに、送信中のチャンクが 1 本増える（遅れ 69 秒 ≒ 7 本が並列）</small></div>
+  <div class="tk lag">
+    <span class="yl" style="bottom:0">0</span><span class="yl" style="bottom:25%">20</span><span class="yl" style="bottom:50%">40</span><span class="yl" style="bottom:75%">60</span><span class="yl" style="bottom:100%">80 秒</span>
+    <i class="lg" style="left:0.952%;height:1.1%"></i><i class="lg" style="left:3.616%;height:2.1%"></i><i class="lg" style="left:4.568%;height:5.6%"></i><i class="lg" style="left:5.520%;height:8.1%"></i><i class="lg" style="left:6.473%;height:6.4%"></i><i class="lg" style="left:7.425%;height:7.6%"></i><i class="lg" style="left:8.378%;height:8.0%"></i><i class="lg" style="left:9.330%;height:6.5%"></i><i class="lg" style="left:10.282%;height:4.7%"></i><i class="lg" style="left:11.235%;height:3.7%"></i><i class="lg" style="left:12.187%;height:4.8%"></i><i class="lg" style="left:13.139%;height:3.5%"></i><i class="lg" style="left:14.092%;height:1.8%"></i><i class="lg" style="left:15.044%;height:4.5%"></i><i class="lg" style="left:15.997%;height:4.0%"></i><i class="lg" style="left:16.949%;height:4.7%"></i><i class="lg" style="left:17.901%;height:5.5%"></i><i class="lg" style="left:18.854%;height:7.9%"></i><i class="lg" style="left:19.806%;height:9.8%"></i><i class="lg" style="left:20.758%;height:9.5%"></i><i class="lg" style="left:21.711%;height:11.5%"></i><i class="lg" style="left:22.663%;height:10.2%"></i><i class="lg" style="left:23.616%;height:14.5%"></i><i class="lg" style="left:24.568%;height:19.3%"></i><i class="lg" style="left:25.520%;height:18.0%"></i><i class="lg" style="left:26.473%;height:16.0%"></i><i class="lg" style="left:27.425%;height:15.0%"></i><i class="lg" style="left:28.378%;height:16.0%"></i><i class="lg" style="left:29.330%;height:14.9%"></i><i class="lg" style="left:30.282%;height:14.3%"></i><i class="lg" style="left:31.235%;height:18.1%"></i><i class="lg" style="left:32.187%;height:16.8%"></i><i class="lg" style="left:33.139%;height:13.8%"></i><i class="lg" style="left:34.092%;height:21.1%"></i><i class="lg" style="left:35.044%;height:28.5%"></i><i class="lg" style="left:35.997%;height:26.5%"></i><i class="lg" style="left:36.949%;height:23.6%"></i><i class="lg" style="left:37.901%;height:22.4%"></i><i class="lg" style="left:38.854%;height:19.4%"></i><i class="lg" style="left:39.806%;height:18.6%"></i><i class="lg" style="left:40.758%;height:31.0%"></i><i class="lg" style="left:41.711%;height:36.1%"></i><i class="lg" style="left:42.663%;height:42.4%"></i><i class="lg" style="left:43.616%;height:45.3%"></i><i class="lg" style="left:44.568%;height:52.0%"></i><i class="lg" style="left:45.520%;height:50.2%"></i><i class="lg" style="left:46.473%;height:55.7%"></i><i class="lg" style="left:47.425%;height:65.9%"></i><i class="lg" style="left:48.378%;height:74.5%"></i><i class="lg" style="left:49.330%;height:76.9%"></i><i class="lg" style="left:50.282%;height:82.5%"></i><i class="lg" style="left:51.235%;height:86.8%"></i><i class="lg" style="left:52.187%;height:80.2%"></i><i class="lg" style="left:53.139%;height:82.5%"></i><i class="lg" style="left:54.092%;height:84.8%"></i><i class="lg" style="left:55.044%;height:82.7%"></i><i class="lg" style="left:55.997%;height:80.0%"></i><i class="lg" style="left:56.949%;height:78.9%"></i><i class="lg" style="left:57.901%;height:80.1%"></i><i class="lg" style="left:58.854%;height:79.6%"></i><i class="lg" style="left:59.806%;height:77.6%"></i><i class="lg" style="left:60.758%;height:69.3%"></i><i class="lg" style="left:61.711%;height:68.6%"></i><i class="lg" style="left:62.663%;height:71.1%"></i><i class="lg" style="left:63.616%;height:70.2%"></i><i class="lg" style="left:64.568%;height:65.3%"></i><i class="lg" style="left:65.520%;height:66.9%"></i><i class="lg" style="left:66.473%;height:68.0%"></i><i class="lg" style="left:67.425%;height:68.0%"></i><i class="lg" style="left:68.378%;height:64.5%"></i><i class="lg" style="left:69.330%;height:63.2%"></i><i class="lg" style="left:70.282%;height:66.1%"></i><i class="lg" style="left:71.235%;height:64.9%"></i><i class="lg" style="left:72.187%;height:64.9%"></i><i class="lg" style="left:73.139%;height:80.5%"></i><i class="lg" style="left:74.092%;height:79.3%"></i><i class="lg" style="left:75.044%;height:71.6%"></i><i class="lg" style="left:75.997%;height:61.7%"></i><i class="lg" style="left:76.949%;height:52.4%"></i><i class="lg" style="left:77.901%;height:41.9%"></i><i class="lg" style="left:78.854%;height:29.7%"></i><i class="lg" style="left:79.806%;height:17.5%"></i><i class="lg" style="left:80.758%;height:4.7%"></i>
+    <span class="ann" style="left:14%;top:12px">回線が録画の量を運びきれず、<br>送信待ちが積み上がる</span>
+    <span class="ann" style="left:82%;top:96px">積み残しが無くなる</span>
+  </div>
+  <div class="pl-name" style="margin-top:34px">返答までの時間<small><code>user_speech_end</code> → <code>vh_speaking_start</code>（秒）</small></div>
+  <div class="tk rep">
+    <span class="yl" style="bottom:0">0</span><span class="yl" style="bottom:40%">10</span><span class="yl" style="bottom:80%">20 秒</span>
+    <div class="ref" style="bottom:40%"><span>10 秒</span></div>
+    <i class="tn ok" style="left:1.400%;height:10.1%"><b>2.5</b></i><i class="tn ok" style="left:5.467%;height:23.0%"><b>5.8</b></i><i class="tn ok" style="left:11.834%;height:33.9%"><b>8.5</b></i><i class="tn ok" style="left:18.871%;height:35.2%"><b>8.8</b></i><i class="tn ok" style="left:24.928%;height:28.2%"><b>7.0</b></i><i class="tn ok" style="left:31.303%;height:33.6%"><b>8.4</b></i><i class="tn slow" style="left:36.369%;height:49.9%"><b>12.5</b></i><i class="tn slow" style="left:42.586%;height:65.9%"><b>16.5</b></i><i class="tn slow" style="left:49.281%;height:77.0%"><b>19.2</b></i><i class="tn slow" style="left:57.468%;height:83.3%"><b>20.8</b></i><i class="tn ok" style="left:83.171%;height:11.2%"><b>2.8</b></i><i class="tn ok" style="left:87.767%;height:10.6%"><b>2.6</b></i><i class="tn ok" style="left:91.422%;height:8.9%"><b>2.2</b></i><i class="tn ok" style="left:95.836%;height:5.9%"><b>1.5</b></i>
+  </div>
+  <div></div>
+  <div class="ax"><span style="left:0.000%">0</span><span style="left:11.429%">2</span><span style="left:22.857%">4</span><span style="left:34.286%">6</span><span style="left:45.714%">8</span><span style="left:57.143%">10</span><span style="left:68.571%">12</span><span style="left:80.000%">14</span><span style="left:91.429%">16 分</span></div>
+</div>
+<p class="src">対象: 2026-12-14 の週の v2/stt の面接 1 件（約 17 分・録画のチャンク 104 本・14 ターン）。横軸は面接の経過時間。<br>遅れは、各チャンクがストレージに保存された時刻と、10 秒おきの本来の時刻との差（その面接でいちばん早く届いたチャンクを 0 とした控えめな値）。<br>遅れが増えていく 5〜10 分のあいだも、録画は 16 秒に 1 本ほど届き続けている（回線は切れていない）。同じ応募者・同じ回線で、積み残しが無くなったあとの返答は 1.5〜2.8 秒。</p>
+</body>
+</html>

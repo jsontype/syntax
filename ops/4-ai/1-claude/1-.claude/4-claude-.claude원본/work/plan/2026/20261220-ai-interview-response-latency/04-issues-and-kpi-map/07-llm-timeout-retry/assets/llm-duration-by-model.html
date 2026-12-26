@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>LLM の 1 回目の所要時間（モデル別）と打ち切りの位置</title><style>
+:root { --bg:#ffffff; --ink:#17212c; --muted:#586574; --line:#d5dce4; --llm:#c2571a; --client:#7b8794; --tts:#0d7a6f; --stt:#3f6fb0; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { background:var(--bg); color:var(--ink); }
+body { width:960px; padding:28px 32px 24px; font-family:"Hiragino Sans","Yu Gothic",sans-serif; -webkit-font-smoothing:antialiased; }
+h1 { font-size:20px; font-weight:700; margin-bottom:12px; }
+h2 { font-size:15px; font-weight:700; margin:22px 0 8px; }
+.legend { display:flex; flex-wrap:wrap; gap:4px 18px; font-size:12.5px; color:var(--muted); margin-bottom:14px; }
+.legend span { display:inline-flex; align-items:center; gap:6px; }
+.sw { width:14px; height:10px; border-radius:2px; display:inline-block; }
+.badge { font-style:normal; display:inline-block; font-size:11.5px; font-weight:700; line-height:1; padding:4px 7px; border-radius:3px; white-space:nowrap; }
+.sure { background:var(--ink); color:#fff; }
+.guess { background:#fff; color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--ink); }
+.src { font-size:12.5px; color:var(--muted); line-height:1.7; margin-top:14px; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th { font-size:12px; font-weight:600; text-align:left; padding:6px 8px; border-bottom:1px solid var(--ink); vertical-align:bottom; line-height:1.4; }
+td { padding:8px 8px; border-bottom:1px solid var(--line); vertical-align:middle; line-height:1.4; }
+td small, th small { display:block; font-weight:400; font-size:11.5px; color:var(--muted); }
+.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+.cell { position:relative; height:44px; min-width:62px; }
+.cell .bar { position:absolute; left:0; bottom:0; width:100%; border-radius:2px 2px 0 0; background:#fff; box-shadow:inset 0 0 0 2px var(--llm); }
+.cell.cut .bar { background:var(--llm); box-shadow:none; }
+.cell b { position:absolute; left:0; right:0; top:0; text-align:center; font-size:13px; font-weight:700; }
+td.m { width:170px; font-weight:600; font-size:14px; }
+td.base { width:104px; color:var(--muted); font-size:12.5px; }
+td.base b { display:block; color:var(--ink); font-size:14px; }
+th.c, td.c { text-align:center; padding-left:4px; padding-right:4px; }
+td.cutcol, th.cutcol { border-left:1.5px dashed var(--ink); }
+td.retry { width:150px; font-size:12px; color:var(--muted); }
+td.retry b { color:var(--ink); display:block; font-size:12.5px; }
+</style></head><body>
+<h1>LLM の 1 回目の所要時間（モデル別）と打ち切りの位置 <i class="badge sure">実測</i></h1>
+<div class="legend"><span><i class="sw" style="background:#fff;box-shadow:inset 0 0 0 2px var(--llm)"></i>待てば成功した呼び出し（回数）</span><span><i class="sw" style="background:var(--llm)"></i>打ち切られた呼び出し（回数）</span><span>棒の高さはモデルごとの 4 秒超の中での比率</span></div>
+<table role="img" aria-label="モデル別の LLM の 1 回目の所要時間。3.5 Flash Lite は 86,536 回のうち打ち切り 5 回。3.7 Flash は 7,255 回のうち打ち切り 58 回。2.5 Flash は 244 回のうち打ち切り 55 回">
+<tr><th>モデル</th><th>4 秒以下</th><th class="c">4〜5</th><th class="c">5〜6</th><th class="c">6〜8</th><th class="c">8〜10</th><th class="c">10〜12</th><th class="c">12〜15</th><th class="c">15 秒〜<br>打ち切り前</th><th class="c cutcol">打ち切り<small>17.5〜18.5 秒</small></th><th>打ち切り後の 2 回目</th></tr>
+<tr><td class="m">Gemini 3.5 Flash Lite<small>呼び出しの 85%・86,536 回</small></td><td class="base"><b>85,474 回</b>98.8%</td><td class="c"><div class="cell"><b>702</b><i class="bar" style="height:24px"></i></div></td><td class="c"><div class="cell"><b>244</b><i class="bar" style="height:8px"></i></div></td><td class="c"><div class="cell"><b>84</b><i class="bar" style="height:3px"></i></div></td><td class="c"><div class="cell"><b>9</b><i class="bar" style="height:2px"></i></div></td><td class="c"><div class="cell"><b>14</b><i class="bar" style="height:2px"></i></div></td><td class="c"><div class="cell"><b>3</b><i class="bar" style="height:2px"></i></div></td><td class="c"><div class="cell"><b>1</b><i class="bar" style="height:2px"></i></div></td><td class="c cutcol"><div class="cell cut"><b>5</b><i class="bar" style="height:2px"></i></div></td><td class="retry"><b>5 回 → 成功 5・失敗 0</b></td></tr>
+<tr><td class="m">Gemini 3.7 Flash<small>呼び出しの 7%・7,255 回</small></td><td class="base"><b>6,615 回</b>91.2%</td><td class="c"><div class="cell"><b>280</b><i class="bar" style="height:24px"></i></div></td><td class="c"><div class="cell"><b>101</b><i class="bar" style="height:9px"></i></div></td><td class="c"><div class="cell"><b>80</b><i class="bar" style="height:7px"></i></div></td><td class="c"><div class="cell"><b>46</b><i class="bar" style="height:4px"></i></div></td><td class="c"><div class="cell"><b>27</b><i class="bar" style="height:2px"></i></div></td><td class="c"><div class="cell"><b>27</b><i class="bar" style="height:2px"></i></div></td><td class="c"><div class="cell"><b>21</b><i class="bar" style="height:2px"></i></div></td><td class="c cutcol"><div class="cell cut"><b>58</b><i class="bar" style="height:5px"></i></div></td><td class="retry"><b>58 回 → 成功 50（中央値 2.8 秒）・失敗 8</b></td></tr>
+<tr><td class="m">Gemini 2.5 Flash<small>呼び出しの 0.2%。12/11 に集中・244 回</small></td><td class="base"><b>157 回</b>64.3%</td><td class="c"><div class="cell"><b>10</b><i class="bar" style="height:4px"></i></div></td><td class="c"><div class="cell"><b>5</b><i class="bar" style="height:2px"></i></div></td><td class="c"><div class="cell"><b>4</b><i class="bar" style="height:2px"></i></div></td><td class="c"><div class="cell"><b>5</b><i class="bar" style="height:2px"></i></div></td><td class="c"><div class="cell"><b>2</b><i class="bar" style="height:2px"></i></div></td><td class="c"><div class="cell"><b>3</b><i class="bar" style="height:2px"></i></div></td><td class="c"><div class="cell"><b>3</b><i class="bar" style="height:2px"></i></div></td><td class="c cutcol"><div class="cell cut"><b>55</b><i class="bar" style="height:24px"></i></div></td><td class="retry"><b>49 回 → 成功 7・失敗 42</b></td></tr>
+</table>
+<p class="src">対象は 2026-12-07 〜 12-19 の返答の生成の呼び出し 102,420 回（バックエンドのログ <code>[PERFORMANCE] LLM call</code> と再試行の警告から組み立て）。モデルは直前の初期化ログからの推定で、上の 3 つのほかに 8,385 回（打ち切り 2 回）ある。<br>設定上の打ち切りは 20 秒だが、実際には 17.5〜18.5 秒でモデル側が 504 を返す（120 回中 117 回）。<br>3.5 Flash Lite は 6 秒を超える呼び出しが 0.13%。3.7 Flash は 4〜18 秒に長い裾があり、打ち切りの 9 割近くは 2 回目で成功する。2.5 Flash は 12/11 の 2 つの時間帯にモデル全体が遅く、2 回目もほぼ失敗した。</p>
+</body></html>

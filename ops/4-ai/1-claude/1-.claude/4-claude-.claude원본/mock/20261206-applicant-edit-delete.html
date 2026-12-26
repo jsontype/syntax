@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>応募者一覧 | harutaka</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --text01: #1f2121; --text02: #5c6366; --textPlaceholder: #a4a5a6; --textOnColor: #fff; --disabled01: #cacccd;
+    --uiBorder01: #dedfe0; --uiBorder02: #cacccd;
+    --uiBackground01: #fff; --uiBackground02: #f3f4f5; --uiBackgroundBlue: #f1f7fd;
+    --icon01: #5c6366; --icon02: #a4a5a6;
+    --interactive01: #177ee5; --hover01: #1366b9; --hoverUi: #e9eaeb; --hoverUi02: #f3f4f5; --selectedUi: #f1f7fd;
+    --supportSuccess: #29b471; --supportSuccessLight: #ccf4e1; --supportWarningLight: #fff4ba; --supportDangerLight: #fde4ea;
+    --danger: #c6244d; --dangerHover: #a01d3e; --userAquamarine: #1cb5b5; --userBlue: #7ecaf5;
+    --memo: #6d28d9; --memoBorder: #8b5cf6; --memoBg: #f5f3ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; color: var(--text01); background: var(--uiBackground01); }
+  .num { font-family: Arial, sans-serif; }
+  svg { width: 16px; height: 16px; fill: currentColor; flex-shrink: 0; }
+  button { font-family: inherit; }
+
+  /* ── ヘッダー（DashboardHeader） ── */
+  header { position: relative; z-index: 50; height: 48px; display: flex; align-items: center; justify-content: space-between;
+           padding: 0 32px; background: var(--uiBackground01); border-bottom: 1px solid var(--uiBorder01); }
+  .h-left, .h-right { width: 320px; display: flex; align-items: center; gap: 8px; }
+  .h-right { justify-content: flex-end; }
+  svg.logo { width: 104px; height: 32px; fill: none; }
+  .logo-text { font-family: Arial, sans-serif; font-size: 22px; font-weight: 700; color: var(--interactive01); letter-spacing: -.5px; }
+  .tab-select { display: flex; align-items: center; gap: 4px; height: 32px; padding: 0 8px; border-radius: 4px;
+                background: var(--selectedUi); color: var(--interactive01); font-weight: 700; font-size: 14px; }
+  .h-search { position: relative; display: flex; align-items: center; width: 400px; height: 32px; border: 1px solid var(--uiBorder02); border-radius: 16px; padding: 0 12px 0 32px; }
+  .h-search svg { position: absolute; left: 10px; fill: var(--icon01); }
+  .h-search input { border: 0; outline: 0; font-size: 14px; width: 100%; background: transparent; }
+  .h-search input::placeholder { color: var(--textPlaceholder); }
+  .company { font-size: 12px; font-weight: 700; color: var(--text02); }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--userBlue); color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+
+  /* ── レイアウト（JobDetailSidebar + ApplicantList） ── */
+  .shell { display: flex; height: calc(100vh - 48px); }
+  aside { width: 240px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 0; border-right: 1px solid var(--uiBorder01); background: #fff; }
+  .a-head { display: flex; flex-direction: column; gap: 24px; padding: 0 16px 16px; border-bottom: 1px solid var(--uiBorder01); }
+  .btn-text-sm { display: inline-flex; align-items: center; gap: 4px; width: fit-content; height: 24px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; color: var(--text01); font-size: 12px; font-weight: 700; cursor: pointer; }
+  .btn-text-sm:hover { background: var(--hoverUi02); }
+  .tags { display: flex; gap: 8px; }
+  .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 4px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .tag.type { background: var(--userAquamarine); color: #fff; }
+  .tag.published { background: var(--supportSuccessLight); color: var(--text01); }
+  .tag.req { height: 16px; padding: 0 4px; font-size: 11px; background: var(--supportDangerLight); color: var(--danger); }
+  .job-title { display: flex; align-items: center; gap: 8px; }
+  .job-square { width: 24px; height: 24px; border-radius: 4px; background: #3fa3a3; flex-shrink: 0; }
+  .job-title h2 { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .job-desc { margin: 0; font-size: 12px; line-height: 1.6; color: var(--text02); }
+  .url-row { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text02); min-width: 0; }
+  .url-row .v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .icon-btn-outline { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--uiBorder02); border-radius: 4px; background: #fff; cursor: pointer; color: var(--icon01); }
+  .icon-btn-outline svg { width: 14px; height: 14px; }
+  .btn-outline-sm { display: inline-flex; align-items: center; gap: 4px; width: fit-content; height: 24px; padding: 0 8px; border: 1px solid var(--uiBorder02); border-radius: 4px; background: #fff; color: var(--text01); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .btn-outline-sm:hover { background: var(--hoverUi02); }
+  nav { display: flex; flex-direction: column; gap: 4px; padding: 0 16px; }
+  nav button { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; font-size: 14px; font-weight: 700; color: var(--text01); text-align: left; cursor: default; }
+  nav button svg { width: 18px; height: 18px; fill: var(--icon01); }
+  nav button.active { background: var(--selectedUi); color: var(--interactive01); }
+  nav button.active svg { fill: var(--interactive01); }
+
+  .content { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .c-head { display: flex; align-items: center; gap: 16px; height: 40px; margin: 24px 40px 20px; }
+  .c-head h1 { flex: 1; margin: 0; font-size: 24px; line-height: 32px; font-weight: 700; }
+  .btn-outline-md { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border: 1px solid var(--uiBorder02); border-radius: 4px; background: #fff; color: var(--text01); font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .btn-outline-md:hover { background: var(--hoverUi02); }
+  .toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 0 40px 16px; }
+  .search { position: relative; display: flex; align-items: center; width: 100%; max-width: 340px; height: 32px; border: 1px solid var(--uiBorder02); border-radius: 16px; padding: 0 12px 0 32px; }
+  .search svg { position: absolute; left: 10px; fill: var(--icon01); }
+  .search input { border: 0; outline: 0; font-size: 14px; width: 100%; background: transparent; }
+  .search input::placeholder { color: var(--textPlaceholder); }
+  .pagination { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--text01); white-space: nowrap; }
+  .pagination .sel { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 8px; border: 1px solid var(--uiBorder02); border-radius: 4px; }
+  .pagination .arrow { color: var(--icon02); }
+
+  /* ── テーブル ── */
+  .t-wrap { flex: 1; min-height: 0; overflow: auto; padding: 0 40px; }
+  table { width: 100%; min-width: 450px; border-collapse: collapse; }
+  thead { position: sticky; top: 0; z-index: 20; background: #fff; }
+  th { padding: 8px; text-align: left; font-size: 12px; line-height: 12px; font-weight: 400; color: var(--text02); white-space: nowrap; border-bottom: 1px solid var(--uiBorder01); background: #fff; }
+  td { padding: 8px; height: 40px; font-size: 14px; line-height: 16px; white-space: nowrap; border-bottom: 1px solid var(--uiBorder01); background: #fff; }
+  tbody tr:hover td { background: var(--hoverUi02); }
+  tbody tr.flash td { animation: flash 2.4s ease-out; }
+  @keyframes flash { 0%, 40% { background: var(--uiBackgroundBlue); } 100% { background: #fff; } }
+  .pinned { position: sticky; right: 0; z-index: 10; }
+  th.pinned { z-index: 21; }
+  td.pinned.menu-open { z-index: 30; }
+  .row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+  .more { position: relative; }
+  .more-btn { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; background: transparent; color: var(--icon01); cursor: pointer; }
+  .more-btn:hover, .more-btn.open { background: var(--hoverUi); }
+  .menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 60; width: 176px; padding: 8px 0; border-radius: 4px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.16); display: none; }
+  .menu.up { top: auto; bottom: calc(100% + 4px); }
+  .menu.open { display: block; }
+  .menu-item { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 16px; font-size: 14px; cursor: pointer; }
+  .menu-item:hover { background: var(--hoverUi); }
+  .menu-item svg { fill: var(--icon01); }
+  .menu-item.danger { color: var(--danger); }
+  .menu-item.danger svg { fill: var(--danger); }
+  .empty-row td { padding: 32px 8px; text-align: center; color: var(--text02); }
+
+  /* ── モーダル（component-ui Modal） ── */
+  .modal-bg { position: fixed; inset: 0; z-index: 120; background: rgba(31,33,33,.4); display: none; align-items: center; justify-content: center; }
+  .modal-bg.open { display: flex; }
+  .modal { background: #fff; border-radius: 8px; box-shadow: 0 4px 24px rgba(0,0,0,.2); display: flex; flex-direction: column; max-height: 90vh; }
+  .modal-h { display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 24px; border-bottom: 1px solid var(--uiBorder01); font-size: 16px; font-weight: 700; flex-shrink: 0; }
+  .modal-h .close { width: 24px; height: 24px; border: 0; background: transparent; color: var(--icon01); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; }
+  .modal-h .close:hover { background: var(--hoverUi); }
+  .modal-b { padding: 24px; overflow: auto; display: flex; flex-direction: column; gap: 24px; }
+  .modal-f { display: flex; gap: 16px; padding: 16px 24px; border-top: 1px solid var(--uiBorder01); flex-shrink: 0; }
+  .modal-f.end { justify-content: flex-end; }
+  .modal-f.center { justify-content: center; gap: 8px; }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .label-row { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+  .input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--uiBorder02); border-radius: 4px; font-size: 14px; color: var(--text01); font-family: inherit; outline: 0; }
+  .input:focus { border-color: var(--interactive01); }
+  .input.error { border-color: var(--danger); }
+  .input:disabled { background: var(--uiBackground02); color: var(--text02); }
+  .input::placeholder { color: var(--textPlaceholder); }
+  .err-msg { font-size: 12px; line-height: 1.5; color: var(--danger); }
+  .helper { margin: 0; font-size: 13px; line-height: 1.6; color: var(--text02); }
+  .info-box { display: flex; gap: 8px; padding: 12px; border-radius: 4px; background: var(--uiBackground02); font-size: 13px; line-height: 1.6; }
+  .info-box svg { margin-top: 2px; fill: var(--icon01); }
+  .info-box.warn { background: var(--supportWarningLight); }
+  .info-box.warn svg { fill: #b88a00; }
+  .body-text { margin: 0; font-size: 14px; line-height: 1.7; }
+  .check-line { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 1.6; cursor: pointer; }
+  .check-line input { width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--interactive01); }
+  .btn-lg { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 40px; padding: 0 16px; border-radius: 4px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; border: 1px solid transparent; }
+  .btn-lg.w128 { width: 128px; }
+  .btn-lg.outline { border-color: var(--uiBorder02); background: #fff; color: var(--text01); }
+  .btn-lg.outline:hover { background: var(--hoverUi02); }
+  .btn-lg.text { background: transparent; color: var(--text01); }
+  .btn-lg.text:hover { background: var(--hoverUi02); }
+  .btn-lg.fill { background: var(--interactive01); color: #fff; }
+  .btn-lg.fill:hover { background: var(--hover01); }
+  .btn-lg.danger { background: var(--danger); color: #fff; }
+  .btn-lg.danger:hover { background: var(--dangerHover); }
+  .btn-lg:disabled { background: var(--disabled01); border-color: var(--disabled01); color: #fff; cursor: default; }
+  .btn-lg.outline:disabled, .btn-lg.text:disabled { background: #fff; color: var(--disabled01); }
+
+  /* ── トースト（component-ui Toast） ── */
+  .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 200; display: none; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 4px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.16); font-size: 14px; white-space: nowrap; }
+  .toast.show { display: flex; }
+  .toast svg { width: 20px; height: 20px; fill: var(--supportSuccess); }
+
+  /* ── ここから下はモック用（画面には出ない） ── */
+  .mock-dock { position: fixed; left: 12px; bottom: 12px; z-index: 150; display: flex; gap: 8px; }
+  .mock-fab { height: 32px; padding: 0 12px; border: 1px dashed var(--memoBorder); border-radius: 16px; background: var(--memoBg); color: var(--memo); font-size: 12px; font-weight: 700; cursor: pointer; }
+  .mock-fab.on { background: var(--memoBorder); color: #fff; border-style: solid; }
+  .mock-panel { position: fixed; left: 12px; bottom: 52px; z-index: 150; width: 480px; max-height: 76vh; overflow: auto; padding: 16px 20px; border: 1px dashed var(--memoBorder); border-radius: 8px; background: var(--memoBg); box-shadow: 0 4px 24px rgba(0,0,0,.18); font-size: 13px; line-height: 1.7; display: none; }
+  .mock-panel.open { display: block; }
+  .mock-panel .cap { display: inline-block; margin-bottom: 8px; padding: 0 6px; border-radius: 4px; background: var(--memoBorder); color: #fff; font-size: 11px; font-weight: 700; }
+  .mock-panel h4 { margin: 14px 0 4px; font-size: 13px; color: var(--memo); }
+  .mock-panel h4:first-of-type { margin-top: 4px; }
+  .mock-panel ul { margin: 0; padding-left: 18px; }
+  .mock-panel .undecided { display: inline-block; margin-right: 4px; padding: 0 4px; border-radius: 3px; background: #fde68a; color: #92400e; font-size: 11px; font-weight: 700; }
+  .mock-panel table { min-width: 0; margin-top: 4px; font-size: 12px; }
+  .mock-panel th, .mock-panel td { height: auto; padding: 4px 6px; font-size: 12px; background: transparent; border-bottom: 1px solid #ddd6fe; }
+  .mock-panel tbody tr:hover td { background: transparent; }
+  .seg { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+  .seg label { display: flex; align-items: flex-start; gap: 6px; cursor: pointer; }
+  .seg input { margin-top: 5px; accent-color: var(--memoBorder); }
+  .shortcuts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .shortcuts button { height: 26px; padding: 0 10px; border: 1px solid #c4b5fd; border-radius: 13px; background: #fff; color: var(--memo); font-size: 12px; cursor: pointer; }
+  .shortcuts button:hover { background: #ede9fe; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-left">
+    <svg class="logo" width="104" height="32" viewBox="0 0 104 21" fill="none" role="img" aria-label="Harutaka Logo"><path d="M3.67999 12.3358C3.76342 10.8353 4.67588 9.66978 6.22562 9.66978C7.99727 9.66978 8.74286 10.8638 8.74286 12.3928V20.364H12.4228V11.753C12.4228 8.75379 10.8181 6.3373 7.35998 6.3373C6.05876 6.3373 4.56581 6.78103 3.67999 7.8378V0.255078H0V20.3622H3.67999V12.3358Z" fill="#177EE5"/><path d="M14.4625 16.6387C14.4625 18.7772 16.2341 20.75 19.1384 20.75C21.1585 20.75 22.458 19.8055 23.1503 18.722C23.1503 19.2495 23.2054 19.9997 23.2888 20.3615H26.6652C26.5818 19.8892 26.4983 18.9162 26.4983 18.1945V11.4725C26.4983 8.72274 24.8936 6.27773 20.5763 6.27773C16.9247 6.27773 14.9596 8.63898 14.7377 10.7775L18.0022 11.4725C18.1123 10.2785 18.9981 9.25023 20.6029 9.25023C22.1527 9.25023 22.9 10.0557 22.9 11.0287C22.9 11.501 22.6515 11.8895 21.8757 12.0018L18.5277 12.5025C16.2626 12.834 14.4625 14.1955 14.4625 16.6387ZM19.9141 18.0002C18.7247 18.0002 18.1425 17.2232 18.1425 16.4177C18.1425 15.3628 18.8898 14.8353 19.8307 14.6963L22.9018 14.224V14.8353C22.9018 17.25 21.4639 18.0002 19.9141 18.0002Z" fill="#177EE5"/><path d="M37.6448 6.64021C37.3679 6.61169 37.0909 6.58496 36.7874 6.58496C35.6246 6.58496 33.7429 6.91821 32.9139 8.72345V6.69545H29.3439V20.3622H33.0239V14.1124C33.0239 11.1685 34.6571 10.2507 36.5388 10.2507C36.8708 10.2507 37.2312 10.2792 37.6448 10.3612V6.64021Z" fill="#177EE5"/><path d="M48.2519 20.3616H51.7668C51.7118 19.8894 51.6284 18.9449 51.6284 17.8899V6.69668H47.9484V14.6412C47.9484 16.2237 47.0075 17.3357 45.3744 17.3357C43.6595 17.3357 42.8838 16.1132 42.8838 14.5859V6.69668H39.2038V15.3344C39.2038 18.3069 41.0855 20.7234 44.3785 20.7234C45.8181 20.7234 47.3945 20.1674 48.1419 18.8896C48.1419 19.4456 48.1969 20.0836 48.2519 20.3616Z" fill="#177EE5"/><path d="M59.2277 2.61387H55.9081V4.5296C55.9081 5.7521 55.2441 6.6966 53.8044 6.6966H53.1121V9.97384H55.5743V16.3358C55.5743 18.9751 57.2341 20.5576 59.8916 20.5576C60.9709 20.5576 61.6348 20.3633 61.9668 20.2243V17.1681C61.7733 17.2233 61.2745 17.2786 60.8325 17.2786C59.7815 17.2786 59.2277 16.8901 59.2277 15.6961V9.97384H61.9668V6.6966H59.2277V2.61387Z" fill="#177EE5"/><path d="M63.4794 16.6387C63.4794 18.7772 65.2511 20.75 68.1553 20.75C70.1755 20.75 71.4749 19.8055 72.1673 18.722C72.1673 19.2495 72.2223 19.9997 72.3057 20.3615H75.6821C75.5987 19.8892 75.5153 18.9162 75.5153 18.1945V11.4725C75.5153 8.72274 73.9105 6.27773 69.5932 6.27773C65.9416 6.27773 63.9765 8.63898 63.7546 10.7775L67.0192 11.4725C67.1292 10.2785 68.0151 9.25023 69.6198 9.25023C71.1696 9.25023 71.9169 10.0557 71.9169 11.0287C71.9169 11.501 71.6684 11.8895 70.8926 12.0018L67.5464 12.5007C65.2777 12.834 63.4794 14.1955 63.4794 16.6387ZM68.9311 18.0002C67.7417 18.0002 67.1594 17.2232 67.1594 16.4177C67.1594 15.3628 67.9068 14.8353 68.8476 14.6963L71.9187 14.224V14.8353C71.9187 17.25 70.4808 18.0002 68.9311 18.0002Z" fill="#177EE5"/><path d="M91.5595 6.69576H86.7451L82.0409 11.7782V0.25H78.3609V20.3625H82.0409V16.752L83.5622 15.141L87.1587 20.3625H91.6695L86.1078 12.4465L91.5595 6.69576Z" fill="#177EE5"/><path d="M91.7973 16.6387C91.7973 18.7772 93.5689 20.75 96.4732 20.75C98.4933 20.75 99.7928 19.8055 100.485 18.722C100.485 19.2495 100.54 19.9997 100.624 20.3615H104C103.917 19.8892 103.833 18.9162 103.833 18.1945V11.4725C103.833 8.72274 102.228 6.27773 97.9111 6.27773C94.2595 6.27773 92.2943 8.63898 92.0724 10.7775L95.337 11.4725C95.4471 10.2785 96.3329 9.25023 97.9377 9.25023C99.4874 9.25023 100.235 10.0557 100.235 11.0287C100.235 11.501 99.9863 11.8895 99.2105 12.0018L95.8625 12.5025C93.5973 12.834 91.7973 14.1955 91.7973 16.6387ZM97.2489 18.0002C96.0595 18.0002 95.4773 17.2232 95.4773 16.4177C95.4773 15.3628 96.2246 14.8353 97.1655 14.6963L100.237 14.224V14.8353C100.237 17.25 98.7987 18.0002 97.2489 18.0002Z" fill="#177EE5"/></svg>
+    <span class="tab-select">初期選考<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></span>
+  </div>
+  <div class="h-search">
+    <svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg>
+    <input placeholder="ID / 氏名 / メールアドレスで面接結果を検索">
+  </div>
+  <div class="h-right">
+    <span class="company">ZKコーポレーション</span>
+    <span class="avatar">山</span>
+  </div>
+</header>
+
+<div class="shell">
+  <aside>
+    <div class="a-head">
+      <button class="btn-text-sm"><svg viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>募集一覧に戻る</button>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="tags"><span class="tag type">AI面接</span><span class="tag published">公開中</span></div>
+          <div class="job-title"><div class="job-square"></div><h2>2028年度 新卒総合職 一次面接</h2></div>
+          <p class="job-desc">一次選考としてAI面接を実施します。所要時間は約20分です。</p>
+          <div class="url-row"><span>公募URL:</span><span class="v num">https://app.example.com/e/K7PQ2M?ats_candidate_id=</span>
+            <button class="icon-btn-outline" aria-label="公募URLをコピー"><svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11z"/></svg></button></div>
+        </div>
+        <button class="btn-outline-sm">募集設定</button>
+      </div>
+    </div>
+    <nav>
+      <button><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm-1 7V3.5L18.5 9zM8 13h8v2H8zm0 4h5v2H8z"/></svg>面接結果</button>
+      <button class="active"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z"/></svg>応募者一覧</button>
+      <button><svg viewBox="0 0 24 24"><path d="M3 5h2v2H3zm4 0h14v2H7zm-4 6h2v2H3zm4 0h14v2H7zm-4 6h2v2H3zm4 0h14v2H7z"/></svg>アジェンダ</button>
+    </nav>
+  </aside>
+
+  <section class="content">
+    <div class="c-head">
+      <h1>応募者一覧</h1>
+      <button class="btn-outline-md"><svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5zm7-16-5 5h3v6h4V9h3z"/></svg>一括登録</button>
+      <button class="btn-outline-md"><svg viewBox="0 0 24 24"><path d="M15 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2zm9 4c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z"/></svg>新規応募者登録</button>
+    </div>
+    <div class="toolbar">
+      <div class="search">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg>
+        <input id="search" placeholder="ATS ID / 表示名 / メールアドレスで検索">
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+    <div class="t-wrap">
+      <table aria-label="応募者一覧">
+        <thead><tr><th>表示名</th><th>メールアドレス</th><th>ATS ID</th><th>書類</th><th>最終アップロード</th><th class="pinned"></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.4-1.4 3.6 3.6 7.6-7.6L19 8z"/></svg><span id="toastText"></span></div>
+
+<!-- ここから下はモック用（実際の画面には出ない） -->
+<div class="mock-dock">
+  <button class="mock-fab" id="fabControl">モックの状態を切り替える</button>
+  <button class="mock-fab" id="fabMemo">設計メモ・未決事項</button>
+</div>
+
+<div class="mock-panel" id="panelControl">
+  <span class="cap">モック用（画面には出ません）</span>
+  <h4>受験済みの応募を削除しようとしたとき</h4>
+  <div class="seg">
+    <label><input type="radio" name="takenDelete" value="block" checked><span><span class="undecided">未決</span>案A：削除させない（メールアドレスの変更へ案内する）</span></label>
+    <label><input type="radio" name="takenDelete" value="warn"><span><span class="undecided">未決</span>案B：警告して削除できる（確認のチェックが必要）</span></label>
+  </div>
+  <h4>状態を直接開く</h4>
+  <div class="shortcuts">
+    <button data-sc="edit-ok">編集：メールアドレスを変更できる</button>
+    <button data-sc="edit-dup">編集：そのアドレスはすでに登録済み</button>
+    <button data-sc="edit-lock-before">編集：他の募集でも使われている（受験前）</button>
+    <button data-sc="edit-lock-taken">編集：他の募集でも使われている（受験済み）</button>
+    <button data-sc="del-before">削除：受験前</button>
+    <button data-sc="del-taken">削除：受験済み</button>
+    <button data-sc="del-taken-lock">削除：受験済み＋他の募集でも使われている</button>
+    <button data-sc="reset">一覧を初期状態に戻す</button>
+  </div>
+  <h4>ダミーデータの条件（実際の一覧には出ない列）</h4>
+  <table>
+    <thead><tr><th>表示名</th><th>受験</th><th>他の募集でも使われている</th></tr></thead>
+    <tbody id="dataTable"></tbody>
+  </table>
+  <p style="margin:8px 0 0;font-size:12px;color:var(--text02)">編集でほかの行のメールアドレス、または <span class="num">registered@example.com</span> を入力して保存すると「すでに登録済み」になります。</p>
+</div>
+
+<div class="mock-panel" id="panelMemo">
+  <span class="cap">設計メモ（画面には出ません）</span>
+  <h4>目的</h4>
+  <ul><li>簡易連携の募集で、応募者が誤ったメールアドレスで登録したときに、企業担当者が管理画面で直せるようにする（今は DB を直接変更して対応している）</li></ul>
+  <h4>前提（データ）</h4>
+  <ul>
+    <li>氏名・メールアドレスは <code>users</code>（<code>name_kanji</code>・<code>email</code>）。<code>email</code> は全体で unique</li>
+    <li>応募は <code>job_applicants</code>（user × 募集、論理削除の <code>deleted</code>）。1 人の user が他社を含む複数の募集に応募していることがある</li>
+    <li>このため、メールアドレスを書き換えると他の募集の応募にも効く</li>
+  </ul>
+  <h4>この案の振る舞い</h4>
+  <ul>
+    <li>操作は各行の「…」メニュー（面接結果一覧の行メニューと同じ Dropdown）に「編集」「削除」を置く。既存の「詳細」ボタンはそのまま</li>
+    <li><b>受験前</b>：削除して、応募者に正しいメールアドレスで登録し直してもらう。削除すると入場 URL は使えなくなり、同じ ATS ID（候補者 ID）で再登録できる</li>
+    <li><b>受験済み</b>：メールアドレスを書き換える。ただし、その user が他の募集でも使われていないことが条件</li>
+    <li>メールアドレスを変更できないときは、入力欄を無効にして理由と代わりの手段を出す（受験前なら削除、受験済みならサポートへ）</li>
+    <li>入力したアドレスがすでに別の user で登録済みのときは、保存時にエラーを出す</li>
+    <li>完了後はトーストを出し、一覧を再取得する（新規応募者登録と同じ流儀）。編集した行は一瞬ハイライト</li>
+  </ul>
+  <h4>未決事項</h4>
+  <ul>
+    <li><span class="undecided">未決</span>受験済みの応募の削除：削除させない（案A）か、警告して削除できる（案B）か。案B では面接結果一覧に旧結果が残り、再受験すると同じ人の結果が並ぶ</li>
+    <li><span class="undecided">未決</span>氏名も <code>users</code> にあるため、他の募集でも使われている user の氏名を変えると他の募集にも効く。氏名も同じ条件で変更を止めるか（このモックでは氏名は常に変更できる）</li>
+    <li><span class="undecided">未決</span>受験済みで、他の募集でも使われている user の扱い（このモックでは「サポートへ問い合わせ」に寄せた）</li>
+    <li><span class="undecided">未決</span>「他の募集でも使われている」の判定に、他社の募集・論理削除済みの応募を含めるか。画面では他社の存在が分からない書き方にしている</li>
+    <li><span class="undecided">未決</span>一覧に受験の有無を出すか（実際の一覧には受験状況の列がない。このモックでも足していない）</li>
+    <li><span class="undecided">未決</span>メールアドレスを変更したとき、応募者へ通知するか</li>
+    <li><span class="undecided">未決</span>編集・削除を許す権限（管理者だけか、編集権限も含めるか）。監査ログに残す項目</li>
+    <li><span class="undecided">未決</span>簡易連携以外（ATS 連携・招待コード）の募集でも同じ操作を出すか</li>
+  </ul>
+</div>
+
+<script>
+const INITIAL = [
+  { id: 1, name: '佐藤 花子', email: 'hanako.sato@example.com', atsId: 'C-240118', docs: '履歴書', uploaded: '11/28 10:12', taken: false, otherJobs: false },
+  { id: 2, name: '高橋 健太', email: 'kenta.takahashi@exmaple.com', atsId: 'C-240131', docs: '—', uploaded: '—', taken: false, otherJobs: false },
+  { id: 3, name: '田中 美咲', email: 'misaki.tanaka@example.co', atsId: 'C-240145', docs: '履歴書 ・ ES', uploaded: '11/30 18:40', taken: true, otherJobs: false },
+  { id: 4, name: '伊藤 翔', email: 'sho.ito@example.com', atsId: 'C-240152', docs: 'ES', uploaded: '12/01 09:05', taken: true, otherJobs: true },
+  { id: 5, name: '渡辺 さくら', email: 'sakura.watanabe@example.com', atsId: 'C-240160', docs: '—', uploaded: '—', taken: false, otherJobs: true },
+  { id: 6, name: '山本 大輝', email: 'daiki.yamamoto@example.com', atsId: 'C-240173', docs: '履歴書', uploaded: '12/02 14:22', taken: true, otherJobs: false },
+  { id: 7, name: '中村 優花', email: 'yuka.nakamura@example.com', atsId: 'C-240188', docs: '—', uploaded: '—', taken: false, otherJobs: false },
+];
+const REGISTERED_ELSEWHERE = ['registered@example.com'];
+
+let rows = INITIAL.map((r) => ({ ...r }));
+let query = '';
+let openMenuId = null;
+let flashId = null;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const takenDeleteMode = () => document.querySelector('input[name="takenDelete"]:checked').value;
+const ICON = {
+  more: '<svg viewBox="0 0 24 24"><path d="M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>',
+  edit: '<svg viewBox="0 0 24 24"><path d="M3 17.2V21h3.8l11-11-3.8-3.8zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.8 3.8z"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"/></svg>',
+  close: '<svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>',
+  info: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>',
+  warn: '<svg viewBox="0 0 24 24"><path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"/></svg>',
+};
+
+// ── 一覧 ──
+function render() {
+  const list = rows.filter((r) => !query || [r.name, r.email, r.atsId].some((v) => v.includes(query)));
+  $('pagination').innerHTML = `<span class="num">${list.length}件</span><span class="sel"><span class="num">1</span> / <span class="num">1</span>ページ<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></span>
+    <span class="arrow"><svg viewBox="0 0 24 24"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg></span><span class="arrow"><svg viewBox="0 0 24 24"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z"/></svg></span>`;
+  $('tbody').innerHTML = list.length ? list.map((r, i) => `
+    <tr class="${r.id === flashId ? 'flash' : ''}">
+      <td>${esc(r.name)}</td>
+      <td class="num">${esc(r.email)}</td>
+      <td class="num">${esc(r.atsId)}</td>
+      <td>${esc(r.docs)}</td>
+      <td class="num">${esc(r.uploaded)}</td>
+      <td class="pinned ${openMenuId === r.id ? 'menu-open' : ''}"><div class="row-actions">
+        <button class="btn-outline-sm">詳細</button>
+        <div class="more">
+          <button class="more-btn ${openMenuId === r.id ? 'open' : ''}" data-menu="${r.id}" aria-label="その他の操作">${ICON.more}</button>
+          <div class="menu ${openMenuId === r.id ? 'open' : ''} ${i >= list.length - 2 && list.length > 3 ? 'up' : ''}">
+            <div class="menu-item" data-edit="${r.id}">${ICON.edit}編集</div>
+            <div class="menu-item danger" data-delete="${r.id}">${ICON.trash}削除</div>
+          </div>
+        </div>
+      </div></td>
+    </tr>`).join('') : '<tr class="empty-row"><td colspan="6">検索結果がありません</td></tr>';
+  flashId = null;
+  $('dataTable').innerHTML = rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.taken ? '受験済み' : '受験前'}</td><td>${r.otherJobs ? 'あり' : 'なし'}</td></tr>`).join('');
+}
+
+// ── モーダル共通 ──
+function openModal(width, html) {
+  const m = $('modal');
+  m.style.width = `${width}px`;
+  m.innerHTML = html;
+  $('modalBg').classList.add('open');
+  openMenuId = null;
+  render();
+}
+function closeModal() { $('modalBg').classList.remove('open'); }
+function showToast(message) {
+  $('toastText').textContent = message;
+  $('toast').classList.add('show');
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => $('toast').classList.remove('show'), 3000);
+}
+
+// ── 編集 ──
+function openEdit(id, preset = {}) {
+  const r = rows.find((x) => x.id === id);
+  const isEmailLocked = r.otherJobs;
+  const lockReason = r.taken
+    ? 'この応募者は他の募集にも応募しているため、メールアドレスを変更できません。変更が必要な場合は、サポートにお問い合わせください。'
+    : 'この応募者は他の募集にも応募しているため、メールアドレスを変更できません。正しいメールアドレスで受験してもらう場合は、この応募者を削除して、応募者に登録し直してもらってください。';
+  const email = preset.email ?? r.email;
+  openModal(480, `
+    <div class="modal-h">応募者の編集<button class="close" data-close aria-label="閉じる">${ICON.close}</button></div>
+    <div class="modal-b">
+      <div class="field">
+        <div class="label-row">氏名<span class="tag req">必須</span></div>
+        <input class="input" id="editName" value="${esc(r.name)}" placeholder="例）全機現 太郎">
+        <span class="err-msg" id="nameErr" hidden></span>
+      </div>
+      <div class="field">
+        <div class="label-row">メールアドレス<span class="tag req">必須</span></div>
+        <input class="input ${preset.dupError ? 'error' : ''}" id="editEmail" type="email" value="${esc(email)}" placeholder="例）taro@example.com" ${isEmailLocked ? 'disabled' : ''}>
+        <span class="err-msg" id="emailErr" ${preset.dupError ? '' : 'hidden'}>${preset.dupError ? 'このメールアドレスはすでに登録されています。' : ''}</span>
+        ${isEmailLocked
+          ? `<div class="info-box">${ICON.info}<span>${lockReason}</span></div>
+             ${r.taken ? '' : '<div><button class="btn-outline-sm" data-to-delete="' + r.id + '">この応募者を削除する</button></div>'}`
+          : ''}
+      </div>
+    </div>
+    <div class="modal-f end">
+      <button class="btn-lg outline" data-close>キャンセル</button>
+      <button class="btn-lg fill" id="saveEdit" data-id="${r.id}">保存</button>
+    </div>`);
+  const clearEmailError = () => { $('editEmail').classList.remove('error'); $('emailErr').hidden = true; };
+  $('editEmail').addEventListener('input', clearEmailError);
+  $('editName').addEventListener('input', () => { $('editName').classList.remove('error'); $('nameErr').hidden = true; });
+}
+
+function saveEdit(id) {
+  const r = rows.find((x) => x.id === id);
+  const name = $('editName').value.trim();
+  const email = $('editEmail').value.trim();
+  let hasError = false;
+  if (!name) { $('editName').classList.add('error'); $('nameErr').textContent = '氏名を入力してください。'; $('nameErr').hidden = false; hasError = true; }
+  if (!r.otherJobs) {
+    const setEmailError = (msg) => { $('editEmail').classList.add('error'); $('emailErr').textContent = msg; $('emailErr').hidden = false; hasError = true; };
+    if (!email) setEmailError('メールアドレスを入力してください。');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) setEmailError('メールアドレスの形式が正しくありません。');
+    else if (email !== r.email && (REGISTERED_ELSEWHERE.includes(email) || rows.some((x) => x.id !== id && x.email === email))) setEmailError('このメールアドレスはすでに登録されています。');
+  }
+  if (hasError) return;
+  r.name = name;
+  if (!r.otherJobs) r.email = email;
+  flashId = id;
+  closeModal();
+  render();
+  showToast(`${name} さんの情報を更新しました。`);
+}
+
+// ── 削除 ──
+function openDelete(id) {
+  const r = rows.find((x) => x.id === id);
+  const footer = (danger, opts = {}) => `
+    <div class="modal-f center">
+      <button class="btn-lg text w128" data-close>キャンセル</button>
+      ${danger ? `<button class="btn-lg danger w128" id="confirmDelete" data-id="${r.id}" ${opts.disabled ? 'disabled' : ''}>削除する</button>` : ''}
+    </div>`;
+  const header = `<div class="modal-h">応募者の削除<button class="close" data-close aria-label="閉じる">${ICON.close}</button></div>`;
+
+  if (!r.taken) {
+    openModal(440, `${header}
+      <div class="modal-b">
+        <p class="body-text"><b>${esc(r.name)}</b> さんのこの募集への応募を削除します。</p>
+        <div class="info-box">${ICON.info}<span>削除すると、応募者に届いている受験用のURLは使えなくなります。正しいメールアドレスで受験してもらう場合は、応募者に公募URLからもう一度登録してもらってください。</span></div>
+        <p class="body-text">この操作は取り消せません。本当によろしいですか？</p>
+      </div>${footer(true)}`);
+    return;
+  }
+
+  if (takenDeleteMode() === 'block') {
+    const body = r.otherJobs
+      ? '他の募集にも応募しているため、メールアドレスも変更できません。変更が必要な場合は、サポートにお問い合わせください。'
+      : 'メールアドレスの誤りは、「編集」から変更できます。';
+    openModal(440, `${header}
+      <div class="modal-b">
+        <p class="body-text"><b>${esc(r.name)}</b> さんはこの募集のAI面接を受験済みのため、削除できません。</p>
+        <div class="info-box">${ICON.info}<span>${body}</span></div>
+      </div>
+      <div class="modal-f center">
+        <button class="btn-lg ${r.otherJobs ? 'fill' : 'text'} w128" data-close>閉じる</button>
+        ${r.otherJobs ? '' : `<button class="btn-lg fill w128" data-to-edit="${r.id}">編集する</button>`}
+      </div>`);
+    return;
+  }
+
+  openModal(480, `${header}
+    <div class="modal-b">
+      <p class="body-text"><b>${esc(r.name)}</b> さんは、この募集のAI面接を受験済みです。</p>
+      <div class="info-box warn">${ICON.warn}<span>応募を削除しても、面接結果の一覧には削除前の結果が残ります。登録し直して受験すると、同じ応募者の面接結果が2件並びます。${r.otherJobs ? '' : '<br>メールアドレスの誤りだけであれば、削除せずに「編集」から変更してください。'}</span></div>
+      <label class="check-line"><input type="checkbox" id="ackTaken">面接結果が残ることを確認しました</label>
+      <p class="body-text">この操作は取り消せません。本当によろしいですか？</p>
+    </div>${footer(true, { disabled: true })}`);
+  $('ackTaken').addEventListener('change', (e) => { $('confirmDelete').disabled = !e.target.checked; });
+}
+
+function confirmDelete(id) {
+  const r = rows.find((x) => x.id === id);
+  rows = rows.filter((x) => x.id !== id);
+  closeModal();
+  render();
+  showToast(`${r.name} さんを削除しました。`);
+}
+
+// ── イベント ──
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-menu],[data-edit],[data-delete],[data-close],[data-to-delete],[data-to-edit],#saveEdit,#confirmDelete,[data-sc],.mock-fab');
+  if (!t) {
+    if (openMenuId !== null && !e.target.closest('.menu')) { openMenuId = null; render(); }
+    return;
+  }
+  if (t.dataset.menu) { const id = Number(t.dataset.menu); openMenuId = openMenuId === id ? null : id; render(); return; }
+  if (t.dataset.edit) { openEdit(Number(t.dataset.edit)); return; }
+  if (t.dataset.delete) { openDelete(Number(t.dataset.delete)); return; }
+  if (t.dataset.toDelete) { openDelete(Number(t.dataset.toDelete)); return; }
+  if (t.dataset.toEdit) { openEdit(Number(t.dataset.toEdit)); return; }
+  if (t.hasAttribute('data-close')) { closeModal(); return; }
+  if (t.id === 'saveEdit') { saveEdit(Number(t.dataset.id)); return; }
+  if (t.id === 'confirmDelete') { confirmDelete(Number(t.dataset.id)); return; }
+  if (t.classList.contains('mock-fab')) {
+    const panel = t.id === 'fabControl' ? 'panelControl' : 'panelMemo';
+    const other = panel === 'panelControl' ? 'panelMemo' : 'panelControl';
+    const willOpen = !$(panel).classList.contains('open');
+    $(other).classList.remove('open');
+    $(panel).classList.toggle('open', willOpen);
+    $('fabControl').classList.toggle('on', panel === 'panelControl' && willOpen);
+    $('fabMemo').classList.toggle('on', panel === 'panelMemo' && willOpen);
+    return;
+  }
+  if (t.dataset.sc) runShortcut(t.dataset.sc);
+});
+$('modalBg').addEventListener('click', (e) => { if (e.target === $('modalBg')) closeModal(); });
+$('search').addEventListener('input', (e) => { query = e.target.value.trim(); render(); });
+
+function ensureRow(id) {
+  if (!rows.some((r) => r.id === id)) rows.push({ ...INITIAL.find((r) => r.id === id) });
+  rows.sort((a, b) => a.id - b.id);
+}
+function runShortcut(sc) {
+  const pick = { 'edit-ok': 3, 'edit-dup': 3, 'edit-lock-before': 5, 'edit-lock-taken': 4, 'del-before': 2, 'del-taken': 6, 'del-taken-lock': 4 }[sc];
+  if (sc === 'reset') { rows = INITIAL.map((r) => ({ ...r })); closeModal(); render(); return; }
+  ensureRow(pick);
+  if (sc === 'edit-dup') { openEdit(pick, { email: 'registered@example.com', dupError: true }); return; }
+  if (sc.startsWith('edit')) { openEdit(pick); return; }
+  openDelete(pick);
+}
+
+render();
+</script>
+</body>
+</html>

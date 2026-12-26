@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>話し終わりの判断: いま（直列）と、並列にした場合</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --ink: #17212c;
+  --muted: #586574;
+  --line: #d5dce4;
+  --stt: #3f6fb0;
+  --client: #7b8794;
+  --check: #4f8a6d;
+  --mark: #c2571a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); }
+body {
+  width: 960px;
+  padding: 28px 32px 24px;
+  font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1 { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
+.src { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin-top: 14px; }
+
+svg { display: block; width: 896px; height: 566px; font-family: inherit; }
+svg text { fill: var(--ink); }
+.panel { font-size: 15px; font-weight: 700; }
+.panel-sub { font-size: 13px; font-weight: 400; fill: var(--muted); }
+.case { font-size: 13px; font-weight: 700; }
+.case-sub { font-size: 12px; fill: var(--muted); }
+.grid { stroke: var(--line); stroke-width: 1; }
+.axis { stroke: var(--ink); stroke-width: 1; }
+.tick { font-size: 11.5px; fill: var(--muted); text-anchor: middle; }
+.start { stroke: var(--ink); stroke-width: 1.5; }
+.seg-1 { fill: var(--stt); }
+.seg-2 { fill: var(--client); }
+.seg-3 { fill: var(--check); }
+.seg-min { fill: url(#hatch); stroke: var(--stt); stroke-width: 1; }
+.seg-watch { fill: #f4f6f8; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; }
+.in { font-size: 12.5px; font-weight: 700; fill: #fff; }
+.in-ink { font-size: 12px; font-weight: 600; }
+.out { font-size: 12px; fill: var(--muted); }
+.commit { stroke: var(--mark); stroke-width: 2; }
+.commit-ghost { stroke: var(--mark); stroke-width: 1; stroke-dasharray: 3 3; }
+.commit-label { font-size: 13px; font-weight: 700; fill: var(--mark); text-anchor: middle; }
+.brace { fill: none; stroke: var(--mark); stroke-width: 2; }
+.call { font-size: 13px; font-weight: 700; }
+.dot { fill: var(--mark); }
+.num { font-size: 13px; font-weight: 700; fill: #fff; text-anchor: middle; }
+.sep { stroke: var(--line); stroke-width: 1; }
+
+.desc { margin-top: 10px; border-top: 1px solid var(--line); }
+.desc li { list-style: none; display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 0 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; line-height: 1.6; }
+.desc i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: var(--mark); color: #fff; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+.desc b { font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>いまは直列に待っている。並列にすると、① が長引いても確定が遅れない</h1>
+<svg viewBox="0 0 896 566" role="img" aria-label="話し終わりの判断の流れを、いま（直列）と並列にした場合で比べた図。いまは発話終了の検知のあと、① 確定した文字起こしを待ち、そのあと ② 固定 1.0 秒を待ち、確定してから ③ 言い切りの判定が走る。① が 0.79 秒なら確定は 1.79 秒、① が 1.71 秒なら確定は 2.71 秒。並列にした場合（T = 1.8 秒の例）は、発話終了の検知の時刻を起点に、検知からの経過時間、① 確定した文字起こしを待つ（＋下限 0.2 秒）、③ 言い切りの判定、話し直しの見張りが同時に進み、そろった時点で確定する。① が 0.79 秒なら確定は 1.80 秒、① が 1.71 秒でも確定は 1.91 秒">
+  <defs>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill="#fff"/>
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#3f6fb0" stroke-width="1.5" opacity="0.6"/>
+    </pattern>
+  </defs>
+
+  <!-- 横軸: 発話終了の検知 = x170、1 秒 = 220px -->
+
+  <!-- ===== いま（直列） ===== -->
+  <text class="panel" x="0" y="16">いま（直列）<tspan class="panel-sub" dx="8">① が終わってから ② の 1.0 秒を数え、確定してから ③ が走る</tspan></text>
+
+  <line class="grid" x1="390" x2="390" y1="34" y2="200"/>
+  <line class="grid" x1="610" x2="610" y1="34" y2="200"/>
+  <line class="grid" x1="830" x2="830" y1="34" y2="200"/>
+
+  <!-- ① が短いとき -->
+  <text class="case" x="0" y="74">① が短いとき</text>
+  <text class="case-sub" x="0" y="91">0.79 秒（中央値）</text>
+  <rect class="seg-1" x="170" y="62" width="174" height="30"/>
+  <rect class="seg-2" x="345" y="62" width="219" height="30"/>
+  <rect class="seg-3" x="565" y="62" width="42" height="30"/>
+  <text class="in" x="180" y="82">① 0.79 秒</text>
+  <text class="in" x="355" y="82">② 固定 1.0 秒</text>
+  <text class="out" x="613" y="82">③ 言い切りの判定 0.19 秒</text>
+  <line class="commit" x1="564" x2="564" y1="56" y2="98"/>
+  <text class="commit-label" x="564" y="50">話し終わりが確定 1.79 秒</text>
+  <circle class="dot" cx="344" cy="46" r="10"/>
+  <text class="num" x="344" y="50.5">A</text>
+
+  <!-- ① が長いとき -->
+  <text class="case" x="0" y="136">① が長いとき</text>
+  <text class="case-sub" x="0" y="153">1.71 秒（90% 点）</text>
+  <rect class="seg-1" x="170" y="124" width="376" height="30"/>
+  <rect class="seg-2" x="547" y="124" width="219" height="30"/>
+  <rect class="seg-3" x="767" y="124" width="42" height="30"/>
+  <text class="in" x="180" y="144">① 1.71 秒</text>
+  <text class="in" x="578" y="144">② 固定 1.0 秒</text>
+  <text class="out" x="815" y="144">③ 0.19 秒</text>
+  <line class="commit" x1="766" x2="766" y1="118" y2="160"/>
+  <text class="commit-label" x="766" y="112">話し終わりが確定 2.71 秒</text>
+  <line class="commit-ghost" x1="564" x2="564" y1="98" y2="124"/>
+  <line class="commit-ghost" x1="564" x2="564" y1="154" y2="166"/>
+  <path class="brace" d="M564 166 V176 H766 V166"/>
+  <circle class="dot" cx="578" cy="192" r="10"/>
+  <text class="num" x="578" y="196.5">B</text>
+  <text class="call" x="594" y="196.5">① が長引いた分（0.92 秒）遅れる</text>
+
+  <line class="axis" x1="170" x2="840" y1="208" y2="208"/>
+  <line class="start" x1="170" x2="170" y1="34" y2="212"/>
+  <text class="tick" x="170" y="226">0</text>
+  <text class="tick" x="390" y="226">1 秒</text>
+  <text class="tick" x="610" y="226">2 秒</text>
+  <text class="tick" x="830" y="226">3 秒</text>
+  <text class="case-sub" x="0" y="226">発話終了の検知から</text>
+
+  <line class="sep" x1="0" x2="896" y1="244" y2="244"/>
+
+  <!-- ===== 並列にする ===== -->
+  <text class="panel" x="0" y="270">並列にする<tspan class="panel-sub" dx="8">検知の時刻を記録し、そこからの経過時間と ①・③・話し直しの見張りを同時に進める（T = 1.8 秒の例）</tspan></text>
+
+  <line class="grid" x1="390" x2="390" y1="288" y2="528"/>
+  <line class="grid" x1="610" x2="610" y1="288" y2="528"/>
+  <line class="grid" x1="830" x2="830" y1="288" y2="398"/>
+  <line class="grid" x1="830" x2="830" y1="424" y2="528"/>
+
+  <!-- ① が短いとき -->
+  <text class="case" x="0" y="344">① が短いとき</text>
+  <text class="case-sub" x="0" y="361">0.79 秒（中央値）</text>
+  <rect class="seg-2" x="170" y="310" width="396" height="18"/>
+  <text class="in" x="180" y="323.5">検知からの経過時間 T = 1.8 秒</text>
+  <rect class="seg-1" x="170" y="332" width="174" height="18"/>
+  <text class="in" x="180" y="345.5">① 0.79 秒</text>
+  <rect class="seg-min" x="344.5" y="332.5" width="44" height="17"/>
+  <text class="out" x="395" y="345.5">下限 0.2 秒</text>
+  <rect class="seg-3" x="344" y="354" width="42" height="18"/>
+  <text class="out" x="392" y="367.5">③ 言い切りの判定 0.19 秒</text>
+  <rect class="seg-watch" x="170.5" y="376.5" width="395" height="17"/>
+  <text class="in-ink" x="180" y="389.5">話し直しの見張り（来たら取り消してやり直す）</text>
+  <line class="commit" x1="566" x2="566" y1="304" y2="398"/>
+  <text class="commit-label" x="566" y="298">話し終わりが確定 1.80 秒</text>
+  <circle class="dot" cx="154" cy="319" r="10"/>
+  <text class="num" x="154" y="323.5">C</text>
+  <circle class="dot" cx="664" cy="294" r="10"/>
+  <text class="num" x="664" y="298.5">D</text>
+
+  <!-- ① が長いとき -->
+  <text class="case" x="0" y="462">① が長いとき</text>
+  <text class="case-sub" x="0" y="479">1.71 秒（90% 点）</text>
+  <rect class="seg-2" x="170" y="428" width="396" height="18"/>
+  <text class="in" x="180" y="441.5">検知からの経過時間 T = 1.8 秒</text>
+  <rect class="seg-1" x="170" y="450" width="376" height="18"/>
+  <text class="in" x="180" y="463.5">① 1.71 秒</text>
+  <rect class="seg-min" x="546.5" y="450.5" width="44" height="17"/>
+  <text class="out" x="598" y="463.5">下限 0.2 秒</text>
+  <rect class="seg-3" x="546" y="472" width="42" height="18"/>
+  <text class="out" x="598" y="485.5">③ 言い切りの判定 0.19 秒</text>
+  <rect class="seg-watch" x="170.5" y="494.5" width="420" height="17"/>
+  <text class="in-ink" x="180" y="507.5">話し直しの見張り</text>
+  <line class="commit-ghost" x1="566" x2="566" y1="422" y2="518"/>
+  <line class="commit" x1="591" x2="591" y1="422" y2="518"/>
+  <text class="commit-label" style="text-anchor:start" x="576" y="416">話し終わりが確定 1.91 秒</text>
+  <circle class="dot" cx="752" cy="412" r="10"/>
+  <text class="num" x="752" y="416.5">E</text>
+  <text class="call" x="768" y="416.5">遅れは 0.11 秒</text>
+
+  <line class="axis" x1="170" x2="840" y1="528" y2="528"/>
+  <line class="start" x1="170" x2="170" y1="288" y2="532"/>
+  <text class="tick" x="170" y="546">0</text>
+  <text class="tick" x="390" y="546">1 秒</text>
+  <text class="tick" x="610" y="546">2 秒</text>
+  <text class="tick" x="830" y="546">3 秒</text>
+  <text class="case-sub" x="0" y="546">発話終了の検知から</text>
+</svg>
+<ul class="desc">
+  <li><i>A</i><span><b>② は ① が終わってから始まる。</b>① が長くても短くても、そのあとに必ず 1.0 秒を足す。</span></li>
+  <li><i>B</i><span><b>① が長引くと、その分だけ確定が遅れる。</b>③ 言い切りの判定も、確定のあとにさらに足される。</span></li>
+  <li><i>C</i><span><b>発話終了の検知の時刻を記録し、そこを起点にする。</b>経過時間・①・③・話し直しの見張りが同時に進む。</span></li>
+  <li><i>D</i><span><b>そろった時点で確定する。</b>「検知から T」と「確定した文字起こし ＋ 下限 0.2 秒」の遅いほう。③ はその間に終わっている。</span></li>
+  <li><i>E</i><span><b>① が長引いても、確定はほとんど遅れない。</b>① にかかった時間は T の中に含まれる（1.80 → 1.91 秒。直列では 1.79 → 2.71 秒）。</span></li>
+</ul>
+<p class="src">計算例で、実測ではない。① の 0.79 秒・1.71 秒は 2026/12/15 9〜21 時の本番ログの中央値・90% 点、③ の 0.19 秒は 12/15 11〜13 時の中央値、② の 1.0 秒は実装の固定値。<br>T = 1.8 秒と下限 0.2 秒は設計案の値。帯の長さは秒数に合わせている。話し直しが来たら、どちらも取り消して次の検知からやり直す。</p>
+</body>
+</html>

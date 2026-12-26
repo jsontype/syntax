@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>返答を速くする手段の全体像（どの段の時間を、どう減らすか）</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --ink: #17212c;
+  --muted: #586574;
+  --line: #d5dce4;
+  --stt: #3f6fb0;
+  --client: #7b8794;
+  --llm: #c2571a;
+  --tts: #0d7a6f;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); }
+body {
+  width: 960px;
+  padding: 28px 32px 24px;
+  font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1 { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--muted); margin-bottom: 14px; align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* 段のマス。重ねる＝待ちの裏で済ませる、短くする＝段の時間が縮む、なくす＝その段を通らない */
+.m { font-style: normal; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 24px; border-radius: 3px; font-size: 11.5px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.m.ov { background: #fff; color: var(--stt); box-shadow: inset 0 0 0 1.5px var(--stt); }
+.m.sh { background: #fbe9dd; color: var(--llm); }
+.m.rm { background: var(--tts); color: #fff; }
+.badge { font-style: normal; display: inline-block; font-size: 11.5px; font-weight: 700; line-height: 1; padding: 4px 6px; border-radius: 3px; white-space: nowrap; }
+.ok { background: var(--tts); color: #fff; }
+.cond { background: #fff; color: var(--llm); box-shadow: inset 0 0 0 1.5px var(--llm); }
+
+.map { display: flex; flex-direction: column; }
+.row { display: grid; grid-template-columns: 250px repeat(7, 32px) 66px 1fr; gap: 2px 6px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.row.head { padding: 0 0 6px; border-bottom: 1px solid var(--ink); align-items: end; }
+.row.head .st { font-size: 12px; font-weight: 700; text-align: center; line-height: 1.3; }
+.row.head .st small { display: block; font-size: 10px; font-weight: 400; color: var(--muted); white-space: nowrap; }
+.row.head .h { font-size: 12px; font-weight: 600; }
+.row.group { padding: 12px 0 4px; border-bottom: none; }
+.row.group div { grid-column: 1 / -1; font-size: 12.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; }
+.name { font-weight: 600; font-size: 13px; line-height: 1.45; padding-left: 20px; position: relative; }
+.name small { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.name b { position: absolute; left: 0; top: 0; color: var(--muted); font-weight: 700; }
+.cell { height: 24px; display: flex; align-items: center; justify-content: center; }
+.note { font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+.note b { color: var(--ink); font-weight: 600; }
+.row.off > * { opacity: 0.55; }
+
+.src { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin-top: 14px; }
+</style>
+</head>
+<body>
+<h1>返答を速くする手段の全体像（どの段の時間を、どう減らすか）</h1>
+
+<div class="legend">
+  <span><i class="m ov">重</i>重ねる（待ちの裏で済ませる）</span>
+  <span><i class="m sh">短</i>短くする</span>
+  <span><i class="m rm">消</i>なくす（その段を通らない）</span>
+  <span><i class="badge ok">作れる</i></span>
+  <span><i class="badge cond">条件付き</i></span>
+</div>
+
+<div class="map" role="img" aria-label="返答を速くする 13 の手段を、重ねる・体感を埋める・待ちと処理そのものを見直す、の 3 つと、対応しない案（手段 E・F＝全文を待たない、手段 G・H・I・J＝作らずに引く、手段 B・C・D＝途中の文字起こしで作り、使い回す）に分け、無音の判定と段 ① から ⑥ のどこを重ねる・短くする・なくすかを示した表">
+  <div class="row head">
+    <div class="h">手段</div>
+    <div class="st">無音<small>未計測</small></div>
+    <div class="st">①<small>0.84</small></div>
+    <div class="st">②<small>1.00</small></div>
+    <div class="st">③<small>0.19</small></div>
+    <div class="st">④<small>3.10</small></div>
+    <div class="st">⑤<small>0.46</small></div>
+    <div class="st">⑥<small>約 0.4</small></div>
+    <div class="h">判定</div>
+    <div class="h">見込める短縮と条件</div>
+  </div>
+
+  <div class="row group"><div>重ねる ── 話し終わりを決めている間に、確定結果で返答を先に作る</div></div>
+  <div class="row">
+    <div class="name"><b>A</b>確定結果で作り始める<small>案 1。②③ の裏で ④⑤⑥ を進める</small></div>
+    <div class="cell"></div><div class="cell"></div><div class="cell"><i class="m ov">重</i></div><div class="cell"><i class="m ov">重</i></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+    <div><i class="badge cond">条件付き</i></div>
+    <div class="note"><b>−1.19 秒（計算）。</b>いまのリセットに、遅れて届いた古い保存を弾く仕組みを足す。作り直しは 1 ターンあたり約 0.34 回（計算）</div>
+  </div>
+
+  <div class="row group"><div>体感を埋める ── 実際の待ちは変えずに、最初の音を早く出す</div></div>
+  <div class="row">
+    <div class="name"><b>K</b>つなぎの音声を先に鳴らす<small>短い受け止め・相槌</small></div>
+    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+    <div><i class="badge cond">条件付き</i></div>
+    <div class="note"><b>段の時間は変わらない。</b>最初の音は話し終わりの確定の直後。面接で使ってよい言葉かを決める必要がある</div>
+  </div>
+
+  <div class="row group"><div>待ちと処理そのものを見直す</div></div>
+  <div class="row">
+    <div class="name"><b>L</b>画面に残る待ちを外す<small>再生を始めない 1.15 秒・列の監視</small></div>
+    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"><i class="m sh">短</i></div>
+    <div><i class="badge ok">作れる</i></div>
+    <div class="note"><b>いまは表に出ていない。</b>先に作ると、話し終わりから 1.15 秒は鳴らせない制限が効いてくる</div>
+  </div>
+  <div class="row">
+    <div class="name"><b>M</b>④⑤ の処理を短くする<small>待たなくてよい判定・接続の使い回し</small></div>
+    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"><i class="m sh">短</i></div><div class="cell"><i class="m sh">短</i></div><div class="cell"></div>
+    <div><i class="badge cond">条件付き</i></div>
+    <div class="note"><b>未計測。</b>次のターンで使う判定の完了を、応答の前に待っている</div>
+  </div>
+
+  <div class="row group"><div>対応しない案（案として残す）── 全文を待たない。できた分から鳴らす</div></div>
+  <div class="row off">
+    <div class="name"><b>E</b>最初の文から合成して鳴らす<small>案 2 の ⑤</small></div>
+    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"><i class="m sh">短</i></div><div class="cell"><i class="m sh">短</i></div>
+    <div><i class="badge ok">作れる</i></div>
+    <div class="note"><b>−0.1〜−0.2 秒（仮定）。</b>文ごとの再生の仕組みは実装済み</div>
+  </div>
+  <div class="row off">
+    <div class="name"><b>F</b>返答をストリーミングで受ける<small>案 2 の ④</small></div>
+    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"><i class="m sh">短</i></div><div class="cell"></div><div class="cell"></div>
+    <div><i class="badge cond">条件付き</i></div>
+    <div class="note"><b>−0.8〜−1.8 秒（仮定）。</b>評価より先に発言を使えない。出力の順番か呼び出しの分割が要る</div>
+  </div>
+  <div class="row group"><div>対応しない案（案として残す）── 作らずに引く。決まっている発言と音声を、先に用意しておく</div></div>
+  <div class="row off">
+    <div class="name"><b>G</b>発言を受け止めと質問文に分ける<small>質問文は先に決まるので先に用意する</small></div>
+    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"><i class="m sh">短</i></div><div class="cell"><i class="m rm">消</i></div><div class="cell"><i class="m rm">消</i></div>
+    <div><i class="badge cond">条件付き</i></div>
+    <div class="note"><b>未計測。</b>次のセクションへ移るターン（返答の 15%）が対象。発言の作り方が変わる</div>
+  </div>
+  <div class="row off">
+    <div class="name"><b>H</b>決まっている発言は LLM を通さない<small>挨拶・一問一答・定型の応答など</small></div>
+    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"><i class="m rm">消</i></div><div class="cell"></div><div class="cell"></div>
+    <div><i class="badge ok">作れる</i></div>
+    <div class="note"><b>対象のターンだけ ④ が往復 1 回になる（未計測）。</b>一部はいまも LLM を通していない</div>
+  </div>
+  <div class="row off">
+    <div class="name"><b>I</b>合成した音声をサーバーに保存する<small>同じ文と声なら合成し直さない</small></div>
+    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"><i class="m rm">消</i></div><div class="cell"></div>
+    <div><i class="badge ok">作れる</i></div>
+    <div class="note"><b>対象の文だけ ⑤ −0.46 秒（計算）。</b>いまは保存の仕組みがなく、毎回合成している</div>
+  </div>
+  <div class="row off">
+    <div class="name"><b>J</b>音声を画面に先に置いておく<small>応募者が話している間に受け取る</small></div>
+    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"><i class="m rm">消</i></div><div class="cell"><i class="m rm">消</i></div>
+    <div><i class="badge ok">作れる</i></div>
+    <div class="note"><b>対象の文だけ ⑤⑥ 約 −0.86 秒（計算）。</b>鳴らさずに合成する口と、挨拶の音声ファイルの再生は実装済み</div>
+  </div>
+  <div class="row group"><div>対応しない案（案として残す）── 途中の文字起こしで作り、使い回す</div></div>
+  <div class="row off">
+    <div class="name"><b>B</b>途中の文字起こしで作り始める<small>案 3。① の裏でも進める</small></div>
+    <div class="cell"></div><div class="cell"><i class="m ov">重</i></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+    <div><i class="badge cond">条件付き</i></div>
+    <div class="note"><b>最大 −0.84 秒 × 採用できた割合。</b>いまの音声認識のモデルでは、当たる上限 2.5〜4.8%（実測。途中結果が約 5.2 秒おき）。モデルかサービスの変更が前提</div>
+  </div>
+  <div class="row off">
+    <div class="name"><b>C</b>細かい単位で作り直す<small>途中結果が増えるたびに作り直す</small></div>
+    <div class="cell"><i class="m ov">重</i></div><div class="cell"><i class="m ov">重</i></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+    <div><i class="badge cond">条件付き</i></div>
+    <div class="note"><b>未計測</b>（無音の判定の長さが未計測）。いまのモデルは途中結果が約 5.2 秒おき（実測）で、細かい単位にならない。発話終了の検知の 55.7% は話し直しで取り消される（実測）</div>
+  </div>
+  <div class="row off">
+    <div class="name"><b>D</b>作りかけを使い回す<small>確定結果との差が小さければ採用する</small></div>
+    <div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div><div class="cell"></div>
+    <div><i class="badge cond">条件付き</i></div>
+    <div class="note"><b>B・C の採用できる割合を上げる（未計測）。</b>「差が小さい」の基準と、評価への影響の確認が要る</div>
+  </div>
+</div>
+
+<p class="src">段の下の数字は中央値（秒。2026/12/15 の本番ログ）。② は実装の固定値。無音の判定は未計測。<br>「計算」は段の中央値や実測の割合から出した値、「仮定」は未計測の値を置いた幅で、どちらも実測ではない。<br>判定は実装を読んだ結果（作れる＝妨げになるものが見つからなかった、条件付き＝仕組みの追加か品質の確認が要る）。<br>手段 E・F は、効果が見えにくいので対応しない。手段 G・H・I・J は、言う文が先に決まっているターンにしか効かないので対応しない。手段 B・C・D は、音声認識のモデルかサービスの変更が前提で、現時点では変えないので対応しない。いずれも案として残す。記号はそのまま。</p>
+</body>
+</html>

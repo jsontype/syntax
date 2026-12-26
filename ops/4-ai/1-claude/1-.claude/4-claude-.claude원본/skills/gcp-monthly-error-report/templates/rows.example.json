@@ -1,0 +1,32 @@
+[
+  {
+    "優先度": "高",
+    "顧客影響有無": "有",
+    "発生回数": 4,
+    "エラータイトル": "Gemini 2.5 Flash クォータ枯渇（429 RESOURCE_EXHAUSTED）による面接サマリー生成失敗",
+    "要約": "ilink-ai-backend の /v1/harutaka-live-summary/generate が Vertex AI gemini-2.5-flash 呼び出しで 429 を連発し、transient リトライ後も回復せず 500 を返却。8/7 13〜18時、8/10 13〜15時に集中し、1リクエストあたり複数ブロックを並列呼び出しするため ERROR ログが大量発生。",
+    "顧客影響詳細": "該当時間帯に終了したライブ面接の AI サマリー・評価サポートが生成されず。api-prod 側で「Summary generation max retries exceeded」(history_id 548, 553) が発生し、CS による再生成操作も 8/10・8/12 に失敗。",
+    "対象リソース": "Cloud Run: ilink-ai-backend-prod",
+    "原因": "Vertex AI gemini-2.5-flash（asia-northeast1）の共有キャパシティ/クォータ枯渇。サマリー生成が asyncio.gather で複数ブロックを同時要求するため、ピーク時に 429 が連鎖しリトライ上限に到達。",
+    "対策": "①Provisioned Throughput の契約または global エンドポイント/別リージョンへのフォールバック実装 ②429 時の指数バックオフ延長とブロック並列度の制限 ③api-prod の同期リトライ（最大20回）をジョブキュー化し、後追いで自動再生成 ④5xx rate と ERROR logs の二重発報を整理（片方に集約）",
+    "初回発生日（JST）": "2026/08/04",
+    "区分": "A. ログ件数アラート（発報）",
+    "アラート名（Cloud Monitoring ポリシー）": "[prod] Cloud Run/svc/ilink-ai-backend-prod | ERROR logs count high（同時に 5xx rate high も発報）",
+    "備考/根拠": "ログ件数: stderr 1,757件 / 5xx 245件 / Vertex AI 監査ログ 1,271件 / 発生日: 8/4（少量）, 8/7, 8/10 / BigQuery エクスポート（logging_app）と Vertex AI data_access 監査ログで確認。"
+  },
+  {
+    "優先度": "低",
+    "顧客影響有無": "",
+    "発生回数": 0,
+    "エラータイトル": "Sora Cloud 録画アップロード SA の storage.buckets.get 権限不足",
+    "要約": "sora-cloud-use SA（MinIO クライアント、Sora Cloud 側 IP）から storage.buckets.get が 403。8月で 1,145 件・18 日。オブジェクトのアップロード自体は成功していると思われる。",
+    "顧客影響詳細": "なし（録画欠落がないことは要確認）。",
+    "対象リソース": "GCS: harutaka-live-interview-prod-datalake",
+    "原因": "MinIO クライアントの BucketExists 確認に必要な storage.buckets.get が SA に付与されていない（objectAdmin 系のみ）。",
+    "対策": "SA に storage.buckets.get を付与（roles/storage.legacyBucketReader または最小権限のカスタムロール）し監査ログのノイズを解消。",
+    "初回発生日（JST）": "2026/08/03",
+    "区分": "C. アラート対象外（監査ログ ERROR・参考）",
+    "アラート名（Cloud Monitoring ポリシー）": "―（監査ログのためアラート対象外）",
+    "備考/根拠": "発生回数: アラート対象外のため 0 と記載 / ログ件数: 監査 ERROR 1,145件 / 発生日: 8/3〜8/28（18日） / user-agent: MinIO (linux; amd64) minio-go。"
+  }
+]

@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>LLM の待ち方を変えたときの 10 秒超・20 秒超と余計な呼び出し（シミュレーション）</title><style>
+:root { --bg:#ffffff; --ink:#17212c; --muted:#586574; --line:#d5dce4; --llm:#c2571a; --client:#7b8794; --tts:#0d7a6f; --stt:#3f6fb0; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html, body { background:var(--bg); color:var(--ink); }
+body { width:960px; padding:28px 32px 24px; font-family:"Hiragino Sans","Yu Gothic",sans-serif; -webkit-font-smoothing:antialiased; }
+h1 { font-size:20px; font-weight:700; margin-bottom:12px; }
+h2 { font-size:15px; font-weight:700; margin:22px 0 8px; }
+.legend { display:flex; flex-wrap:wrap; gap:4px 18px; font-size:12.5px; color:var(--muted); margin-bottom:14px; }
+.legend span { display:inline-flex; align-items:center; gap:6px; }
+.sw { width:14px; height:10px; border-radius:2px; display:inline-block; }
+.badge { font-style:normal; display:inline-block; font-size:11.5px; font-weight:700; line-height:1; padding:4px 7px; border-radius:3px; white-space:nowrap; }
+.sure { background:var(--ink); color:#fff; }
+.guess { background:#fff; color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--ink); }
+.src { font-size:12.5px; color:var(--muted); line-height:1.7; margin-top:14px; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th { font-size:12px; font-weight:600; text-align:left; padding:6px 8px; border-bottom:1px solid var(--ink); vertical-align:bottom; line-height:1.4; }
+td { padding:8px 8px; border-bottom:1px solid var(--line); vertical-align:middle; line-height:1.4; }
+td small, th small { display:block; font-weight:400; font-size:11.5px; color:var(--muted); }
+.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+.track { position:relative; height:18px; background:linear-gradient(to right,var(--line) 1px,transparent 1px); background-size:25% 100%; }
+.track i { position:absolute; left:0; top:2px; bottom:2px; border-radius:2px; }
+.b20 i { background:var(--llm); }
+.b10 i { background:#fff; box-shadow:inset 0 0 0 2px var(--llm); }
+td.p { width:250px; font-weight:600; font-size:13.5px; }
+td.bar { width:150px; }
+td.v { width:44px; font-weight:700; }
+tr.rec td { background:#f6f8fa; }
+tr.cur td { border-bottom:1px solid var(--ink); }
+.sw.o { background:#fff; box-shadow:inset 0 0 0 2px var(--llm); }
+</style></head><body>
+<h1>LLM の待ち方を変えたときの 10 秒超・20 秒超と余計な呼び出し <i class="badge guess">シミュレーション</i></h1>
+<div class="legend"><span><i class="sw" style="background:var(--llm)"></i>返答の生成が 20 秒を超えるターン（2 週の件数）</span><span><i class="sw o"></i>10 秒を超えるターン（20 秒超を含む）</span><span><i class="sw" style="background:#f6f8fa;box-shadow:inset 0 0 0 1px var(--line)"></i>候補</span></div>
+<table role="img" aria-label="待ち方ごとのシミュレーション結果">
+<tr><th>待ち方</th><th colspan="2">20 秒超</th><th colspan="2">10 秒超</th><th class="num">返答の生成の<br>500</th><th class="num">再試行・2 本目の<br>呼び出し</th></tr>
+<tr class="cur"><td class="p">現状<small>20 秒で打ち切り → 1 秒待って再試行</small></td><td class="num v">61</td><td class="bar"><div class="track b20"><i style="width:87.1%"></i></div></td><td class="num v">193</td><td class="bar"><div class="track b10"><i style="width:55.1%"></i></div></td><td class="num">19</td><td class="num">65 回<small>全体の 0.06%</small></td></tr>
+<tr class=""><td class="p">待ちだけ 0 秒にする<small>打ち切りは現状のまま</small></td><td class="num v">56</td><td class="bar"><div class="track b20"><i style="width:79.9%"></i></div></td><td class="num v">193</td><td class="bar"><div class="track b10"><i style="width:55.1%"></i></div></td><td class="num">19</td><td class="num">66 回<small>全体の 0.07%</small></td></tr>
+<tr class=""><td class="p">打ち切りを 10 秒にする<small>1 本目を止めてから 2 回目</small></td><td class="num v">32</td><td class="bar"><div class="track b20"><i style="width:46.0%"></i></div></td><td class="num v">193</td><td class="bar"><div class="track b10"><i style="width:55.1%"></i></div></td><td class="num">40</td><td class="num">161 回<small>全体の 0.16%</small></td></tr>
+<tr class=""><td class="p">打ち切りを 8 秒にする<small>同上</small></td><td class="num v">43</td><td class="bar"><div class="track b20"><i style="width:61.4%"></i></div></td><td class="num v">241</td><td class="bar"><div class="track b10"><i style="width:68.9%"></i></div></td><td class="num">56</td><td class="num">224 回<small>全体の 0.22%</small></td></tr>
+<tr class=""><td class="p">打ち切りを 6 秒にする<small>同上</small></td><td class="num v">28</td><td class="bar"><div class="track b20"><i style="width:40.2%"></i></div></td><td class="num v">235</td><td class="bar"><div class="track b10"><i style="width:67.2%"></i></div></td><td class="num">104</td><td class="num">395 回<small>全体の 0.39%</small></td></tr>
+<tr class="rec"><td class="p">8 秒で 2 本目を並行に出す<small>1 本目は止めない。先に返ったほうを使う</small></td><td class="num v">9</td><td class="bar"><div class="track b20"><i style="width:13.0%"></i></div></td><td class="num v">173</td><td class="bar"><div class="track b10"><i style="width:49.5%"></i></div></td><td class="num">19</td><td class="num">217 回<small>全体の 0.21%</small></td></tr>
+<tr class="rec"><td class="p">6 秒で 2 本目を並行に出す<small>同上</small></td><td class="num v">9</td><td class="bar"><div class="track b20"><i style="width:13.0%"></i></div></td><td class="num v">100</td><td class="bar"><div class="track b10"><i style="width:28.5%"></i></div></td><td class="num">19</td><td class="num">380 回<small>全体の 0.37%</small></td></tr>
+<tr class="rec"><td class="p">5 秒で 2 本目を並行に出す<small>同上</small></td><td class="num v">9</td><td class="bar"><div class="track b20"><i style="width:13.1%"></i></div></td><td class="num v">76</td><td class="bar"><div class="track b10"><i style="width:21.8%"></i></div></td><td class="num">19</td><td class="num">724 回<small>全体の 0.71%</small></td></tr>
+<tr class=""><td class="p">4 秒で 2 本目を並行に出す<small>同上</small></td><td class="num v">9</td><td class="bar"><div class="track b20"><i style="width:13.1%"></i></div></td><td class="num v">67</td><td class="bar"><div class="track b10"><i style="width:19.0%"></i></div></td><td class="num">19</td><td class="num">1,716 回<small>全体の 1.69%</small></td></tr>
+<tr class=""><td class="p">8 秒で 2 本目を別のモデルで並行に出す<small>2 本目は 3.5 Flash Lite</small></td><td class="num v">1</td><td class="bar"><div class="track b20"><i style="width:1.4%"></i></div></td><td class="num v">131</td><td class="bar"><div class="track b10"><i style="width:37.4%"></i></div></td><td class="num">11</td><td class="num">215 回<small>全体の 0.21%</small></td></tr>
+</table>
+<p class="src">2026-12-07 〜 12-19 のバックエンドのログ（返答の生成 104,633 ターン・LLM の呼び出し 約 101,000 回）に、待ち方だけを入れ替えて計算した。秒数はバックエンドの中の時間で、画面で見える時間より 1 秒ほど短い。<br>前提: 並行に出した 2 本目・打ち切り後の 2 回目の所要時間は、実際に打ち切られたあとの 2 回目の実測（同じモデル）から引く。12/11 に Gemini 2.5 Flash が全体に遅かった 205 ターンは除いた（待ち方では直らないため。含めた数字は research.md）。<br>打ち切りを短くすると、待てば成功していた呼び出しまで止めるので、500 と 10 秒超が増える。1 本目を止めずに 2 本目を出す方式は 500 を増やさない。目盛りは 20 秒超が 0〜70 件、10 秒超が 0〜350 件。</p>
+</body></html>

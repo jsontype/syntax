@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>2028年度 新卒 二次面談 - 応募者一覧 | harutaka</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --text01: #1f2121; --text02: #5c6366; --text03: #838789; --textPlaceholder: #a4a5a6; --textOnColor: #fff;
+    --uiBorder01: #dedfe0; --uiBorder02: #cacccd;
+    --uiBackground01: #fff; --uiBackground02: #f3f4f5; --uiBackground02Blue: #f1f7fd;
+    --icon01: #5c6366; --icon02: #a4a5a6;
+    --interactive01: #177ee5; --interactive02: #5c6366; --hover01: #1366b9; --hoverUi: #e9eaeb; --hoverUi02: #f3f4f5; --selectedUi: #eaf2fc;
+    --supportSuccess: #29b471; --supportSuccessLight: #d4f2e3; --supportError: #c6244d; --supportWarningLight: #fff4ba; --gray10: #f3f4f5;
+    --danger: #c6244d; --userBlue: #7ecaf5; --link01: #177ee5;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; color: var(--text01); background: #fff; overflow: hidden; }
+  button { font-family: inherit; }
+  .num { font-family: Arial, sans-serif; }
+  svg { width: 16px; height: 16px; fill: currentColor; }
+
+  /* ── ヘッダー（DashboardHeader） ── */
+  .app-header { position: relative; z-index: 50; height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 32px; background: #fff; border-bottom: 1px solid var(--uiBorder01); }
+  .h-left, .h-right { width: 320px; display: flex; align-items: center; gap: 8px; }
+  .h-right { justify-content: flex-end; }
+  svg.logo { width: 104px; height: 32px; fill: none; cursor: pointer; }
+  .tab-select { position: relative; margin-left: 3px; }
+  .tab-select > button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100px; height: 32px; padding: 0 8px; border: 0; border-radius: 4px; background: var(--selectedUi); color: var(--interactive01); font-weight: 700; font-size: 14px; cursor: pointer; }
+  .tab-select > button svg { width: 16px; height: 16px; fill: var(--interactive01); }
+  .company { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--text02); margin-right: 4px; }
+  .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: 4px; background: transparent; color: var(--icon01); cursor: pointer; padding: 0; }
+  .icon-btn:hover { background: var(--hoverUi02); }
+  .icon-btn svg { width: 24px; height: 24px; fill: var(--icon01); }
+  .icon-btn.sm { width: 24px; height: 24px; } .icon-btn.sm svg { width: 16px; height: 16px; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: #f07c7c; color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+
+  /* ── ドロップダウン（共通） ── */
+  .menu { position: absolute; top: calc(100% + 4px); background: #fff; border-radius: 4px; padding: 8px 0; min-width: 120px; box-shadow: 0 2px 8px rgba(0,0,0,.16); display: none; z-index: 60; }
+  .menu.open { display: block; }
+  .menu.right { right: 0; }
+  .menu-item { display: flex; align-items: center; gap: 8px; padding: 8px 16px; font-size: 14px; cursor: pointer; white-space: nowrap; color: var(--text01); }
+  .menu-item svg { width: 16px; height: 16px; fill: var(--icon01); }
+  .menu-item:hover { background: var(--hoverUi02); }
+  .menu-item.selected { color: var(--interactive01); background: var(--selectedUi); }
+  .menu-item.danger { color: #dc2626; } .menu-item.danger svg { fill: var(--supportError); }
+  .menu-item.disabled { color: var(--textPlaceholder); cursor: default; } .menu-item.disabled:hover { background: #fff; } .menu-item.disabled svg { fill: var(--icon02); }
+  .menu-sep { margin: 4px 0; border-top: 1px solid var(--uiBorder01); }
+
+  /* ── 共通の部品（component-ui 相当） ── */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 4px; font-size: 14px; line-height: 1; cursor: pointer; white-space: nowrap; }
+  .btn svg { width: 16px; height: 16px; }
+  .btn-sm { height: 24px; padding: 0 8px; }
+  .btn-md { height: 32px; padding: 0 12px; }
+  .btn-lg { height: 40px; padding: 0 16px; font-weight: 700; }
+  .btn-o { border: 1px solid var(--uiBorder02); background: #fff; color: var(--text01); }
+  .btn-o svg { fill: var(--icon01); }
+  .btn-o:hover { background: var(--hoverUi02); }
+  .btn-o:disabled { color: var(--textPlaceholder); cursor: default; background: #fff; } .btn-o:disabled svg { fill: var(--icon02); }
+  .btn-f { border: 1px solid var(--interactive01); background: var(--interactive01); color: #fff; font-weight: 700; }
+  .btn-f svg { fill: #fff; }
+  .btn-f:hover { background: var(--hover01); border-color: var(--hover01); }
+  .btn-f:disabled { background: #dedfe0; border-color: #dedfe0; cursor: default; }
+  .btn-d { border: 1px solid var(--supportError); background: var(--supportError); color: #fff; font-weight: 700; } .btn-d:hover { background: #a81e41; }
+  /* 旧画面（面談中・終了画面）用 */
+  .btn-fill { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 40px; padding: 0 16px; border: 1px solid var(--interactive01); border-radius: 4px; background: var(--interactive01); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn-fill:hover { background: var(--hover01); border-color: var(--hover01); }
+  .btn-fill:disabled { background: #dedfe0; border-color: #dedfe0; cursor: default; }
+  .btn-outline-lg { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 40px; padding: 0 16px; border: 1px solid var(--uiBorder02); border-radius: 4px; background: #fff; color: var(--text01); font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn-outline-lg:hover { background: var(--hoverUi02); }
+  .btn-outline-lg svg { width: 16px; height: 16px; fill: var(--icon01); }
+  .btn-outline-lg:disabled { color: var(--textPlaceholder); cursor: default; }
+  .btn-text { height: 40px; padding: 0 16px; border: 0; border-radius: 4px; background: transparent; color: var(--interactive01); font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn-text:hover { background: var(--hoverUi02); }
+  .btn-danger { height: 40px; padding: 0 16px; border: 0; border-radius: 4px; background: #c6244d; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn-danger:hover { background: #b22045; }
+  .chk { display: inline-flex; align-items: center; gap: 12px; font-size: 14px; line-height: 20px; vertical-align: top; color: var(--text01); cursor: pointer; user-select: none; }
+  .chk input { appearance: none; -webkit-appearance: none; margin: 0; width: 20px; height: 20px; border: 1px solid var(--icon01); border-radius: 2px; background: #fff; cursor: pointer; display: grid; place-content: center; flex-shrink: 0; }
+  .chk input:checked, .chk input.mixed { background: var(--interactive01); border-color: var(--interactive01); }
+  .chk input:checked::after { content: ''; width: 10px; height: 5px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: translateY(-1px) rotate(-45deg); }
+  .chk input.mixed::after { content: ''; width: 10px; height: 2px; background: #fff; transform: none; border: 0; }
+  .chk input:disabled { border-color: var(--uiBorder01); background: var(--uiBackground02); cursor: default; }
+  .search { position: relative; display: flex; align-items: center; height: 32px; border: 1px solid var(--uiBorder02); border-radius: 16px; background: #fff; padding: 0 12px 0 44px; }
+  .search:focus-within { border-color: var(--interactive01); }
+  .search svg { position: absolute; left: 14px; width: 22px; height: 22px; fill: none; stroke: var(--icon01); stroke-width: 1.6; }
+  .search input { border: 0; outline: 0; font-size: 14px; width: 100%; background: transparent; color: var(--text01); font-family: inherit; }
+  .search input::placeholder { color: var(--textPlaceholder); }
+  .pager { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text01); white-space: nowrap; }
+  .pager .count { margin-right: 4px; }
+  .pager select { appearance: none; -webkit-appearance: none; width: 64px; height: 32px; border: 1px solid var(--uiBorder02); border-radius: 4px; padding: 0 0 0 20px; font-size: 14px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%235c6366' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 14px center / 14px; font-family: Arial, sans-serif; color: var(--text01); }
+  .pager .pg-label { color: var(--text02); }
+  .pager button { width: 24px; height: 24px; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .pager button svg { width: 16px; height: 16px; fill: none; stroke: var(--uiBorder02); stroke-width: 1.8; }
+  .tag { display: inline-flex; align-items: center; height: 14px; padding: 0 4px; border-radius: 2px; font-size: 10px; line-height: 1; white-space: nowrap; }
+  .tag.live { background: var(--userBlue); color: #fff; }
+  .tag.pub { background: var(--supportSuccessLight); color: #187a4b; }
+  .tag.unpub { background: var(--gray10); color: var(--text02); }
+  .tag.gray-sm { height: 20px; padding: 0 6px; font-size: 12px; border-radius: 4px; background: var(--gray10); color: var(--text01); }
+  .tag.eval { height: 20px; padding: 0 6px; font-size: 12px; border-radius: 4px; background: #eef7dc; color: #4b6a12; }
+  .toggle { position: relative; flex-shrink: 0; width: 40px; height: 24px; border-radius: 12px; border: 0; background: #cacccd; cursor: pointer; transition: background .15s; }
+  .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .toggle.on { background: var(--interactive01); }
+  .toggle.on::after { left: 19px; }
+  .toggle.sm { width: 32px; height: 18px; } .toggle.sm::after { width: 14px; height: 14px; top: 2px; left: 2px; } .toggle.sm.on::after { left: 16px; }
+  .input, .textarea { width: 100%; border: 1px solid var(--uiBorder02); border-radius: 4px; font-size: 14px; color: var(--text01); font-family: inherit; outline: 0; background: #fff; }
+  .input { height: 40px; padding: 0 12px; }
+  .textarea { padding: 8px 12px; resize: vertical; line-height: 1.6; }
+  .input:focus, .textarea:focus { border-color: var(--interactive01); }
+  .input.error { border-color: #ef4444; }
+  .input::placeholder, .textarea::placeholder { color: var(--textPlaceholder); }
+  .req { display: inline-flex; align-items: center; height: 14px; padding: 0 4px; border-radius: 2px; background: var(--supportError); color: #fff; font-size: 10px; font-weight: 400; }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .help { margin: 0; font-size: 12px; color: var(--text02); }
+  .err-text { margin: 4px 0 0; font-size: 12px; color: #dc2626; }
+
+  /* ── 募集内レイアウト（jobs/[id]/layout.tsx） ── */
+  .app-body { display: flex; height: calc(100vh - 48px); }
+  .j-aside { width: 256px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 0; border-right: 1px solid var(--uiBorder01); background: #fff; overflow-y: auto; overflow-x: hidden; }
+  .j-aside-top { display: flex; flex-direction: column; gap: 24px; padding: 0 16px 16px; border-bottom: 1px solid var(--uiBorder01); }
+  .back-link { display: flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font-size: 14px; color: var(--interactive02); cursor: pointer; }
+  .back-link:hover { color: #111827; }
+  .back-link svg { width: 16px; height: 16px; fill: none; stroke: var(--interactive02); stroke-width: 1.6; }
+  .j-info { display: flex; flex-direction: column; gap: 16px; }
+  .j-info-main { display: flex; flex-direction: column; gap: 8px; }
+  .j-tags { display: flex; align-items: center; gap: 8px; }
+  .j-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .j-square { width: 24px; height: 24px; flex-shrink: 0; border-radius: 4px; background: #0077d9; }
+  .j-name div { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; line-height: 1.71; }
+  .j-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; line-height: 1.33; color: var(--text02); }
+  .j-id { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text02); }
+  .copy-btn { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--uiBorder02); border-radius: 4px; background: #fff; cursor: pointer; padding: 0; }
+  .copy-btn:hover { background: var(--uiBackground02); }
+  .copy-btn svg { width: 16px; height: 16px; fill: none; stroke: var(--icon01); stroke-width: 1.5; }
+  .j-nav-wrap { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px; }
+  .j-nav { display: flex; flex-direction: column; align-items: flex-start; width: 100%; }
+  .j-nav button { display: flex; align-items: center; gap: 4px; width: 100%; height: 32px; padding: 0 12px; border: 0; background: #fff; color: #6f7476; font-size: 14px; text-align: left; cursor: pointer; }
+  .j-nav button:hover { background: #f3f4f6; }
+  .j-nav button.on { background: var(--selectedUi); color: #5c6366; }
+  .j-nav button svg { width: 24px; height: 24px; flex-shrink: 0; fill: none; stroke: #6f7476; stroke-width: 1.4; }
+  .j-nav button svg .fill { fill: #6f7476; stroke: none; }
+  .j-nav button.on svg { stroke: #5c6366; } .j-nav button.on svg .fill { fill: #5c6366; }
+  .j-main { flex: 1; min-width: 0; overflow: auto; background: #fff; position: relative; }
+
+  /* ── 各ページ共通 ── */
+  .pg { display: flex; flex-direction: column; min-height: 100%; padding: 24px 40px 0; }
+  .pg-head { display: flex; flex-direction: column; gap: 4px; padding-bottom: 22px; }
+  .pg-title-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 40px; }
+  .pg-title { display: flex; align-items: center; gap: 16px; }
+  .pg-title::before { content: ''; width: 0; }
+  .pg-title h1 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.25; color: var(--text01); }
+  .pg-btns { display: flex; align-items: center; gap: 16px; }
+  .pg-bar { display: flex; align-items: center; justify-content: space-between; }
+  .pg-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding-bottom: 80px; }
+  .pg-empty svg { width: 48px; height: 48px; fill: none; stroke: var(--icon01); stroke-width: 1.2; }
+  .pg-empty p { margin: 0; text-align: center; color: var(--text02); }
+  .pg-empty .t { font-size: 16px; line-height: 1.8; } .pg-empty .s { font-size: 14px; line-height: 1.71; }
+  .pg-head-line { display: flex; align-items: baseline; gap: 16px; padding: 24px 40px 22px; border-bottom: 1px solid #d1d5db; }
+  .pg-head-line h1 { margin: 0; flex-shrink: 0; white-space: nowrap; font-size: 24px; font-weight: 700; line-height: 1.25; }
+  .pg-head-line p { margin: 0; font-size: 14px; color: #4b5563; }
+
+  /* 応募者一覧（applicant-list.tsx） */
+  .ap-body { display: flex; flex-direction: column; gap: 24px; }
+  .ap-table { border-collapse: collapse; table-layout: fixed; width: 1041px; min-width: 100%; }
+  .ap-table th { position: sticky; top: 0; z-index: 2; background: #fff; padding: 12px 0 12px 8px; text-align: left; font-size: 12px; line-height: 16px; font-weight: 500; color: #6b7280; letter-spacing: .05em; white-space: nowrap; border-bottom: 1px solid #e5e7eb; }
+  .ap-table td { padding: 8px 4px 8px 8px; font-size: 14px; line-height: 20px; color: #111827; border-bottom: 1px solid #e5e7eb; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .ap-table tbody tr:hover td { background: #f9fafb; }
+  .ap-table td.name { font-weight: 500; }
+  .ap-ops { display: flex; align-items: center; justify-content: flex-end; gap: 8px; position: relative; }
+  .ap-ops .more { width: 32px; margin-right: 8px; height: 24px; border: 0; background: transparent; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; border-radius: 4px; }
+  .ap-ops .more:hover { background: var(--hoverUi02); }
+  .ap-ops .more svg { width: 16px; height: 16px; fill: var(--icon01); }
+  .ap-ops .menu { top: calc(100% + 2px); text-align: left; min-width: 220px; }
+  .sel-bar { position: sticky; bottom: 0; z-index: 5; margin: 0 -40px; display: flex; align-items: center; justify-content: space-between; padding: 16px 40px; border-top: 1px solid var(--uiBorder01); background: #fff; }
+
+  /* 面談結果（interview-list.tsx）・接続確認（connection-logs.tsx） */
+  .lt-head, .lt-row { display: flex; align-items: flex-start; gap: 24px; width: 100%; padding: 0 8px; border-bottom: 1px solid var(--uiBorder01); }
+  .lt-head { position: sticky; top: 0; z-index: 2; align-items: center; padding-top: 9px; padding-bottom: 9px; background: #fff; }
+  .lt-head > div { display: flex; align-items: center; height: 24px; font-size: 12px; color: var(--text02); white-space: nowrap; flex-shrink: 0; }
+  .lt-head .two { line-height: 1; text-align: center; justify-content: center; }
+  .lt-row { min-height: 41px; padding-top: 8px; padding-bottom: 8px; background: #fff; }
+  .lt-row:hover { background: #f3f4f5; }
+  .lt-row.sel { background: #dedfe0; }
+  .lt-row > div { flex-shrink: 0; min-width: 0; font-size: 14px; color: var(--text01); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lt-row.center { align-items: center; }
+  .lt-row .detail-btn { opacity: 0; transition: opacity .15s; }
+  .lt-row:hover .detail-btn, .lt-row.sel .detail-btn { opacity: 1; }
+  .mail-icon { width: 24px; height: 24px; border: 0; background: transparent; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 4px; }
+  .mail-icon:hover { background: var(--hoverUi02); }
+  .mail-icon svg { width: 20px; height: 20px; fill: none; stroke: var(--icon01); stroke-width: 1.5; }
+  .pp-list { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+  .pp { display: flex; align-items: center; gap: 4px; width: 115px; font-size: 13px; line-height: 1.53; min-width: 0; }
+  .pp span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pp-av { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 10px; font-weight: 700; }
+  .st-ok, .st-err, .st-none { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; }
+  .st-ok { background: var(--supportSuccess); } .st-err { background: var(--supportError); } .st-none { background: var(--icon02); }
+
+  /* 面談結果の詳細ドロワー */
+  .drawer { position: fixed; top: 48px; right: 0; bottom: 0; width: 50vw; z-index: 40; background: #fff; border-left: 1px solid var(--uiBorder01); box-shadow: -4px 0 16px rgba(0,0,0,.08); display: none; flex-direction: column; }
+  .drawer.open { display: flex; }
+  .drawer-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 8px 16px 8px 24px; border-bottom: 1px solid var(--uiBorder01); }
+  .drawer-h .t { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .drawer-h select { height: 40px; border: 0; padding: 0 28px 0 8px; font-size: 16px; font-weight: 700; color: var(--text01); background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%235c6366' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 6px center / 16px; appearance: none; -webkit-appearance: none; cursor: pointer; font-family: Arial, sans-serif; }
+  .drawer-h .id { font-size: 14px; color: var(--text02); white-space: nowrap; }
+  .drawer-b { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 24px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .video-box { position: relative; flex-shrink: 0; width: min(100%, 585px); max-height: 360px; aspect-ratio: 13 / 8; margin: 0 auto; border-radius: 4px; overflow: hidden; background: #1f2121; }
+  .video-box .vt { position: absolute; inset: 0; border-radius: 0; }
+  .video-box .vt-name { display: none; }
+  .video-box .play { position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content; display: flex; flex-direction: column; align-items: center; gap: 8px; border: 0; background: transparent; color: #fff; cursor: pointer; }
+  .video-box .play i { width: 56px; height: 56px; border-radius: 50%; background: #00000099; display: flex; align-items: center; justify-content: center; }
+  .video-box .play svg { width: 28px; height: 28px; fill: #fff; }
+  .video-box .play p { margin: 0; font-size: 16px; font-weight: 700; text-shadow: 0 1px 2px #0008; }
+  .video-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: linear-gradient(transparent, #000000aa); color: #fff; font-size: 12px; }
+  .video-bar .track { flex: 1; height: 4px; border-radius: 2px; background: #ffffff55; overflow: hidden; }
+  .video-bar .track i { display: block; height: 100%; background: #fff; }
+  .video-bar button { border: 0; background: none; color: #fff; cursor: pointer; display: flex; padding: 0; }
+  .video-bar svg { width: 18px; height: 18px; fill: #fff; }
+  .d-tabs { display: flex; border-bottom: 1px solid var(--uiBorder01); }
+  .d-tabs button { flex: 1; height: 40px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; font-size: 14px; color: var(--text02); cursor: pointer; }
+  .d-tabs button.on { color: var(--text01); font-weight: 700; border-bottom-color: var(--text01); }
+  .pt-sec + .pt-sec { margin-top: 32px; }
+  .pt-sec h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; font-size: 18px; font-weight: 600; }
+  .pt-sec h3 svg { width: 24px; height: 24px; fill: none; stroke: var(--icon01); stroke-width: 1.4; }
+  .pt-row { display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 4px; border-bottom: 1px solid var(--uiBorder01); font-size: 13px; line-height: 1.53; }
+  .pt-row.h { padding-top: 0; font-size: 12px; color: var(--text02); }
+  .pt-row > div:first-child { width: 180px; flex-shrink: 0; }
+  .ai-note { margin: 0; font-size: 12px; line-height: 1.33; color: var(--text02); }
+  .doc { font-size: 14px; line-height: 1.75; }
+  .doc h3 { font-size: 16px; margin: 16px 0 4px; } .doc h3:first-child { margin-top: 0; }
+  .doc ul { margin: 0; padding-left: 20px; }
+
+  /* 質問設定（job-agenda.tsx） */
+  .ag-wrap { flex: 1; overflow-y: auto; background: #f1f7fd; padding: 32px 40px; }
+  .ag-inner { max-width: 720px; margin: 0 auto; }
+  .ag-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 24px; }
+  .ag-top h2 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.6; color: #1f2121; word-break: break-all; }
+  .ag-top p { margin: 8px 0 0; font-size: 14px; color: #4b5563; white-space: pre-line; }
+  .ag-list { display: flex; flex-direction: column; gap: 16px; }
+  .ag-card { border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .ag-card-h { display: flex; align-items: center; gap: 12px; padding: 16px; }
+  .ag-card-h h3 { margin: 0; font-size: 16px; font-weight: 700; color: #111827; }
+  .ag-card-h .ttl { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ag-card-h .ops { display: flex; align-items: center; gap: 4px; }
+  .ag-card-h .ops button { width: 24px; height: 24px; border: 0; border-radius: 4px; background: transparent; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+  .ag-card-h .ops button:hover { background: var(--hoverUi02); }
+  .ag-card-h .ops button:disabled { cursor: default; opacity: .35; }
+  .ag-card-h .ops svg { width: 16px; height: 16px; fill: var(--icon01); }
+  .ag-ov { padding: 0 16px 8px; font-size: 12px; line-height: 1.33; color: #5c6366; }
+  .agp-q { padding: 0 16px 16px; font-size: 16px; line-height: 1.8; color: #1f2121; white-space: pre-line; }
+  .ag-ev { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 0 16px 16px; font-size: 12px; font-weight: 500; color: #374151; }
+  .ag-dd { padding: 12px 16px; }
+  .ag-dd > button { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; border: 0; background: transparent; font-size: 14px; font-weight: 500; color: #5c6366; cursor: pointer; }
+  .ag-dd > button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+  .ag-dd-item { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 8px; border-radius: 8px; background: #fff; font-size: 14px; }
+  .ag-dd-item span:first-child { flex-shrink: 0; border-radius: 4px; background: #f3f4f6; padding: 4px 8px; font-size: 12px; }
+  .ag-add { margin-top: 16px; display: flex; justify-content: center; }
+  .ag-add button { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; font-size: 14px; font-weight: 500; color: #374151; cursor: pointer; }
+  .ag-add button:hover { background: #f9fafb; }
+  .ag-add svg { width: 16px; height: 16px; fill: var(--icon01); }
+
+  /* 社内共有事項（interview-guide-form.tsx） */
+  .gd-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 64px; padding: 32px 40px; }
+  .gd-editor { flex: 1; min-height: 196px; display: flex; flex-direction: column; }
+  .gd-toolbar { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 4px; border: 1px solid var(--uiBorder02); border-bottom: 0; border-radius: 4px 4px 0 0; background: var(--uiBackground02); }
+  .gd-toolbar .grp { display: flex; align-items: center; gap: 8px; }
+  .gd-toolbar .sep { width: 1px; height: 16px; background: var(--uiBorder02); }
+  .gd-toolbar button { width: 24px; height: 24px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--icon01); font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+  .gd-toolbar button:hover { background: var(--hoverUi); }
+  .gd-content { flex: 1; min-height: 196px; padding: 12px 16px; border: 1px solid var(--uiBorder02); border-radius: 0 0 4px 4px; font-size: 14px; line-height: 1.75; outline: 0; overflow-y: auto; }
+  .gd-content h2 { font-size: 18px; margin: 0 0 8px; } .gd-content ul { margin: 0 0 12px; padding-left: 20px; } .gd-content p { margin: 0 0 12px; }
+  .gd-save { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-bottom: 8px; }
+  .unsaved { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--text02); }
+  .unsaved svg { width: 16px; height: 16px; fill: #d9a400; }
+
+  /* アンケート（survey-setting-form.tsx） */
+  .sv-body { flex: 1; min-height: 0; overflow-y: auto; padding: 32px 40px; }
+  .sv-sec { display: flex; flex-direction: column; gap: 8px; }
+  .sv-sec + .sv-sec { margin-top: 24px; }
+  .sv-sec h4 { margin: 0; font-size: 16px; font-weight: 700; color: #111827; }
+  .sv-sec .note { margin: 0; font-size: 13px; color: #6b7280; }
+  .sv-count { text-align: right; font-size: 12px; color: #6b7280; }
+  .sv-none { margin: 0; text-align: center; font-size: 14px; color: #6b7280; }
+  .sv-q { display: flex; gap: 16px; padding: 24px 16px 8px; border-radius: 8px; background: #f3f4f6; }
+  .sv-q .del { align-self: center; margin-bottom: 20px; width: 32px; height: 32px; border: 0; border-radius: 4px; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .sv-q .del:hover { background: #e5e7eb; } .sv-q .del svg { width: 16px; height: 16px; fill: #9ca3af; }
+  .sv-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 32px; }
+
+  /* ダウンロード（download-list.tsx） */
+  .dl-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .dl-table th { padding: 12px 0 12px 8px; text-align: left; font-size: 12px; font-weight: 500; color: #6b7280; letter-spacing: .05em; border-bottom: 1px solid #e5e7eb; }
+  .dl-table td { padding: 8px 4px 8px 8px; font-size: 14px; font-weight: 500; line-height: 20px; color: #111827; border-bottom: 1px solid #e5e7eb; }
+  .dl-table tr:hover td { background: #f9fafb; }
+
+  /* ── 募集一覧（入口） ── */
+  .jl { padding: 48px; display: flex; flex-direction: column; gap: 24px; height: 100%; overflow: auto; }
+  .jl h2 { margin: 0; font-size: 24px; }
+  .jl-table { display: grid; grid-template-columns: 88px 96px 96px minmax(220px, 480px) 140px 1fr; }
+  .jl-table > div { display: contents; }
+  .jl-table > div > div { display: flex; align-items: center; padding: 16px 8px; border-bottom: 1px solid var(--uiBorder01); font-size: 14px; }
+  .jl-table > div.h > div { padding: 8px; font-size: 12px; color: var(--text02); }
+  .jl-table > div.r { cursor: pointer; } .jl-table > div.r:hover > div { background: var(--hoverUi02); }
+
+  /* ── 小さいモーダル（Modal） ── */
+  .modal-bg { position: fixed; inset: 0; z-index: 120; background: rgba(0,0,0,.4); display: none; align-items: center; justify-content: center; }
+  .modal-bg.open { display: flex; }
+  .modal { width: 480px; max-height: 90vh; overflow: auto; background: #fff; border-radius: 8px; box-shadow: 0 4px 24px rgba(0,0,0,.2); }
+  .modal.wide { width: 720px; }
+  .modal-h { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; font-size: 16px; font-weight: 700; }
+  .modal-h button { width: 24px; height: 24px; border: 0; background: transparent; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; }
+  .modal-h button svg { width: 18px; height: 18px; fill: var(--icon01); }
+  .modal-b { padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 20px; }
+  .modal-f { display: flex; justify-content: flex-end; gap: 16px; padding: 0 24px 20px; }
+  .f-label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--text01); margin-bottom: 8px; }
+  .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 160px; border: 1px dashed var(--uiBorder02); border-radius: 8px; background: #fafafa; color: var(--text02); font-size: 14px; cursor: pointer; }
+  .drop:hover { border-color: var(--interactive01); background: var(--uiBackground02Blue); }
+  .drop svg { width: 32px; height: 32px; fill: none; stroke: var(--icon01); stroke-width: 1.4; }
+  .link { color: var(--interactive01); text-decoration: underline; cursor: pointer; background: none; border: 0; padding: 0; font-size: inherit; }
+
+  /* ── 全画面モーダル（募集設定・面談の流れ） ── */
+  .fs-modal { position: fixed; inset: 0; z-index: 100; display: none; }
+  .fs-modal.open { display: block; }
+  .fs-panel { position: absolute; inset: 0; display: flex; flex-direction: column; background: #fff; animation: slideUp .3s ease-out; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .fs-head { position: relative; height: 49px; flex-shrink: 0; display: flex; align-items: center; padding: 0 32px; border-bottom: 1px solid var(--uiBorder01); background: #fff; }
+  .fs-head .brand { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #4b5563; }
+  .fs-close { position: absolute; right: 20px; display: flex; align-items: center; gap: 4px; padding: 4px 8px; border: 0; border-radius: 4px; background: transparent; cursor: pointer; color: #5c6366; font-size: 14px; }
+  .fs-close svg { fill: #5c6366; }
+  .fs-close:hover { background: #f3f4f6; }
+  .fs-body { flex: 1; min-height: 0; overflow-y: auto; }
+  .rf { margin: 0 auto; width: 600px; padding: 24px; }
+  .rf h1 { margin: 0 0 32px; font-size: 24px; font-weight: 700; }
+  .rf .blk { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+  .rf .lbl { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; }
+  .rf .desc { margin: 4px 0 0; font-size: 13px; line-height: 1.53; color: var(--text02); }
+
+  /* ── トースト・モック用の補助 ── */
+  .toast { white-space: nowrap; position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 200; padding: 10px 16px; border-radius: 4px; background: #1f2121; color: #fff; font-size: 14px; display: none; }
+  .toast.show { display: block; }
+  .mock-note { position: fixed; right: 12px; bottom: 12px; z-index: 90; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 11px; color: var(--text02); }
+  .mock-note > span { background: #fff; border: 1px dashed #8b5cf6; border-radius: 4px; padding: 4px 8px; }
+  .mock-note button { height: 28px; padding: 0 12px; border: 1px solid #8b5cf6; border-radius: 14px; background: #fff; color: #6d28d9; font-size: 12px; font-weight: 700; cursor: pointer; }
+  /* ── 入室の流れ（ステッパー） ── */
+  .stepper { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--textPlaceholder); }
+  .stepper .st { display: flex; align-items: center; gap: 6px; }
+  .stepper .n { width: 20px; height: 20px; border-radius: 50%; border: 1px solid currentColor; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+  .stepper .st.cur { color: var(--interactive01); font-weight: 700; }
+  .stepper .st.cur .n { background: var(--interactive01); color: #fff; border-color: var(--interactive01); }
+  .stepper .st.done { color: var(--text02); }
+  .stepper .bar { width: 24px; height: 1px; background: var(--uiBorder02); }
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--uiBorder02); border-top-color: var(--interactive01); border-radius: 50%; animation: spin 1s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 入室情報の入力・接続チェック（company-live-entering / company-live-waiting に合わせる） */
+  .room-entry { min-height: 100%; display: grid; grid-template-rows: 1fr auto; place-items: center; gap: 56px; padding: 8px; background: var(--uiBackground02Blue); }
+  .room-grid { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; row-gap: 24px; width: 100%; max-width: 800px; }
+  .room-title { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 400px; padding-right: 16px; }
+  .room-title h3 { margin: 0; font-size: 20px; color: var(--text02); word-break: break-all; }
+  .room-title h2 { word-break: break-all; }
+  .room-form { display: flex; flex-direction: column; align-items: center; gap: 32px; width: 100%; max-width: 400px; }
+  .room-form .fields { display: flex; flex-direction: column; gap: 16px; width: 100%; }
+  .room-form label.l { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; }
+  .agree { display: flex; align-items: center; gap: 8px; width: 100%; font-size: 14px; }
+  .agree input { width: 16px; height: 16px; margin: 0; accent-color: var(--interactive01); }
+  .agree a { color: var(--link01); text-decoration: none; }
+  .room-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; padding: 0 8px 44px; }
+  .room-links a { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; color: var(--text02); }
+  .room-links a span { text-decoration: underline; }
+  .room-links svg { width: 16px; height: 16px; fill: var(--icon01); }
+  .preview-wrap { display: grid; gap: 32px; width: 400px; padding: 8px; }
+  .preview { position: relative; height: 305px; border-radius: 8px; overflow: hidden; background: #2f3233; }
+  .preview .cam { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: linear-gradient(160deg, #8fa3b3 0%, #c9d4dc 45%, #e8e2d6 100%); }
+  .preview .cam.blur-weak { filter: blur(1px); } .preview .cam.blur-strong { filter: blur(3px); }
+  .preview .cam .person { width: 150px; height: 190px; border-radius: 75px 75px 0 0; background: #5c6d7a; position: relative; }
+  .preview .cam .person::before { content: ''; position: absolute; left: 50%; top: -84px; transform: translateX(-50%); width: 92px; height: 92px; border-radius: 50%; background: #e7c9b0; }
+  .preview .off { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #cacccd; font-size: 14px; }
+  .preview-ctrl { position: absolute; left: 0; right: 0; bottom: 8px; margin: auto; width: fit-content; display: flex; gap: 16px; }
+  .round-btn { position: relative; width: 48px; height: 48px; border-radius: 50%; border: 0; background: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .round-btn svg { width: 24px; height: 24px; fill: var(--icon01); }
+  .round-btn.off { background: #c6244d; } .round-btn.off svg { fill: #fff; }
+  .bg-btn { position: absolute; right: 8px; bottom: 8px; }
+  .bg-pop { position: absolute; right: 0; bottom: calc(100% + 8px); width: 320px; padding: 16px; border-radius: 8px; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.2); display: none; z-index: 5; }
+  .bg-pop.open { display: block; }
+  .bg-pop h5 { margin: 0 0 12px; font-size: 14px; }
+  .bg-opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .bg-opt { height: 56px; border: 1px solid var(--uiBorder02); border-radius: 6px; background: #f3f4f5; font-size: 11px; color: var(--text02); cursor: pointer; display: flex; align-items: center; justify-content: center; text-align: center; font-family: inherit; padding: 0 4px; }
+  .bg-opt.on { border: 2px solid var(--interactive01); color: var(--interactive01); font-weight: 700; }
+  .bg-opt svg { width: 20px; height: 20px; fill: var(--icon01); }
+  .dev-list { display: grid; gap: 8px; }
+  .dev { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px; border-radius: 4px; }
+  .dev:hover { background: var(--hoverUi02); }
+  .dev svg { width: 20px; height: 20px; fill: var(--icon01); flex-shrink: 0; }
+  .dev select { flex: 1; min-width: 0; height: 32px; border: 0; background: transparent; font-size: 14px; color: var(--text01); font-family: inherit; cursor: pointer; }
+
+  /* ── 面談中（harutaka-live の company-live-playing に合わせる） ── */
+  .fs-panel.live .fs-head { display: none; }
+  .lv-main { display: flex; height: 100vh; width: 100vw; overflow: hidden; background: #2f3233; }
+  .lv-stage { position: relative; flex: 1; min-width: 0; display: grid; grid-template-rows: calc(100vh - 64px) 64px; }
+  .lv-videos { position: relative; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+  .lv-thumbs { display: flex; justify-content: center; gap: 8px; height: 104px; flex-shrink: 0; }
+  .lv-thumbs .vt { width: 184px; }
+  .lv-grid { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .lv-grid .vt { height: 100%; max-height: 100%; aspect-ratio: 16 / 9; max-width: 100%; }
+  .lv-grid.two .vt { height: auto; width: calc(50% - 4px); }
+  .vt { position: relative; overflow: hidden; border-radius: 8px; background: #3a3d3e; outline: 2px solid transparent; outline-offset: -2px; transition: outline-color .2s; }
+  .vt.speaking { outline-color: var(--supportSuccess); }
+  .vt .cam { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; }
+  .vt .cam .person { width: 30%; height: 62%; border-radius: 999px 999px 0 0; position: relative; }
+  .vt .cam .person::before { content: ''; position: absolute; left: 50%; top: -44%; transform: translateX(-50%); width: 56%; aspect-ratio: 1; border-radius: 50%; background: #e7c9b0; }
+  .vt .face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  .vt .face span { width: 25%; max-width: 96px; aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 20px; }
+  .vt .screen { position: absolute; inset: 8%; border-radius: 4px; background: #fff; display: flex; flex-direction: column; gap: 6px; padding: 6%; }
+  .vt .screen i { display: block; height: 8%; border-radius: 2px; background: #dedfe0; }
+  .vt .screen i:first-child { width: 50%; background: #177ee5; }
+  .vt-name { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; max-width: calc(100% - 16px); padding: 2px 8px; border-radius: 4px; background: #00000099; color: #fff; font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .vt-name svg { width: 14px; height: 14px; fill: #e5484d; flex-shrink: 0; }
+  .entry-req { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: grid; gap: 32px; z-index: 4; }
+  .entry-card { display: grid; gap: 16px; width: 296px; padding: 16px; border-radius: 6px; background: #fff; font-size: 13px; line-height: 1.6; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+  .entry-card .btns { display: flex; gap: 8px; }
+  .entry-card .btns button { width: 132px; }
+  .lv-footer { position: relative; display: grid; grid-template-columns: 240px 1fr 140px; gap: 8px; align-items: center; padding: 0 16px; color: #fff; }
+  .lv-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+  .lv-title { font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .lv-rec { display: flex; align-items: center; gap: 4px; border-radius: 999px; background: #00000099; padding: 4px; font-size: 11px; font-weight: 700; }
+  .lv-rec svg { width: 16px; height: 16px; fill: #e5484d; }
+  .lv-center { display: flex; align-items: center; justify-content: center; gap: 16px; }
+  .lv-right { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+  .lib { position: relative; width: 48px; height: 48px; padding-bottom: 4px; border: 0; border-radius: 4px; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; color: #fff; font-family: inherit; }
+  .lib:hover { background: #5c6366; }
+  .lib.active { background: #1366b9; }
+  .lib.danger { background: #c6244d; } .lib.danger:hover { background: #b22045; }
+  .lib svg { width: 32px; height: 32px; fill: #fff; }
+  .lib span { width: 48px; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lib .badge-n { position: absolute; top: 0; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #e5484d; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .lv-popup { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); margin: 0 auto; width: 250px; border: 1px solid var(--uiBorder01); border-radius: 2px; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.2); display: none; z-index: 5; }
+  .lv-popup.open { display: block; }
+  .lv-popup button { display: flex; width: 100%; align-items: center; gap: 4px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--uiBorder01); background: #fff; color: var(--text02); font-size: 14px; cursor: pointer; text-align: left; font-family: inherit; }
+  .lv-popup button:last-child { border-bottom: 0; }
+  .lv-popup button:hover { background: var(--hoverUi02); }
+  .lv-popup svg { width: 24px; height: 24px; fill: #5c6366; }
+  .lv-sheet { position: relative; flex-shrink: 0; width: 360px; overflow: hidden; background: #fff; }
+  .lv-sheet-inner { width: 100%; height: 100vh; padding: 16px 0 24px; display: flex; flex-direction: column; gap: 12px; }
+  .lv-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 24px; font-size: 16px; font-weight: 700; }
+  .lv-sheet-head button { width: 32px; height: 32px; border: 0; border-radius: 4px; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .lv-sheet-head button:hover { background: var(--hoverUi02); }
+  .lv-sheet-head svg { width: 20px; height: 20px; fill: var(--icon01); }
+  .lv-guide { flex: 1; overflow-y: auto; padding: 0 16px 24px; display: flex; flex-direction: column; gap: 10px; }
+  .lv-guide .cap { text-align: center; font-size: 11px; color: var(--text02); }
+  .shared-note { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--uiBorder01); border-radius: 6px; }
+  .shared-note h5 { margin: 0; font-size: 14px; }
+  .shared-note .body { position: relative; max-height: 64px; overflow: hidden; font-size: 13px; line-height: 1.6; }
+  .shared-note .body.open { max-height: none; }
+  .shared-note .body:not(.open)::after { content: ''; position: absolute; inset: auto 0 0; height: 28px; background: linear-gradient(transparent, #fff); }
+  .ag { border-radius: 6px; padding: 12px; background: #f3f4f5; display: flex; flex-direction: column; gap: 6px; }
+  .ag.completed { background: #ecfbf4; }
+  .ag-head { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+  .ag-head h5 { margin: 0; flex: 1; min-width: 0; font-size: 13px; font-weight: 700; }
+  .ag-min { font-size: 12px; white-space: nowrap; }
+  .ag-q { font-size: 12px; line-height: 1.6; color: var(--text02); }
+  .ag-eval { text-align: right; } .ag-eval span:first-child { font-size: 11px; color: var(--text03); } .ag-eval span:last-child { margin-left: 6px; font-size: 12px; color: var(--text02); }
+  .st-icon { width: 16px; height: 16px; flex-shrink: 0; border-radius: 50%; border: 1px dashed #a4a5a6; }
+  .st-icon.in-progress { border-color: #fcd200; animation: spin 3s linear infinite; }
+  .st-icon.completed { border: 0; background: #29b471; display: flex; align-items: center; justify-content: center; }
+  .st-icon.completed svg { width: 11px; height: 11px; fill: #fff; }
+  .dd-toggle { align-self: center; display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; border: 0; background: transparent; font-size: 12px; font-weight: 700; color: var(--interactive01); cursor: pointer; font-family: inherit; }
+  .dd-list { display: none; flex-direction: column; gap: 8px; } .dd-list.open { display: flex; }
+  .dd-item { display: flex; align-items: flex-start; gap: 6px; border-radius: 6px; background: #fff; padding: 6px 8px; font-size: 11px; line-height: 1.5; }
+  .chat { flex: 1; min-height: 0; display: grid; grid-template-rows: 1fr auto; gap: 12px; }
+  .chat-list { overflow-y: auto; padding: 0 24px; display: flex; flex-direction: column; gap: 24px; }
+  .chat-info { border-radius: 8px; background: var(--uiBackground02); padding: 16px; font-size: 14px; }
+  .chat-empty { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--textPlaceholder); font-size: 14px; }
+  .chat-msg { display: flex; flex-direction: column; gap: 4px; }
+  .chat-msg .meta { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--text02); } .chat-msg .meta b { color: var(--text01); font-size: 13px; }
+  .chat-msg p { margin: 0; font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; }
+  .chat-input { display: flex; align-items: center; gap: 4px; margin: 0 24px; padding: 4px 4px 4px 12px; border: 1px solid var(--uiBorder02); border-radius: 20px; }
+  .chat-input input { flex: 1; min-width: 0; height: 32px; border: 0; outline: 0; font-size: 14px; font-family: inherit; }
+  .chat-input button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .chat-input button svg { width: 20px; height: 20px; fill: var(--interactive01); }
+  .chat-input button:disabled svg { fill: var(--icon02); }
+
+  /* ── 終了画面（company-live-finished に合わせる） ── */
+  .fin { display: grid; align-content: start; gap: 24px; padding: 24px; min-height: 100%; background: #fff; }
+  .fin-tabs { display: flex; border-bottom: 1px solid var(--uiBorder01); }
+  .fin-tabs button { flex: 1; height: 40px; border: 0; border-bottom: 2px solid transparent; background: transparent; font-size: 14px; color: var(--text02); cursor: pointer; margin-bottom: -1px; font-family: inherit; }
+  .fin-tabs button.on { color: var(--interactive01); font-weight: 700; border-bottom-color: var(--interactive01); }
+  .fin-body { width: 100%; max-width: 800px; justify-self: center; display: flex; flex-direction: column; }
+  .fin-content { margin-top: 48px; }
+  .fin-wait { display: flex; justify-content: center; padding-top: 48px; }
+  .fin-wait > div { display: flex; flex-direction: column; align-items: center; gap: 8px; border-radius: 12px; background: #fff; padding: 16px 24px; box-shadow: 0 1px 3px rgba(0,0,0,.12); font-size: 16px; font-weight: 700; color: var(--text02); text-align: center; }
+  .fin-wait .spinner { width: 40px; height: 40px; border-width: 3px; }
+  .fin-wait p { margin: 0; font-size: 13px; font-weight: 400; line-height: 1.6; }
+  .fin-h1 { font-size: 24px; font-weight: 700; }
+  .fin-note { margin: 0 0 24px; font-size: 12px; color: var(--text02); }
+  .fin-sub { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin: 4px 0 16px; font-size: 12px; color: var(--text02); }
+  .fin-doc { border-top: 1px solid #dedfe066; padding: 24px 0; font-size: 14px; line-height: 1.75; }
+  .fin-doc h3 { font-size: 16px; margin: 20px 0 6px; } .fin-doc h3:first-child { margin-top: 0; }
+  .fin-doc ul { margin: 0; padding-left: 20px; }
+  .icon-outline { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--uiBorder02); border-radius: 4px; background: #fff; cursor: pointer; flex-shrink: 0; }
+  .icon-outline svg { width: 20px; height: 20px; fill: var(--icon01); }
+  .tx-line { padding: 4px 24px; border-radius: 4px; }
+  .tx-line .meta { display: flex; align-items: center; gap: 16px; font-size: 13px; font-weight: 700; }
+  .tx-line p { margin: 0; font-size: 13px; line-height: 1.7; white-space: pre-wrap; }
+  .tx-line.active { background: var(--selectedUi); }
+  .ts-btn { border: 0; background: none; padding: 0; color: var(--link01); font-size: 13px; cursor: pointer; font-family: Arial, sans-serif; }
+
+
+  /* ── 応募者一覧などのページ用（上書き） ── */
+  .fin-tabs button { font-family: inherit; }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="h-left">
+    <span id="logoSlot"></span>
+    <div class="tab-select">
+      <button id="tabBtn" type="button"><span id="tabLabel">ライブ</span><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></button>
+      <div class="menu" id="tabMenu">
+        <div class="menu-item" data-tab="initial">初期選考</div>
+        <div class="menu-item selected" data-tab="live">ライブ</div>
+      </div>
+    </div>
+  </div>
+  <div class="h-right">
+    <span class="company">ZKコーポレーション</span>
+    <button class="icon-btn" title="ナレッジ" aria-label="ナレッジ"><svg viewBox="0 0 24 24" style="fill:none;stroke:#5c6366;stroke-width:1.5"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M9.5 12h6M9.5 15.5h6"/></svg></button>
+    <button class="icon-btn" title="ヘルプ" aria-label="ヘルプ"><svg viewBox="0 0 24 24" style="fill:none;stroke:#5c6366;stroke-width:1.5"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.9-1.1 1.7v.4"/><circle cx="12" cy="16.6" r=".6" fill="#5c6366"/></svg></button>
+    <div style="position:relative">
+      <button class="icon-btn" id="avatarBtn" style="width:32px;height:32px;margin-left:4px"><span class="avatar">面</span></button>
+      <div class="menu right" id="avatarMenu">
+        <div class="menu-item" data-dummy>アカウント</div>
+        <div class="menu-item" data-dummy>設定</div>
+        <div class="menu-item" data-dummy>ログアウト</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="app-body" id="appBody"></div>
+
+<div class="drawer" id="resultDrawer"></div>
+
+<div class="modal-bg" id="smallModal"><div class="modal" id="smallModalBody"></div></div>
+
+<div class="fs-modal" id="settingModal">
+  <div class="fs-panel">
+    <div class="fs-head">
+      <span class="brand"><span class="logo-slot"></span><span>ZKコーポレーション</span></span>
+      <button type="button" class="fs-close" data-close-setting>
+        <svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>閉じる
+      </button>
+    </div>
+    <div class="fs-body"><div class="rf" id="settingForm"></div></div>
+  </div>
+</div>
+
+<div class="fs-modal" id="sessionModal">
+  <div class="fs-panel">
+    <div class="fs-head">
+      <span class="brand" id="sessionLogo"></span>
+      <div class="stepper" id="stepper"></div>
+      <button type="button" class="fs-close" id="sessionClose">
+        <svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>閉じる
+      </button>
+    </div>
+    <div class="fs-body" id="sessionBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="mock-note" id="mockNote"></div>
+
+<script>
+const IC = {
+  mic: '<svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg>',
+  micOff: '<svg viewBox="0 0 24 24"><path d="M19 11h-2c0 .7-.1 1.3-.4 1.9l1.5 1.5A7 7 0 0 0 19 11zm-4 .2V5a3 3 0 0 0-5.9-.8zM4.3 3 3 4.3l6 6V11a3 3 0 0 0 4.5 2.6l1.6 1.6A5 5 0 0 1 7 11H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 3.5-1.4l3.2 3.2 1.3-1.3z"/></svg>',
+  video: '<svg viewBox="0 0 24 24"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11z"/></svg>',
+  videoOff: '<svg viewBox="0 0 24 24"><path d="M21 6.5l-4 4V7a1 1 0 0 0-1-1H9.8L21 17.2zM3.3 2 2 3.3 4.7 6H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12c.2 0 .4-.1.5-.2l3.2 3.2 1.3-1.3z"/></svg>',
+  volume: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>',
+  share: '<svg viewBox="0 0 24 24"><path d="M20 18a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2H0v2h24v-2zM13 14.5V12c-2.8 0-4.6.9-6 2.8.6-2.7 2.1-5.4 6-5.9V6.5l4 4z"/></svg>',
+  more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  exit: '<svg viewBox="0 0 24 24"><path d="M10 17l1.4 1.4L17.8 12l-6.4-6.4L10 7l3.6 3.6H3v2.8h10.6zM19 3h-8v2h8v14h-8v2h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/></svg>',
+  comment: '<svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM6 9h12v2H6zm8 5H6v-2h8zm4-6H6V6h12z"/></svg>',
+  sparkle: '<svg viewBox="0 0 24 24"><path d="M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8zm8 10l.9 2.6 2.6.9-2.6.9L18 19l-.9-2.6-2.6-.9 2.6-.9z"/></svg>',
+  record: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg>',
+  setting: '<svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1L11 21h4l.4-2.7a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zm7 0h3v14h-3z"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+  background: '<svg viewBox="0 0 24 24"><path d="M4 4h7V2H4a2 2 0 0 0-2 2v7h2zm6 9-4 5h12l-3-4-2.4 3.2zm7-4.5a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0zM20 2h-7v2h7v7h2V4a2 2 0 0 0-2-2zm0 18h-7v2h7a2 2 0 0 0 2-2v-7h-2zM4 13H2v7a2 2 0 0 0 2 2h7v-2H4z"/></svg>',
+  help: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2zm2.1-7.7-.9.9c-.7.7-1.2 1.3-1.2 2.8h-2v-.5c0-1.1.5-2.1 1.2-2.8l1.2-1.3A2 2 0 1 0 10 9H8a4 4 0 1 1 7.1 2.3z"/></svg>',
+  close: '<svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>',
+  down: '<svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:currentColor"><path d="M7 10l5 5 5-5z"/></svg>',
+  left: '<svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:currentColor"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>',
+  ext: '<svg viewBox="0 0 24 24"><path d="M14 3v2h3.6l-9.8 9.8 1.4 1.4L19 6.4V10h2V3zm5 16H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2z"/></svg>',
+  link: '<svg viewBox="0 0 24 24"><path d="M3.9 12a3.1 3.1 0 0 1 3.1-3.1h4V7H7a5 5 0 0 0 0 10h4v-1.9H7A3.1 3.1 0 0 1 3.9 12zM8 13h8v-2H8zm9-6h-4v1.9h4a3.1 3.1 0 0 1 0 6.2h-4V17h4a5 5 0 0 0 0-10z"/></svg>',
+  send: '<svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14z"/></svg>',
+  upload: '<svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>',
+  copy: '<svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11z"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>',
+  info: '<svg viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>',
+};
+const LOGO = '<svg width="104" height="32" viewBox="0 0 104 21" fill="none" role="img" aria-label="Harutaka Logo"><path d="M3.67999 12.3358C3.76342 10.8353 4.67588 9.66978 6.22562 9.66978C7.99727 9.66978 8.74286 10.8638 8.74286 12.3928V20.364H12.4228V11.753C12.4228 8.75379 10.8181 6.3373 7.35998 6.3373C6.05876 6.3373 4.56581 6.78103 3.67999 7.8378V0.255078H0V20.3622H3.67999V12.3358Z" fill="#177EE5"/><path d="M14.4625 16.6387C14.4625 18.7772 16.2341 20.75 19.1384 20.75C21.1585 20.75 22.458 19.8055 23.1503 18.722C23.1503 19.2495 23.2054 19.9997 23.2888 20.3615H26.6652C26.5818 19.8892 26.4983 18.9162 26.4983 18.1945V11.4725C26.4983 8.72274 24.8936 6.27773 20.5763 6.27773C16.9247 6.27773 14.9596 8.63898 14.7377 10.7775L18.0022 11.4725C18.1123 10.2785 18.9981 9.25023 20.6029 9.25023C22.1527 9.25023 22.9 10.0557 22.9 11.0287C22.9 11.501 22.6515 11.8895 21.8757 12.0018L18.5277 12.5025C16.2626 12.834 14.4625 14.1955 14.4625 16.6387ZM19.9141 18.0002C18.7247 18.0002 18.1425 17.2232 18.1425 16.4177C18.1425 15.3628 18.8898 14.8353 19.8307 14.6963L22.9018 14.224V14.8353C22.9018 17.25 21.4639 18.0002 19.9141 18.0002Z" fill="#177EE5"/><path d="M37.6448 6.64021C37.3679 6.61169 37.0909 6.58496 36.7874 6.58496C35.6246 6.58496 33.7429 6.91821 32.9139 8.72345V6.69545H29.3439V20.3622H33.0239V14.1124C33.0239 11.1685 34.6571 10.2507 36.5388 10.2507C36.8708 10.2507 37.2312 10.2792 37.6448 10.3612V6.64021Z" fill="#177EE5"/><path d="M48.2519 20.3616H51.7668C51.7118 19.8894 51.6284 18.9449 51.6284 17.8899V6.69668H47.9484V14.6412C47.9484 16.2237 47.0075 17.3357 45.3744 17.3357C43.6595 17.3357 42.8838 16.1132 42.8838 14.5859V6.69668H39.2038V15.3344C39.2038 18.3069 41.0855 20.7234 44.3785 20.7234C45.8181 20.7234 47.3945 20.1674 48.1419 18.8896C48.1419 19.4456 48.1969 20.0836 48.2519 20.3616Z" fill="#177EE5"/><path d="M59.2277 2.61387H55.9081V4.5296C55.9081 5.7521 55.2441 6.6966 53.8044 6.6966H53.1121V9.97384H55.5743V16.3358C55.5743 18.9751 57.2341 20.5576 59.8916 20.5576C60.9709 20.5576 61.6348 20.3633 61.9668 20.2243V17.1681C61.7733 17.2233 61.2745 17.2786 60.8325 17.2786C59.7815 17.2786 59.2277 16.8901 59.2277 15.6961V9.97384H61.9668V6.6966H59.2277V2.61387Z" fill="#177EE5"/><path d="M63.4794 16.6387C63.4794 18.7772 65.2511 20.75 68.1553 20.75C70.1755 20.75 71.4749 19.8055 72.1673 18.722C72.1673 19.2495 72.2223 19.9997 72.3057 20.3615H75.6821C75.5987 19.8892 75.5153 18.9162 75.5153 18.1945V11.4725C75.5153 8.72274 73.9105 6.27773 69.5932 6.27773C65.9416 6.27773 63.9765 8.63898 63.7546 10.7775L67.0192 11.4725C67.1292 10.2785 68.0151 9.25023 69.6198 9.25023C71.1696 9.25023 71.9169 10.0557 71.9169 11.0287C71.9169 11.501 71.6684 11.8895 70.8926 12.0018L67.5464 12.5007C65.2777 12.834 63.4794 14.1955 63.4794 16.6387ZM68.9311 18.0002C67.7417 18.0002 67.1594 17.2232 67.1594 16.4177C67.1594 15.3628 67.9068 14.8353 68.8476 14.6963L71.9187 14.224V14.8353C71.9187 17.25 70.4808 18.0002 68.9311 18.0002Z" fill="#177EE5"/><path d="M91.5595 6.69576H86.7451L82.0409 11.7782V0.25H78.3609V20.3625H82.0409V16.752L83.5622 15.141L87.1587 20.3625H91.6695L86.1078 12.4465L91.5595 6.69576Z" fill="#177EE5"/><path d="M91.7973 16.6387C91.7973 18.7772 93.5689 20.75 96.4732 20.75C98.4933 20.75 99.7928 19.8055 100.485 18.722C100.485 19.2495 100.54 19.9997 100.624 20.3615H104C103.917 19.8892 103.833 18.9162 103.833 18.1945V11.4725C103.833 8.72274 102.228 6.27773 97.9111 6.27773C94.2595 6.27773 92.2943 8.63898 92.0724 10.7775L95.337 11.4725C95.4471 10.2785 96.3329 9.25023 97.9377 9.25023C99.4874 9.25023 100.235 10.0557 100.235 11.0287C100.235 11.501 99.9863 11.8895 99.2105 12.0018L95.8625 12.5025C93.5973 12.834 91.7973 14.1955 91.7973 16.6387ZM97.2489 18.0002C96.0595 18.0002 95.4773 17.2232 95.4773 16.4177C95.4773 15.3628 96.2246 14.8353 97.1655 14.6963L100.237 14.224V14.8353C100.237 17.25 98.7987 18.0002 97.2489 18.0002Z" fill="#177EE5"/></svg>';
+
+const UI = {
+  angleLeft: '<svg viewBox="0 0 24 24"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>',
+  copy: '<svg viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="1.5"/><path d="M15.5 8.5V5.5A1.5 1.5 0 0 0 14 4H6a1.5 1.5 0 0 0-1.5 1.5V14A1.5 1.5 0 0 0 6 15.5h2.5"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>',
+  angleL: '<svg viewBox="0 0 24 24"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>',
+  angleR: '<svg viewBox="0 0 24 24"><path d="m9.5 6.5 5.5 5.5-5.5 5.5"/></svg>',
+  add: '<svg viewBox="0 0 24 24"><path d="M11.25 4.5h1.5v6.75h6.75v1.5h-6.75v6.75h-1.5v-6.75H4.5v-1.5h6.75z"/></svg>',
+  link: '<svg viewBox="0 0 24 24"><path d="M10.6 13.4a3.5 3.5 0 0 0 4.95 0l3-3a3.5 3.5 0 0 0-4.95-4.95l-1.2 1.2 1.06 1.06 1.2-1.2a2 2 0 0 1 2.83 2.83l-3 3a2 2 0 0 1-2.83 0zm2.8-2.8a3.5 3.5 0 0 0-4.95 0l-3 3a3.5 3.5 0 0 0 4.95 4.95l1.2-1.2-1.06-1.06-1.2 1.2a2 2 0 0 1-2.83-2.83l3-3a2 2 0 0 1 2.83 0z"/></svg>',
+  more: '<svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>',
+  del: '<svg viewBox="0 0 24 24"><path d="M9 3.5h6V5h4.5v1.5H18l-.9 13a1.5 1.5 0 0 1-1.5 1.4H8.4a1.5 1.5 0 0 1-1.5-1.4L6 6.5H4.5V5H9zm-1.5 3 .9 13h7.2l.9-13zm2.5 2.5h1.5v8H10zm2.5 0H14v8h-1.5z"/></svg>',
+  upload: '<svg viewBox="0 0 24 24"><path d="M11.25 15.5V6.4L8 9.6 7 8.6l5-5 5 5-1 1-3.25-3.2v9.1zM4.5 14H6v4.5h12V14h1.5v6h-15z"/></svg>',
+  list: '<svg viewBox="0 0 24 24"><path d="M9 6.25h11v1.5H9zm0 5h11v1.5H9zm0 5h11v1.5H9zM4.5 6h2v2h-2zm0 5h2v2h-2zm0 5h2v2h-2z"/></svg>',
+  edit: '<svg viewBox="0 0 24 24"><path d="m15.2 4.2 4.6 4.6L9.1 19.5H4.5v-4.6zm0 2.1-8.2 8.2v3.5h3.5l8.2-8.2z"/></svg>',
+  up: '<svg viewBox="0 0 24 24"><path d="m6.5 14.5 5.5-5.5 5.5 5.5-1.06 1.06L12 11.12l-4.44 4.44z"/></svg>',
+  down: '<svg viewBox="0 0 24 24"><path d="m6.5 9.5 5.5 5.5 5.5-5.5-1.06-1.06L12 12.88 7.56 8.44z"/></svg>',
+  download: '<svg viewBox="0 0 24 24"><path d="M11.25 3.5h1.5v9.1L16 9.4l1 1-5 5-5-5 1-1 3.25 3.2zM4.5 14H6v4.5h12V14h1.5v6h-15z"/></svg>',
+  mail: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="m4 6.5 8 6 8-6"/></svg>',
+  doc: '<svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M9.5 12h6M9.5 15.5h6"/></svg>',
+  warn: '<svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zm-.75 6h1.5v5.5h-1.5zm0 7h1.5v1.5h-1.5z"/></svg>',
+  user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 19.5c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/></svg>',
+  live: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="12" height="13" rx="1.5"/><path d="m15.5 10.5 5-3v9l-5-3"/></svg>',
+};
+const NAV_ICONS = {
+  interviews: '<svg viewBox="0 0 24 24"><path class="fill" d="M7 4.5v15l12-7.5z"/></svg>',
+  'connection-logs': '<svg viewBox="0 0 24 24" style="stroke-width:1.8"><path d="M5 19.5v-3M9.67 19.5v-6.5M14.33 19.5v-10M19 19.5v-14"/></svg>',
+  candidates: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/></svg>',
+  agenda: '<svg viewBox="0 0 24 24"><path d="M9.5 7h10M9.5 12h10M9.5 17h10"/><path class="fill" d="M4.5 6h2v2h-2zm0 5h2v2h-2zm0 5h2v2h-2z"/></svg>',
+  guide: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path class="fill" d="M11.2 7.4h1.6V9h-1.6z"/></svg>',
+  survey: '<svg viewBox="0 0 24 24"><rect x="5.5" y="4.5" width="13" height="16" rx="1.5"/><path d="M9 4.5V3.5h6v1M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>',
+  downloads: '<svg viewBox="0 0 24 24"><path d="M12 4v10.5M7.5 10l4.5 4.5 4.5-4.5M5 15.5v4h14v-4"/></svg>',
+};
+const NAV = [
+  ['interviews', '面談結果'], ['connection-logs', '接続確認'], ['candidates', '応募者一覧'], ['agenda', '質問設定'],
+  ['guide', '社内共有事項'], ['survey', 'アンケート'], ['downloads', 'ダウンロード'],
+];
+
+const p2 = (n) => String(n).padStart(2, '0');
+const fmtShort = (v) => { if (!v) return '未実施'; const d = new Date(v); return `${String(d.getFullYear()).slice(-2)}/${p2(d.getMonth() + 1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+const fmtJa = (v) => { const d = new Date(v); return `${d.getFullYear()}年${p2(d.getMonth() + 1)}月${p2(d.getDate())}日 ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+const fmtT = (s) => `${p2(Math.floor(s / 60))}:${p2(s % 60)}`;
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const toLocalIso = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+const logoSvg = () => LOGO.replace('<svg', '<svg class="logo"');
+
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(showToast.timer); showToast.timer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+function openSmallModal(html, wide = false) {
+  const m = document.getElementById('smallModalBody');
+  m.className = `modal ${wide ? 'wide' : ''}`; m.style.width = ''; m.innerHTML = html;
+  document.getElementById('smallModal').classList.add('open');
+}
+const closeSmallModal = () => document.getElementById('smallModal').classList.remove('open');
+document.getElementById('smallModal').addEventListener('click', (e) => {
+  if (e.target.id === 'smallModal' || e.target.closest('[data-close-small]')) closeSmallModal();
+});
+const modalHead = (title) => `<div class="modal-h">${esc(title)}<button data-close-small aria-label="閉じる">${IC.close}</button></div>`;
+
+const ACCOUNT = { name: '面談担当者A', email: 'interviewer-a@example.com' };
+const AVATAR_COLORS = ['#177ee5', '#29b471', '#e8743b', '#8b5cf6', '#c6244d'];
+
+const web = {
+  view: 'detail', page: 'candidates', selected: new Set(), q: { candidates: '', interviews: '', conn: '' },
+  job: { id: 1025, title: '2028年度 新卒 二次面談', description: '一次面接通過者のオンライン面談です。', published: true },
+  applicants: [
+    { id: 1, code: '', name: '応募者A', email: 'applicant-a@example.com', hasAgenda: false },
+    { id: 2, code: '20280012', name: '応募者B', email: 'applicant-b@example.com', hasAgenda: false },
+    { id: 3, code: '20280013', name: '応募者C', email: 'applicant-c@example.com', hasAgenda: false },
+  ],
+  nextApplicantId: 4, nextLetter: 3,
+  sessions: [], connLogs: [],
+  guideHtml: '<p>本選考は二次面談です。一次面接の評価サポートを事前に確認し、深掘りが必要とされた項目を中心に質問してください。</p><ul><li>面談の最後に、次の選考の案内は人事からメールで送る旨を伝えてください。</li><li>応募者の通信が不安定な場合は、チャットで状況を確認してください。</li></ul>',
+  agendaTitle: '二次面談の質問', agendaDescription: '一次面接の内容を踏まえ、志望度と協働の進め方を確認します。', hasAgenda: true,
+  survey: { instruction: '今後の面談の改善のため、アンケートへのご協力をお願いします。', customs: ['面談の進め方について、ご意見があれば教えてください。'] },
+};
+
+// ══════════════ レイアウト ══════════════
+function renderApp() {
+  const body = document.getElementById('appBody');
+  if (web.view === 'list') { body.innerHTML = jobListHtml(); return; }
+  body.innerHTML = `<aside class="j-aside" id="jAside"></aside><main class="j-main" id="jMain"></main>`;
+  renderAside(); renderPage();
+}
+function renderAside() {
+  const j = web.job;
+  document.getElementById('jAside').innerHTML = `
+    <div class="j-aside-top">
+      <button class="back-link" data-back>${UI.angleLeft}<span>募集一覧に戻る</span></button>
+      <div class="j-info">
+        <div class="j-info-main">
+          <div class="j-tags"><span class="tag live">ライブ</span><span class="tag ${j.published ? 'pub' : 'unpub'}">${j.published ? '公開中' : '非公開'}</span></div>
+          <div class="j-name"><span class="j-square"></span><div title="${esc(j.title)}">${esc(j.title)}</div></div>
+          ${j.description ? `<div class="j-desc">${esc(j.description)}</div>` : ''}
+          <div class="j-id"><span>募集ID:</span><span class="num">${j.id}</span><button class="copy-btn" data-copy-id title="募集IDをコピー">${UI.copy}</button></div>
+        </div>
+        <div><button class="btn btn-o btn-sm" data-open-setting>募集設定</button></div>
+      </div>
+    </div>
+    <div class="j-nav-wrap"><nav class="j-nav">
+      ${NAV.map(([k, l]) => `<button data-nav="${k}" class="${web.page === k ? 'on' : ''}">${NAV_ICONS[k]}<span>${l}</span></button>`).join('')}
+    </nav></div>`;
+}
+const PAGE_TITLES = { interviews: '面談結果', 'connection-logs': '接続確認', candidates: '応募者一覧', agenda: '質問設定', guide: '社内共有事項', survey: 'アンケート', downloads: 'ダウンロード' };
+function renderPage() {
+  if (web.view !== 'detail') { if (web.view === 'list') renderApp(); return; }
+  document.title = `${web.job.title} - ${PAGE_TITLES[web.page]} | harutaka`;
+  document.querySelectorAll('[data-nav]').forEach((b) => b.classList.toggle('on', b.dataset.nav === web.page));
+  const main = document.getElementById('jMain');
+  if (!main) return;
+  const renderers = { candidates: candidatesHtml, interviews: interviewsHtml, 'connection-logs': connHtml, agenda: agendaHtml, guide: guidePageHtml, survey: surveyHtml, downloads: downloadsHtml };
+  main.innerHTML = renderers[web.page]();
+  if (web.page === 'guide') bindGuide();
+  if (web.page === 'survey') bindSurvey();
+  const search = main.querySelector('[data-search]');
+  if (search) search.oninput = (e) => { const k = e.target.dataset.search; web.q[k] = e.target.value; const pos = e.target.selectionStart; renderPage(); const s = document.querySelector(`[data-search="${k}"]`); s.focus(); s.setSelectionRange(pos, pos); };
+}
+
+const searchBox = (key, placeholder, width) => `<div class="search" style="width:${width}px">${UI.search}<input data-search="${key}" placeholder="${placeholder}" value="${esc(web.q[key])}"></div>`;
+const pager = (n, unit) => `<div class="pager"><span class="count num">${n ? `1 - ${n} / ${n}` : '0 - 0 / 0'} ${unit}</span>
+  <select><option>1</option></select><span class="pg-label">/ <span class="num">1</span>ページ</span>
+  <button disabled aria-label="前のページ">${UI.angleL}</button><button disabled aria-label="次のページ">${UI.angleR}</button></div>`;
+const pageHead = (title, right = '') => `<div class="pg-head"><div class="pg-title-row"><div class="pg-title"><h1>${title}</h1></div>${right}</div></div>`;
+const emptyState = (title, sub = '') => `<div class="pg-empty">${UI.doc}<div><p class="t">${title}</p>${sub ? `<p class="s">${sub}</p>` : ''}</div></div>`;
+const matchQ = (q, ...vals) => !q || vals.some((v) => (v || '').toLowerCase().includes(q.toLowerCase()));
+
+// ══════════════ 募集一覧（戻り先） ══════════════
+function jobListHtml() {
+  return `<div class="jl"><h2>募集一覧</h2>
+    <div class="jl-table">
+      <div class="h"><div>ステータス</div><div>募集種別</div><div>募集ID</div><div>募集名</div><div>最終更新日</div><div></div></div>
+      <div class="r" data-open-job><div><span class="tag ${web.job.published ? 'pub' : 'unpub'}">${web.job.published ? '公開中' : '非公開'}</span></div><div><span class="tag live">ライブ</span></div>
+        <div class="num">${web.job.id}</div><div style="font-weight:700">${esc(web.job.title)}</div><div class="num">${fmtShort('2026-12-09T18:20')}</div><div></div></div>
+    </div></div>`;
+}
+
+// ══════════════ 応募者一覧 ══════════════
+function candidatesHtml() {
+  const reg = web.job.published;
+  const regBtn = (id, label) => `<button class="btn btn-o btn-sm" data-${id} ${reg ? '' : 'disabled title="募集が非公開のため登録できません"'}>${UI.add}${label}</button>`;
+  const head = pageHead('応募者一覧', `<div class="pg-btns">${regBtn('register', '個別登録')}${regBtn('csv', 'CSV一括登録')}</div>`);
+  if (!web.applicants.length) return `<div class="pg">${head}${emptyState('応募者データがありません', '応募者が登録されると応募者の情報を一覧で見ることができます。')}</div>`;
+  const q = web.q.candidates;
+  const rows = web.applicants.filter((a) => matchQ(q, a.code, a.name, a.email));
+  const allOn = rows.length > 0 && rows.every((a) => web.selected.has(a.id));
+  const someOn = rows.some((a) => web.selected.has(a.id));
+  const table = rows.length ? `<div><table class="ap-table">
+      <colgroup><col style="width:48px"><col style="width:113px"><col style="width:240px"><col style="width:240px"><col style="width:400px"></colgroup>
+      <thead><tr><th></th><th>ID</th><th>氏名</th><th>メールアドレス</th><th></th></tr></thead>
+      <tbody>${rows.map((a) => `<tr>
+        <td><label class="chk"><input type="checkbox" data-sel="${a.id}" ${web.selected.has(a.id) ? 'checked' : ''}></label></td>
+        <td class="num">${a.code ? esc(a.code) : '-'}</td>
+        <td class="name">${esc(a.name)}</td>
+        <td>${esc(a.email)}</td>
+        <td style="overflow:visible"><div class="ap-ops">
+          <button class="btn btn-o btn-sm" data-url="candidate" data-id="${a.id}">${UI.link}応募者URL</button>
+          <button class="btn btn-o btn-sm" data-url="interviewer" data-id="${a.id}">${UI.link}面談担当者URL</button>
+          <button class="more" data-more="${a.id}" aria-label="その他">${UI.more}</button>
+          <div class="menu right" data-more-menu="${a.id}">
+            <div class="menu-item danger" data-delete-one="${a.id}">${UI.del}応募者を削除</div>
+            <div class="menu-sep"></div>
+            <div class="menu-item" data-agenda-import="${a.id}">${UI.upload}応募者別質問設定を登録</div>
+            ${a.hasAgenda ? `<div class="menu-item" data-agenda-view="${a.id}">${UI.list}質問設定を表示</div>
+            <div class="menu-item danger" data-agenda-delete="${a.id}">${UI.del}質問設定を削除</div>` : ''}
+          </div>
+        </div></td></tr>`).join('')}</tbody></table></div>` : emptyState('検索結果がありません');
+  const n = [...web.selected].length;
+  return `<div class="pg">${head}
+    <div class="ap-body">
+      <div class="pg-bar">${searchBox('candidates', 'ID / 氏名 / メールアドレスで検索', 384)}${pager(rows.length, '名')}</div>
+      <div style="padding-left:8px"><label class="chk"><input type="checkbox" data-sel-all class="${!allOn && someOn ? 'mixed' : ''}" ${allOn ? 'checked' : ''}>すべて選択</label></div>
+      ${table}
+    </div>
+    <div style="flex:1"></div>
+    ${n ? `<div class="sel-bar"><label class="chk"><input type="checkbox" class="mixed" data-sel-clear><span>${n}件選択中</span></label><button class="btn btn-f btn-md" data-delete-selected>選択項目を削除</button></div>` : ''}
+  </div>`;
+}
+function openRegisterModal() {
+  openSmallModal(`${modalHead('個別登録')}
+    <div class="modal-b">
+      <div class="field"><div class="f-label" style="margin:0">ID</div><input class="input" id="rgCode" placeholder="1234"></div>
+      <div class="field"><div class="f-label" style="margin:0">氏名<span class="req">必須</span></div><input class="input" id="rgName" placeholder="青空 ひなた"><p class="err-text" id="rgNameErr" hidden></p></div>
+      <div class="field"><div class="f-label" style="margin:0">メールアドレス<span class="req">必須</span></div><input class="input" id="rgEmail" placeholder="email@example.com"><p class="err-text" id="rgEmailErr" hidden></p></div>
+    </div>
+    <div class="modal-f"><button class="btn btn-o btn-lg" data-close-small>キャンセル</button><button class="btn btn-f btn-lg" id="rgSubmit">登録</button></div>`);
+  document.getElementById('rgSubmit').onclick = () => {
+    const name = document.getElementById('rgName').value.trim();
+    const email = document.getElementById('rgEmail').value.trim();
+    const setErr = (id, msg) => { const el = document.getElementById(id); el.hidden = !msg; el.textContent = msg; };
+    setErr('rgNameErr', name ? '' : '氏名を入力してください');
+    setErr('rgEmailErr', !email ? 'メールアドレスを入力してください' : /.+@.+\..+/.test(email) ? '' : '有効なメールアドレスを入力してください');
+    if (!name || !/.+@.+\..+/.test(email)) return;
+    web.applicants.push({ id: web.nextApplicantId++, code: document.getElementById('rgCode').value.trim(), name, email, hasAgenda: false });
+    closeSmallModal(); showToast('応募者を登録しました'); renderPage();
+  };
+}
+function openCsvModal(step = 'select') {
+  const preview = step === 'preview';
+  openSmallModal(`${modalHead('CSV登録')}
+    <div class="modal-b" style="font-size:14px;line-height:1.7">
+      ${preview ? `<div><b>2件が読み込まれました</b></div>
+        <table class="dl-table"><thead><tr><th>ID</th><th>氏名</th><th>メールアドレス</th></tr></thead><tbody>
+          <tr><td>20280021</td><td>応募者${String.fromCharCode(65 + web.nextLetter)}</td><td>applicant-${String.fromCharCode(97 + web.nextLetter)}@example.com</td></tr>
+          <tr><td>20280022</td><td>応募者${String.fromCharCode(66 + web.nextLetter)}</td><td>applicant-${String.fromCharCode(98 + web.nextLetter)}@example.com</td></tr></tbody></table>`
+      : `<p style="margin:0">CSVファイルから応募者を一括登録することができます。詳しくは<button class="link">ヘルプページ</button>をご参照ください。</p>
+      <div><p style="margin:0 0 8px">1.応募者一括登録用のCSVサンプルファイルをダウンロードします。</p><button class="btn btn-o btn-sm" data-dummy>${UI.download}サンプル</button></div>
+      <div><p style="margin:0 0 8px">2.応募者情報を記入したCSVファイルをドロップしてください。</p>
+        <div class="drop" data-csv-drop>${UI.upload}<span>ファイルを選択</span></div></div>
+      <div><div class="f-label">履歴</div><p class="help" style="font-size:13px">アップロード履歴はありません</p></div>`}
+    </div>
+    <div class="modal-f">${preview ? '<button class="btn btn-o btn-lg" data-csv-back>戻る</button><button class="btn btn-f btn-lg" data-csv-commit>一括登録</button>' : '<button class="btn btn-o btn-lg" data-close-small>キャンセル</button>'}</div>`, true);
+}
+function openDeleteModal(ids) {
+  const one = ids.length === 1 ? web.applicants.find((a) => a.id === ids[0]) : null;
+  openSmallModal(`${modalHead(one ? `応募者の削除（${one.name}）` : '応募者を削除')}
+    <div class="modal-b"><p style="margin:0;font-size:14px">${one ? `${esc(one.name)}さんを削除します。よろしいですか？` : `応募者を${ids.length}件削除します。よろしいですか？`}</p></div>
+    <div class="modal-f"><button class="btn btn-o btn-lg" data-close-small>キャンセル</button><button class="btn btn-d btn-lg" id="delOk">削除</button></div>`);
+  document.getElementById('delOk').onclick = () => {
+    web.applicants = web.applicants.filter((a) => !ids.includes(a.id));
+    ids.forEach((id) => web.selected.delete(id));
+    closeSmallModal(); showToast(ids.length === 1 ? '応募者を削除しました' : `応募者を${ids.length}件削除しました`); renderPage();
+  };
+}
+function openApplicantAgendaModal(a, mode) {
+  if (mode === 'import') {
+    openSmallModal(`${modalHead(`応募者別質問設定を登録（${a.name}）`)}
+      <div class="modal-b"><div><p style="margin:0;font-size:14px">YAMLファイルをドラッグ&ドロップ、または［ファイルを選択］から作成できます。</p>
+        <p style="margin:0;font-size:12px;color:var(--text03)">${a.hasAgenda ? `登録済みの質問設定：${esc(a.name)}.yaml` : 'この応募者向けの質問設定はまだ登録されていません'}</p></div>
+        <div class="drop" id="agDrop">${UI.upload}<span>ファイルを選択</span><span style="font-size:12px">.yaml / .yml</span></div></div>
+      <div class="modal-f"><button class="btn btn-o btn-lg" data-close-small>キャンセル</button><button class="btn btn-f btn-lg" id="agReg" disabled>${a.hasAgenda ? '上書きして登録' : '登録'}</button></div>`, true);
+    document.getElementById('agDrop').onclick = () => { document.querySelector('#agDrop span').textContent = `${a.name}.yaml`; document.getElementById('agReg').disabled = false; };
+    document.getElementById('agReg').onclick = () => { const over = a.hasAgenda; a.hasAgenda = true; closeSmallModal(); showToast(over ? '応募者別質問設定を上書きして登録しました' : '応募者別質問設定を登録しました'); renderPage(); };
+  } else if (mode === 'view') {
+    openSmallModal(`${modalHead(`応募者別質問を表示（${a.name}）`)}
+      <div class="modal-b"><h6 style="margin:0;font-size:16px">${esc(web.agendaTitle)}</h6>${AGENDA.map((g) => `<div style="font-size:14px"><b>${esc(g.title)}</b><div style="color:var(--text02)">${esc(g.q)}</div></div>`).join('')}</div>
+      <div class="modal-f"><button class="btn btn-o btn-lg" data-close-small>閉じる</button></div>`, true);
+  } else {
+    openSmallModal(`${modalHead(`応募者別質問設定を削除（${a.name}）`)}
+      <div class="modal-b"><p style="margin:0;font-size:14px">${esc(a.name)}さんの質問設定を削除します。よろしいですか？</p></div>
+      <div class="modal-f"><button class="btn btn-o btn-lg" data-close-small>キャンセル</button><button class="btn btn-d btn-lg" id="agDel">削除</button></div>`);
+    document.getElementById('agDel').onclick = () => { a.hasAgenda = false; closeSmallModal(); showToast('応募者別質問設定を削除しました'); renderPage(); };
+  }
+}
+function copyApplicantUrl(a, kind) {
+  showToast('URLをクリップボードにコピーしました');
+  const label = kind === 'interviewer' ? '面談担当者URL' : '応募者URL';
+  const note = document.getElementById('mockNote');
+  note.innerHTML = kind === 'interviewer'
+    ? `<span>モック操作：コピーした${label}（${esc(a.name)}）を開く</span><button data-open-copied="${a.id}">${label}を開く</button>`
+    : `<span>モック操作：応募者側の画面はこのモックに含みません</span>`;
+}
+
+// ══════════════ 面談結果 ══════════════
+const avatarChip = (name, i) => `<div class="pp"><span class="pp-av" style="background:${AVATAR_COLORS[i % AVATAR_COLORS.length]}">${esc((name || '未')[0])}</span><span>${esc(name || '未記入')}</span></div>`;
+function interviewsHtml() {
+  const head = pageHead('面談結果');
+  if (!web.sessions.length) return `<div class="pg">${head}${emptyState('面談結果がありません')}</div>`;
+  const q = web.q.interviews;
+  const rows = web.sessions.filter((s) => matchQ(q, s.code, s.name, s.email, ...s.candidates.map((c) => c.name), ...s.interviewers.map((c) => c.name)));
+  return `<div class="pg">${head}
+    <div class="ap-body" style="gap:16px">
+      <div class="pg-bar">${searchBox('interviews', 'ID / 氏名 / 表示名 / メールアドレスで検索', 440)}${pager(rows.length, '件')}</div>
+      ${rows.length ? `<div><div style="width:max-content;min-width:1150px">
+        <div class="lt-head"><div style="width:152px">ID</div><div style="width:156px">氏名</div><div style="width:56px"></div><div class="two" style="width:48px">メール<br>アドレス</div><div style="width:100px">実施日時</div><div style="width:239px">応募者</div><div style="width:239px">面談担当者</div></div>
+        ${rows.map((s) => { const i = web.sessions.indexOf(s); return `<div class="lt-row ${drawer.session === s ? 'sel' : ''}" data-open-result="${i}">
+          <div class="num" style="width:152px;line-height:24px">${s.code ? esc(s.code) : '-'}</div>
+          <div style="width:156px;line-height:24px">${esc(s.name)}</div>
+          <div style="width:56px"><button class="btn btn-o btn-sm detail-btn">詳細</button></div>
+          <div style="width:48px;text-align:center"><button class="mail-icon" title="${esc(s.email)}" data-copy-mail>${UI.mail}</button></div>
+          <div class="num" style="width:100px;line-height:24px;font-size:13px">${fmtShort(s.at)}</div>
+          <div style="width:239px"><div class="pp-list">${s.candidates.length ? s.candidates.map((c, k) => avatarChip(c.name, k + 1)).join('') : '<span style="font-size:13px;color:var(--text03)">—</span>'}</div></div>
+          <div style="width:239px"><div class="pp-list">${s.interviewers.map((c, k) => avatarChip(c.name, k)).join('')}</div></div>
+        </div>`; }).join('')}
+      </div></div>` : emptyState('検索結果がありません')}
+    </div></div>`;
+}
+
+// ══════════════ 接続確認 ══════════════
+const STATUS_ICON = { ok: '<span class="st-ok" title="接続成功">✓</span>', err: '<span class="st-err" title="接続エラー">!</span>', none: '<span class="st-none" title="未接続">–</span>' };
+function connHtml() {
+  const head = pageHead('接続確認');
+  if (!web.connLogs.length) return `<div class="pg">${head}${emptyState('接続確認の結果がありません')}</div>`;
+  const q = web.q.conn;
+  const rows = web.connLogs.filter((c) => matchQ(q, c.code, c.name, c.email));
+  return `<div class="pg">${head}
+    <div class="ap-body" style="gap:16px">
+      <div class="pg-bar">${searchBox('conn', 'ID / 表示名 / メールアドレスで検索', 384)}${pager(rows.length, '名')}</div>
+      ${rows.length ? `<div><div style="width:max-content;min-width:1120px">
+        <div class="lt-head"><div style="width:180px">ID</div><div style="width:180px">表示名</div><div style="width:100px">参加者種別</div><div class="two" style="width:60px">メール<br>アドレス</div><div style="width:140px">検出日時</div><div style="width:100px;justify-content:center">接続ステータス</div><div style="flex:1;min-width:200px">エラー内容</div></div>
+        ${rows.map((c) => `<div class="lt-row center">
+          <div class="num" style="width:180px">${c.code ? esc(c.code) : '-'}</div>
+          <div style="width:180px;${c.name ? '' : 'color:var(--text03)'}">${c.name ? esc(c.name) : '未記入'}</div>
+          <div style="width:100px">${c.kind}</div>
+          <div style="width:60px;text-align:center"><button class="mail-icon" title="${esc(c.email)}" data-copy-mail>${UI.mail}</button></div>
+          <div class="num" style="width:140px;font-size:13px">${c.at ? fmtShort(c.at) : '-'}</div>
+          <div style="width:100px;text-align:center">${STATUS_ICON[c.status]}</div>
+          <div style="flex:1;min-width:200px;font-size:13px;color:var(--text02);white-space:normal">${esc(c.error)}</div>
+        </div>`).join('')}
+      </div></div>` : emptyState('検索結果がありません')}
+    </div></div>`;
+}
+
+// ══════════════ 質問設定 ══════════════
+const agendaUi = { editing: null, adding: false, ddOpen: new Set(), menu: false };
+const headLine = (title, desc) => `<div class="pg-head-line"><h1>${title}</h1><p>${desc}</p></div>`;
+function agendaEditCard(item, key) {
+  const mins = [1, 2, 3, 5, 10, 15, 20, 30];
+  return `<div class="ag-card" data-edit-card="${key}"><div class="ag-card-h" style="align-items:flex-start">
+      <div style="flex:1"><input class="input" id="agTitle" placeholder="質問のタイトル" value="${esc(item?.title || '')}" style="height:42px"></div>
+      <div style="display:flex;align-items:center;gap:4px;padding-top:0"><select class="input" id="agMin" style="width:72px;height:42px">${mins.map((m) => `<option ${item?.min === m ? 'selected' : ''}>${m}</option>`).join('')}</select><span style="font-size:14px;font-weight:700;color:#374151">分</span></div>
+    </div>
+    <div style="padding:0 16px 8px"><input class="input" id="agOv" placeholder="補足の説明" style="height:32px" value="${esc(item?.ov || '')}"></div>
+    <div style="padding:0 16px 16px"><textarea class="textarea" id="agQ" rows="4" placeholder="質問内容を入力してください。">${esc(item?.q || '')}</textarea></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;padding:0 16px 16px"><button class="btn btn-o btn-md" data-ag-cancel>キャンセル</button><button class="btn btn-f btn-md" data-ag-save="${key}">保存</button></div>
+  </div>`;
+}
+function agendaHtml() {
+  const head = headLine('質問設定', '面談中に表示する質問を設定します。面談終了後、設定した質問に沿って面談内容が自動で要約されます。');
+  if (!web.hasAgenda) return `<div style="display:flex;flex-direction:column;height:100%">${head}
+    <div class="ag-wrap" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px">
+      ${UI.doc.replace('<svg', '<svg style="width:48px;height:48px;fill:none;stroke:#5c6366;stroke-width:1.2"')}
+      <p style="margin:0;color:var(--text02)">質問設定がまだ作成されていません</p>
+      <div style="display:flex;gap:16px"><button class="btn btn-f btn-lg" data-ag-create>質問設定を作成</button><button class="btn btn-o btn-lg" data-ag-import>質問設定をインポート</button></div>
+    </div></div>`;
+  const busy = agendaUi.editing !== null || agendaUi.adding;
+  const cards = AGENDA.map((a, i) => {
+    if (agendaUi.editing === i) return agendaEditCard(a, i);
+    const dis = busy ? 'disabled' : '';
+    return `<div class="ag-card">
+      <div class="ag-card-h"><div class="ttl"><h3>${esc(a.title)}</h3><span class="tag gray-sm">${a.min}分</span></div>
+        <div class="ops">
+          <button title="上へ移動" data-ag-up="${i}" ${i === 0 || busy ? 'disabled' : ''}>${UI.up}</button>
+          <button title="下へ移動" data-ag-down="${i}" ${i === AGENDA.length - 1 || busy ? 'disabled' : ''}>${UI.down}</button>
+          <button title="編集" data-ag-edit="${i}" ${dis}>${UI.edit}</button>
+          <span style="position:relative"><button title="その他" data-ag-more="${i}" ${dis}>${UI.more}</button>
+            <div class="menu right" data-ag-menu="${i}"><div class="menu-item danger" data-ag-del="${i}">${UI.del}質問を削除</div></div></span>
+        </div></div>
+      ${a.ov ? `<div class="ag-ov">${esc(a.ov)}</div>` : ''}
+      <div class="agp-q">${esc(a.q)}</div>
+      ${a.ev ? `<div class="ag-ev"><span>評価観点</span><span class="tag eval">${esc(a.ev)}</span></div>` : ''}
+      ${a.dd.length ? `<div class="ag-dd"><button data-ag-dd="${i}"><span>深掘り質問</span>${agendaUi.ddOpen.has(i) ? UI.up : UI.down}</button>
+        ${agendaUi.ddOpen.has(i) ? a.dd.map(([t, c]) => `<div class="ag-dd-item"><span>${esc(t)}</span><span>${esc(c)}</span></div>`).join('') : ''}</div>` : ''}
+    </div>`;
+  }).join('');
+  return `<div style="display:flex;flex-direction:column;height:100%">${head}
+    <div class="ag-wrap"><div class="ag-inner">
+      <div class="ag-top"><div><h2>${esc(web.agendaTitle)}</h2>${web.agendaDescription ? `<p>${esc(web.agendaDescription)}</p>` : ''}</div>
+        <span style="position:relative"><button class="icon-btn sm" data-ag-top-more aria-label="その他">${UI.more}</button>
+          <div class="menu right" id="agTopMenu">
+            <div class="menu-item" data-ag-title-edit>${UI.edit}タイトルを編集</div>
+            <div class="menu-item" data-ag-yaml>${UI.download}YAMLファイルをダウンロード</div>
+            <div class="menu-item" data-ag-import>${UI.download}質問設定をインポート</div>
+            <div class="menu-item danger" data-ag-unset>${UI.del}質問設定を削除</div>
+          </div></span></div>
+      <div class="ag-list">${cards}${agendaUi.adding ? agendaEditCard(null, 'new') : ''}</div>
+      ${agendaUi.adding ? '' : `<div class="ag-add"><button data-ag-add ${busy ? 'disabled style="color:#9ca3af;cursor:not-allowed"' : ''}>${UI.add}<span>質問を追加</span></button></div>`}
+    </div></div></div>`;
+}
+function openAgendaImportModal() {
+  openSmallModal(`${modalHead('質問設定をインポート')}
+    <div class="modal-b"><p style="margin:0;font-size:14px">YAMLファイルをドラッグ&ドロップ、または［ファイルを選択］から作成できます。</p>
+      <div class="drop" id="agImpDrop">${UI.upload}<span>ファイルを選択</span><span style="font-size:12px">.yaml / .yml</span></div></div>
+    <div class="modal-f"><button class="btn btn-o btn-lg" data-close-small>キャンセル</button><button class="btn btn-f btn-lg" id="agImpOk" disabled>登録</button></div>`, true);
+  document.getElementById('agImpDrop').onclick = () => { document.querySelector('#agImpDrop span').textContent = 'agenda.yaml'; document.getElementById('agImpOk').disabled = false; };
+  document.getElementById('agImpOk').onclick = () => { web.hasAgenda = true; closeSmallModal(); showToast('質問設定を登録しました'); renderPage(); };
+}
+
+// ══════════════ 社内共有事項 ══════════════
+const guideUi = { draft: null };
+function guidePageHtml() {
+  const content = guideUi.draft ?? web.guideHtml;
+  const tb = (cmd, label, title, style = '') => `<button type="button" data-cmd="${cmd}" title="${title}" style="${style}">${label}</button>`;
+  return `<div style="display:flex;flex-direction:column;height:100%">
+    ${headLine('社内共有事項', '記載した内容は、面談中に画面上でいつでも確認できます。')}
+    <form class="gd-body" id="guideForm">
+      <div class="gd-editor">
+        <div class="gd-toolbar">
+          <div class="grp">${tb('bold', 'B', '太字 (Ctrl+B)')}${tb('italic', 'I', '斜体 (Ctrl+I)', 'font-style:italic;font-family:serif')}${tb('underline', 'U', '下線 (Ctrl+U)', 'text-decoration:underline')}${tb('strikeThrough', 'S', '取り消し線', 'text-decoration:line-through')}</div>
+          <span class="sep"></span>
+          <div class="grp">${tb('h1', 'H1', '見出し1', 'font-size:11px')}${tb('h2', 'H2', '見出し2', 'font-size:11px')}${tb('h3', 'H3', '見出し3', 'font-size:11px')}</div>
+          <span class="sep"></span>
+          <div class="grp">${tb('insertUnorderedList', '<svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:#5c6366"><path d="M9 6.25h11v1.5H9zm0 5h11v1.5H9zm0 5h11v1.5H9zM4.5 6h2v2h-2zm0 5h2v2h-2zm0 5h2v2h-2z"/></svg>', '箇条書きリスト')}</div>
+        </div>
+        <div class="gd-content" id="guideEditor" contenteditable="true" data-placeholder="入力してください">${content}</div>
+      </div>
+      <div class="gd-save"><button type="submit" class="btn btn-f btn-lg">保存</button>
+        ${guideUi.draft !== null && guideUi.draft !== web.guideHtml ? `<div class="unsaved">${UI.warn}<span>変更はまだ保存されていません</span></div>` : ''}</div>
+    </form></div>`;
+}
+function bindGuide() {
+  const ed = document.getElementById('guideEditor');
+  ed.oninput = () => { const was = guideUi.draft; guideUi.draft = ed.innerHTML; if (was === null) { renderPage(); placeCaretEnd(document.getElementById('guideEditor')); } };
+  document.querySelectorAll('[data-cmd]').forEach((b) => (b.onmousedown = (e) => {
+    e.preventDefault();
+    const c = b.dataset.cmd;
+    if (/^h[123]$/.test(c)) document.execCommand('formatBlock', false, c); else document.execCommand(c);
+    ed.dispatchEvent(new Event('input'));
+  }));
+  document.getElementById('guideForm').onsubmit = (e) => { e.preventDefault(); if (guideUi.draft !== null) web.guideHtml = guideUi.draft; guideUi.draft = null; showToast('社内共有事項を保存しました'); renderPage(); };
+}
+function placeCaretEnd(el) { el.focus(); const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+
+// ══════════════ アンケート ══════════════
+const surveyUi = { draft: null };
+function surveyHtml() {
+  const d = surveyUi.draft || { instruction: web.survey.instruction, customs: [...web.survey.customs] };
+  const dirty = surveyUi.draft && JSON.stringify(surveyUi.draft) !== JSON.stringify(web.survey);
+  return `<div style="display:flex;flex-direction:column;height:100%">
+    <div class="pg-head-line" style="align-items:center"><h1>アンケート</h1><p>面談後に表示される応募者向けのアンケートを作成します。</p></div>
+    <div class="sv-body"><form id="surveyForm">
+      <div class="sv-sec"><h4>案内文</h4><textarea class="textarea" id="svIns" style="height:100px" maxlength="1000" placeholder="入力してください">${esc(d.instruction)}</textarea>
+        <div class="sv-count"><span id="svInsCount">${d.instruction.length}</span>/1000文字</div></div>
+      <div class="sv-sec"><h4>全社共通アンケート</h4><p class="note">全社共通のアンケート項目です。トグルから表示・非表示を切り替えられます。</p>
+        <p class="sv-none">表示する全社共通アンケートがありません</p></div>
+      <div class="sv-sec"><h4>個別追加アンケート</h4><p class="note">最大10項目設定できます。</p>
+        <div style="display:flex;flex-direction:column;gap:16px">${d.customs.map((q, i) => `<div class="sv-q">
+          <div style="flex:1;min-width:0"><textarea class="textarea" data-sv-q="${i}" style="height:72px" maxlength="500" placeholder="入力してください">${esc(q)}</textarea>
+            <div class="sv-count" style="margin-top:4px"><span data-sv-count="${i}">${q.length}</span>/500文字</div></div>
+          <button type="button" class="del" data-sv-del="${i}" title="削除" aria-label="削除">${UI.del}</button></div>`).join('')}</div>
+        <div style="display:flex;justify-content:center;padding-top:16px"><button type="button" class="btn btn-o btn-lg" style="font-weight:400" data-sv-add ${d.customs.length >= 10 ? 'disabled' : ''}>${UI.add}アンケート項目を追加</button></div>
+      </div>
+      <div class="sv-actions"><button type="submit" class="btn btn-f btn-lg">保存</button>
+        ${dirty ? `<div class="unsaved">${UI.warn}<span>変更はまだ保存されていません</span></div>` : ''}</div>
+    </form></div></div>`;
+}
+function bindSurvey() {
+  const getDraft = () => (surveyUi.draft ||= { instruction: web.survey.instruction, customs: [...web.survey.customs] });
+  const ins = document.getElementById('svIns');
+  ins.oninput = () => { const first = !surveyUi.draft; getDraft().instruction = ins.value; document.getElementById('svInsCount').textContent = ins.value.length; if (first) { renderPage(); const el = document.getElementById('svIns'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
+  document.querySelectorAll('[data-sv-q]').forEach((t) => (t.oninput = () => {
+    const i = Number(t.dataset.svQ); const first = !surveyUi.draft; getDraft().customs[i] = t.value;
+    document.querySelector(`[data-sv-count="${i}"]`).textContent = t.value.length;
+    if (first) { renderPage(); const el = document.querySelector(`[data-sv-q="${i}"]`); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  }));
+  document.querySelectorAll('[data-sv-del]').forEach((b) => (b.onclick = () => {
+    openSmallModal(`<h5 style="margin:0;padding:16px 24px;font-size:14px;font-weight:700">項目の削除</h5><p style="margin:0;padding:24px;font-size:13px;line-height:1.53">この項目を削除します。よろしいですか？</p>
+      <div class="modal-f"><button class="btn btn-o btn-lg" data-close-small>キャンセル</button><button class="btn btn-d btn-lg" id="svDelOk">削除</button></div>`);
+    document.getElementById('smallModalBody').style.width = '400px';
+    document.getElementById('svDelOk').onclick = () => { getDraft().customs.splice(Number(b.dataset.svDel), 1); closeSmallModal(); renderPage(); };
+  }));
+  document.querySelector('[data-sv-add]').onclick = () => { getDraft().customs.push(''); renderPage(); };
+  document.getElementById('surveyForm').onsubmit = (e) => {
+    e.preventDefault();
+    if (surveyUi.draft) { web.survey = { instruction: surveyUi.draft.instruction, customs: [...surveyUi.draft.customs] }; surveyUi.draft = null; }
+    showToast('アンケート項目を編集しました'); renderPage();
+  };
+}
+
+// ══════════════ ダウンロード ══════════════
+const DOWNLOAD_FILES = [['interviews', '面談一覧', 'csv'], ['summary_evaluation', '要約_評価サポート', 'csv'], ['connection_logs', '接続確認', 'csv'], ['candidates', '応募者一覧', 'csv'], ['agenda', '質問設定', 'yaml'], ['survey_results', 'アンケート結果', 'csv']];
+const dlUi = { busy: null };
+function downloadsHtml() {
+  const dis = dlUi.busy ? 'disabled' : '';
+  const label = (k, text) => (dlUi.busy === k ? `<span class="spinner"></span>${text}中…` : `${UI.download}${text}`);
+  return `<div class="pg">${pageHead('ダウンロード', `<button class="btn btn-o btn-sm" data-dl="bulk" ${dis}>${label('bulk', '一括ダウンロード')}</button>`)}
+    <table class="dl-table"><colgroup><col><col style="width:160px"></colgroup>
+      <thead><tr><th>ファイル名</th><th></th></tr></thead>
+      <tbody>${DOWNLOAD_FILES.map(([k, l, ext]) => `<tr><td>${web.job.id}_${esc(web.job.title)}_${l}.${ext}</td>
+        <td style="text-align:right"><button class="btn btn-o btn-sm" data-dl="${k}" ${dis}>${label(k, 'ダウンロード')}</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+// ══════════════ 募集設定 ══════════════
+function openSetting() {
+  const j = web.job;
+  document.querySelector('#settingModal .logo-slot').innerHTML = logoSvg();
+  document.getElementById('settingForm').innerHTML = `<h1>募集設定</h1>
+    <div class="blk"><div class="lbl">募集名<span class="req">必須</span></div><input class="input" id="stTitle" maxlength="100" placeholder="入力してください" value="${esc(j.title)}">
+      <p class="desc">応募者には企業名とあわせて表示されます。社内管理用の名称や企業名は含めないでください</p></div>
+    <div class="blk"><div class="lbl">概要</div><textarea class="textarea" id="stDesc" rows="4" placeholder="ライブの概要">${esc(j.description)}</textarea>
+      <p class="desc">応募者には表示されません</p></div>
+    <div class="blk"><div style="display:flex;align-items:center;justify-content:space-between;gap:16px"><div style="flex:1"><div class="lbl">募集を公開する</div>
+      <p class="desc">募集を非公開にすると、URLにアクセスした際に「このページは現在無効です」と表示され、サービス実施ができなくなります。</p></div>
+      <button type="button" class="toggle ${j.published ? 'on' : ''}" id="stPub"></button></div></div>
+    <div style="display:flex;justify-content:center;margin-top:32px"><button class="btn btn-f btn-lg" id="stSave">保存</button></div>`;
+  document.getElementById('stPub').onclick = (e) => e.currentTarget.classList.toggle('on');
+  document.getElementById('stSave').onclick = () => {
+    const title = document.getElementById('stTitle').value.trim();
+    if (!title) { document.getElementById('stTitle').classList.add('error'); return; }
+    Object.assign(j, { title, description: document.getElementById('stDesc').value.trim(), published: document.getElementById('stPub').classList.contains('on') });
+    document.getElementById('settingModal').classList.remove('open'); showToast('募集設定を保存しました'); renderApp();
+  };
+  document.getElementById('settingModal').classList.add('open');
+}
+document.querySelectorAll('[data-close-setting]').forEach((b) => (b.onclick = () => document.getElementById('settingModal').classList.remove('open')));
+
+// ══════════════ クリック（募集内） ══════════════
+const closeMenus = (except) => document.querySelectorAll('.menu.open').forEach((m) => { if (m !== except) m.classList.remove('open'); });
+const toggleMenu = (menu) => { const was = menu.classList.contains('open'); closeMenus(); if (!was) menu.classList.add('open'); };
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (t.closest('#tabBtn')) return toggleMenu(document.getElementById('tabMenu'));
+  if (t.closest('#avatarBtn')) return toggleMenu(document.getElementById('avatarMenu'));
+  if (t.closest('[data-tab]')) { closeMenus(); const k = t.closest('[data-tab]').dataset.tab; if (k === 'live') { web.view = 'list'; renderApp(); } else showToast('このモックは「ライブ」の画面のみです'); return; }
+  if (t.closest('[data-back]')) { closeResult(); web.view = 'list'; return renderApp(); }
+  if (t.closest('[data-open-job]')) { web.view = 'detail'; return renderApp(); }
+  if (t.closest('[data-copy-id]')) return showToast('募集IDをクリップボードにコピーしました');
+  if (t.closest('[data-open-setting]')) return openSetting();
+  const nav = t.closest('[data-nav]');
+  if (nav) { closeResult(); document.getElementById('jMain').scrollLeft = 0; web.page = nav.dataset.nav; agendaUi.editing = null; agendaUi.adding = false; return renderPage(); }
+  if (t.closest('[data-open-copied]')) { const id = Number(t.closest('[data-open-copied]').dataset.openCopied); document.getElementById('mockNote').innerHTML = ''; return startSession(id); }
+
+  // 応募者一覧
+  if (t.closest('[data-register]:not([disabled])')) return openRegisterModal();
+  if (t.closest('[data-csv]:not([disabled])')) return openCsvModal();
+  if (t.closest('[data-csv-drop]') || t.closest('[data-csv-back]')) return openCsvModal(t.closest('[data-csv-drop]') ? 'preview' : 'select');
+  if (t.closest('[data-csv-commit]')) {
+    for (let k = 0; k < 2; k++) { const i = web.nextLetter++; web.applicants.push({ id: web.nextApplicantId++, code: `2028002${k + 1}`, name: `応募者${String.fromCharCode(65 + i)}`, email: `applicant-${String.fromCharCode(97 + i)}@example.com`, hasAgenda: false }); }
+    closeSmallModal(); showToast('応募者を登録しました'); return renderPage();
+  }
+  const sel = t.closest('[data-sel]');
+  if (sel) { const id = Number(sel.dataset.sel); sel.checked ? web.selected.add(id) : web.selected.delete(id); return renderPage(); }
+  if (t.closest('[data-sel-all]')) { const on = t.closest('[data-sel-all]').checked; web.applicants.forEach((a) => (on ? web.selected.add(a.id) : web.selected.delete(a.id))); return renderPage(); }
+  if (t.closest('[data-sel-clear]')) { web.selected.clear(); return renderPage(); }
+  if (t.closest('[data-delete-selected]')) return openDeleteModal([...web.selected]);
+  const urlBtn = t.closest('[data-url]');
+  if (urlBtn) return copyApplicantUrl(web.applicants.find((a) => a.id === Number(urlBtn.dataset.id)), urlBtn.dataset.url);
+  const more = t.closest('[data-more]');
+  if (more) { const menu = document.querySelector(`[data-more-menu="${more.dataset.more}"]`); const r = more.getBoundingClientRect(); Object.assign(menu.style, { position: "fixed", top: `${r.bottom + 2}px`, right: `${Math.max(8, innerWidth - r.right)}px` }); return toggleMenu(menu); }
+  const findA = (attr) => web.applicants.find((a) => a.id === Number(t.closest(`[${attr}]`).getAttribute(attr)));
+  if (t.closest('[data-delete-one]')) { closeMenus(); return openDeleteModal([findA('data-delete-one').id]); }
+  if (t.closest('[data-agenda-import]')) { closeMenus(); return openApplicantAgendaModal(findA('data-agenda-import'), 'import'); }
+  if (t.closest('[data-agenda-view]')) { closeMenus(); return openApplicantAgendaModal(findA('data-agenda-view'), 'view'); }
+  if (t.closest('[data-agenda-delete]')) { closeMenus(); return openApplicantAgendaModal(findA('data-agenda-delete'), 'delete'); }
+
+  // 面談結果・接続確認
+  if (t.closest('[data-copy-mail]')) { e.stopPropagation(); return showToast('メールアドレスをクリップボードにコピーしました'); }
+  const resRow = t.closest('[data-open-result]');
+  if (resRow) return openResult(Number(resRow.dataset.openResult));
+
+  // 質問設定
+  if (t.closest('[data-ag-top-more]')) return toggleMenu(document.getElementById('agTopMenu'));
+  const agMore = t.closest('[data-ag-more]');
+  if (agMore) return toggleMenu(document.querySelector(`[data-ag-menu="${agMore.dataset.agMore}"]`));
+  const num = (attr) => Number(t.closest(`[${attr}]`).getAttribute(attr));
+  if (t.closest('[data-ag-up]')) { const i = num('data-ag-up'); [AGENDA[i - 1], AGENDA[i]] = [AGENDA[i], AGENDA[i - 1]]; return renderPage(); }
+  if (t.closest('[data-ag-down]')) { const i = num('data-ag-down'); [AGENDA[i + 1], AGENDA[i]] = [AGENDA[i], AGENDA[i + 1]]; return renderPage(); }
+  if (t.closest('[data-ag-edit]')) { agendaUi.editing = num('data-ag-edit'); return renderPage(); }
+  if (t.closest('[data-ag-dd]')) { const i = num('data-ag-dd'); agendaUi.ddOpen.has(i) ? agendaUi.ddOpen.delete(i) : agendaUi.ddOpen.add(i); return renderPage(); }
+  if (t.closest('[data-ag-del]')) {
+    const i = num('data-ag-del'); closeMenus();
+    openSmallModal(`${modalHead('質問を削除')}<div class="modal-b"><p style="margin:0;font-size:14px">「${esc(AGENDA[i].title)}」を削除します。よろしいですか？</p></div>
+      <div class="modal-f"><button class="btn btn-o btn-lg" data-close-small>キャンセル</button><button class="btn btn-d btn-lg" id="agItemDel">削除</button></div>`);
+    document.getElementById('agItemDel').onclick = () => { AGENDA.splice(i, 1); closeSmallModal(); renderPage(); };
+    return;
+  }
+  if (t.closest('[data-ag-add]:not([disabled])')) { agendaUi.adding = true; return renderPage(); }
+  if (t.closest('[data-ag-cancel]')) { agendaUi.editing = null; agendaUi.adding = false; return renderPage(); }
+  if (t.closest('[data-ag-save]')) {
+    const key = t.closest('[data-ag-save]').dataset.agSave;
+    const title = document.getElementById('agTitle').value.trim();
+    if (!title) { document.getElementById('agTitle').classList.add('error'); return; }
+    const vals = { title, min: Number(document.getElementById('agMin').value), ov: document.getElementById('agOv').value.trim(), q: document.getElementById('agQ').value.trim() };
+    if (key === 'new') AGENDA.push({ ...vals, ev: '', dd: [] }); else Object.assign(AGENDA[Number(key)], vals);
+    agendaUi.editing = null; agendaUi.adding = false; showToast('質問設定を保存しました'); return renderPage();
+  }
+  if (t.closest('[data-ag-title-edit]')) {
+    closeMenus();
+    openSmallModal(`${modalHead('タイトルを編集')}<div class="modal-b"><input class="input" id="agTop" value="${esc(web.agendaTitle)}"><textarea class="textarea" id="agTopDesc" rows="3">${esc(web.agendaDescription)}</textarea></div>
+      <div class="modal-f"><button class="btn btn-o btn-md" data-close-small>キャンセル</button><button class="btn btn-f btn-md" id="agTopSave">保存</button></div>`);
+    document.getElementById('agTopSave').onclick = () => { web.agendaTitle = document.getElementById('agTop').value.trim() || web.agendaTitle; web.agendaDescription = document.getElementById('agTopDesc').value.trim(); closeSmallModal(); renderPage(); };
+    return;
+  }
+  if (t.closest('[data-ag-yaml]')) { closeMenus(); return; }
+  if (t.closest('[data-ag-import]')) { closeMenus(); return openAgendaImportModal(); }
+  if (t.closest('[data-ag-create]')) { web.hasAgenda = true; agendaUi.adding = true; return renderPage(); }
+  if (t.closest('[data-ag-unset]')) {
+    closeMenus();
+    openSmallModal(`${modalHead('質問設定を削除')}<div class="modal-b"><p style="margin:0;font-size:14px">質問設定を削除します。よろしいですか？</p></div>
+      <div class="modal-f"><button class="btn btn-o btn-lg" data-close-small>キャンセル</button><button class="btn btn-d btn-lg" id="agUnset">削除</button></div>`);
+    document.getElementById('agUnset').onclick = () => { web.hasAgenda = false; AGENDA.splice(0); closeSmallModal(); showToast('質問設定を削除しました'); renderPage(); };
+    return;
+  }
+
+  // ダウンロード
+  const dl = t.closest('[data-dl]:not([disabled])');
+  if (dl) { dlUi.busy = dl.dataset.dl; renderPage(); setTimeout(() => { dlUi.busy = null; if (web.page === 'downloads') renderPage(); }, 1200); return; }
+
+  if (t.closest('[data-dummy]')) { closeMenus(); return; }
+  if (!t.closest('.menu')) closeMenus();
+});
+// ══════════════ 面談担当者の入室 ══════════════
+const STEPS = ['入室情報の入力', '接続チェック', '面談'];
+const DEVICES = {
+  camera: ['FaceTime HD カメラ（内蔵）', 'USB カメラ'],
+  mic: ['MacBook Pro のマイク（内蔵）', 'ヘッドセットのマイク'],
+  speaker: ['MacBook Pro のスピーカー（内蔵）', 'ヘッドセット'],
+};
+const BG_OPTIONS = [['none', '効果無し'], ['blur-weak', 'ぼかし弱'], ['blur-strong', 'ぼかし強']];
+const session = { step: 0, applicantId: null, displayName: ACCOUNT.name, email: ACCOUNT.email, agreed: false, micOn: true, camOn: true, bg: 'none', bgOpen: false, measured: false, timer: null, report: null };
+
+function startSession(applicantId) {
+  Object.assign(session, { step: 0, applicantId, agreed: false, micOn: true, camOn: true, bg: 'none', bgOpen: false, measured: false, report: null });
+  document.getElementById('sessionLogo').innerHTML = logoSvg();
+  document.getElementById('sessionModal').classList.add('open');
+  renderSession();
+}
+const sessionApplicant = () => web.applicants.find((a) => a.id === session.applicantId);
+
+function renderStepper() {
+  document.getElementById('stepper').innerHTML = STEPS.map((s, i) =>
+    `${i ? '<span class="bar"></span>' : ''}<span class="st ${i === session.step ? 'cur' : i < session.step ? 'done' : ''}"><span class="n">${i < session.step ? '✓' : i + 1}</span>${s}</span>`).join('');
+}
+const roomTitle = () => `<div class="room-title"><h3>ZKコーポレーション</h3><h2>${esc(web.job.title)}</h2></div>`;
+const roomLinks = () => `<div class="room-links">
+  <a href="#"><span>利用者情報の取り扱いについて</span>${IC.ext}</a><a href="#"><span>ヘルプ</span>${IC.ext}</a></div>`;
+
+function renderSession() {
+  renderStepper();
+  const panel = document.querySelector('#sessionModal .fs-panel');
+  panel.classList.toggle('live', session.step === 2);
+  const body = document.getElementById('sessionBody');
+  body.style.overflow = session.step === 2 ? 'hidden' : '';
+
+  if (session.step === 0) {
+    body.innerHTML = `<div class="room-entry">
+      <div class="room-grid">
+        ${roomTitle()}
+        <form class="room-form" id="enterForm">
+          <div class="fields">
+            <div class="field"><label class="l" for="displayName">面談中の表示名<span class="req">必須</span></label>
+              <input class="input" id="displayName" maxlength="20" placeholder="面談相手に表示されます。例：青空 ひなた" value="${esc(session.displayName)}"></div>
+            <div class="field"><label class="l" for="email">メールアドレス<span class="req">必須</span></label>
+              <input class="input" id="email" maxlength="320" placeholder="email@example.com" value="${esc(session.email)}"></div>
+          </div>
+          <div class="agree"><input type="checkbox" id="agreement" ${session.agreed ? 'checked' : ''}><span><a href="#">harutaka 利用規約・プライバシーポリシー</a><label for="agreement" style="cursor:pointer">に同意する</label></span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%">
+            <span style="font-size:11px;color:var(--text02)">利用規約・プライバシーポリシーに同意してください。</span>
+            <button type="submit" class="btn-fill" style="width:100%" id="toCheck">接続チェックへ</button>
+          </div>
+        </form>
+      </div>
+      ${roomLinks()}
+    </div>`;
+    const sync = () => {
+      session.displayName = document.getElementById('displayName').value;
+      session.email = document.getElementById('email').value;
+      session.agreed = document.getElementById('agreement').checked;
+      document.getElementById('toCheck').disabled = !(session.displayName.trim() && /.+@.+\..+/.test(session.email.trim()) && session.agreed);
+    };
+    body.querySelectorAll('input').forEach((el) => el.addEventListener('input', sync));
+    sync();
+    document.getElementById('enterForm').onsubmit = (e) => { e.preventDefault(); session.step = 1; renderSession(); };
+    return;
+  }
+
+  if (session.step === 1) {
+    const camHtml = session.camOn
+      ? `<div class="cam ${session.bg !== 'none' ? session.bg : ''}"><div class="person"></div></div>`
+      : '<div class="off">カメラがオフです</div>';
+    const devRow = (icon, key) => `<div class="dev">${icon}<select>${DEVICES[key].map((d) => `<option>${d}</option>`).join('')}</select></div>`;
+    body.innerHTML = `<div class="room-entry">
+      <div class="room-grid">
+        ${roomTitle()}
+        <div class="preview-wrap">
+          <div style="display:grid;gap:8px">
+            <div class="preview">
+              ${camHtml}
+              <div class="preview-ctrl">
+                <button class="round-btn ${session.micOn ? '' : 'off'}" id="pvMic" title="マイク">${session.micOn ? IC.mic : IC.micOff}</button>
+                <button class="round-btn ${session.camOn ? '' : 'off'}" id="pvCam" title="カメラ">${session.camOn ? IC.video : IC.videoOff}</button>
+              </div>
+              <div class="bg-btn">
+                <button class="btn-outline-lg" id="pvBg" ${session.camOn ? '' : 'disabled'}>${IC.background}背景</button>
+                <div class="bg-pop ${session.bgOpen ? 'open' : ''}">
+                  <h5>背景設定</h5>
+                  <div class="bg-opts">
+                    ${BG_OPTIONS.map(([k, l]) => `<button class="bg-opt ${session.bg === k ? 'on' : ''}" data-bg="${k}">${l}</button>`).join('')}
+                    <button class="bg-opt" title="画像をアップロード" data-bg-upload>${IC.upload}</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="dev-list">${devRow(IC.video, 'camera')}${devRow(IC.mic, 'mic')}${devRow(IC.volume, 'speaker')}</div>
+          </div>
+          <button class="btn-fill" style="width:100%" id="startLive" ${session.measured ? '' : 'disabled'}>ライブを開始する</button>
+        </div>
+      </div>
+      ${roomLinks()}
+    </div>`;
+    if (!session.measured) setTimeout(() => { session.measured = true; const b = document.getElementById('startLive'); if (b && session.step === 1) b.disabled = false; }, 1500);
+    document.getElementById('pvMic').onclick = () => { session.micOn = !session.micOn; renderSession(); };
+    document.getElementById('pvCam').onclick = () => { session.camOn = !session.camOn; session.bgOpen = false; renderSession(); };
+    document.getElementById('pvBg').onclick = (e) => { e.stopPropagation(); session.bgOpen = !session.bgOpen; renderSession(); };
+    body.querySelectorAll('[data-bg]').forEach((b) => (b.onclick = () => { session.bg = b.dataset.bg; renderSession(); }));
+    body.querySelector('[data-bg-upload]').onclick = () => showToast('jpg または png 形式の画像を登録してください');
+    document.getElementById('startLive').onclick = () => { session.step = 2; enterLive(); };
+    return;
+  }
+
+  if (session.step === 2) { renderLivePlaying(); return; }
+  renderLiveFinished(session.report);
+}
+
+// ── 面談中 ──
+const AGENDA = [
+  { title: '自己紹介', min: 5, q: '自己紹介と、これまでの経験で最も力を入れたことを教えてください。', ev: '経験の具体性', dd: [['具体化', 'そのとき、ご自身はどんな役割でしたか？'], ['成果', '取り組みの結果はどうなりましたか？']] },
+  { title: '志望動機', min: 10, q: '当社を志望する理由と、入社後に挑戦したいことを教えてください。', ev: '志望度・企業理解', dd: [['比較', '他社ではなく当社を選ぶ理由は何ですか？']] },
+  { title: 'チームでの進め方', min: 10, q: 'チームで意見が分かれたとき、どのように進めましたか。', ev: '協働性', dd: [] },
+  { title: '価値観', min: 5, q: '仕事を選ぶうえで大切にしていることは何ですか。', ev: '価値観の一致', dd: [] },
+  { title: '逆質問', min: 5, q: '最後に、応募者からの質問を受け付けます。', ev: '', dd: [] },
+];
+const transcriptScript = (who) => [
+  ['I', 'それでは面談を始めます。本日はよろしくお願いします。まず自己紹介をお願いします。'],
+  ['C', `${who}と申します。大学では情報工学を専攻し、研究室で音声認識の研究に力を入れてきました。`],
+  ['I', 'ありがとうございます。では、当社を志望する理由を教えてください。'],
+  ['C', 'お客様の課題に長く向き合える仕事がしたいと考え、御社の伴走型の支援に惹かれました。'],
+  ['I', 'チームで意見が分かれたときの進め方を、具体的に教えてください。'],
+  ['C', '研究室で実験方針が割れたとき、まず全員の前提をホワイトボードに書き出して、どこが本当の対立点かを確認しました。'],
+  ['I', 'ありがとうございます。そのとき、ご自身はどんな役割でしたか？'],
+  ['C', '論点を整理して、次に試す順番を決める進行役でした。'],
+];
+
+const live = {};
+function enterLive() {
+  Object.assign(live, { admitted: false, requesting: false, recording: false, micOn: session.micOn, camOn: session.camOn, sharing: false, popup: false,
+    sheet: 'guide', chat: [], chatUnread: 0, guideUnread: 0, agendaTick: 0, ddOpen: new Set(), noteOpen: false, noise: false, seconds: 0, requestTimer: null });
+  renderSession();
+  clearInterval(session.timer);
+  session.timer = setInterval(tickLive, 1000);
+  live.requestTimer = setTimeout(() => { live.requesting = true; updateLive(); }, 3000);
+}
+
+function agendaStatus(i) {
+  const done = Math.floor(live.agendaTick / 2);
+  if (i < done) return 'completed';
+  if (i === done) return 'in-progress';
+  return 'pending';
+}
+const statusIcon = (s) => (s === 'completed' ? `<span class="st-icon completed">${IC.check}</span>` : `<span class="st-icon ${s}" title="${s === 'in-progress' ? '進行中です' : '自動でチェックが入ります'}"></span>`);
+
+function tileHtml(t) {
+  let inner;
+  if (t.screen) inner = '<div class="screen"><i></i><i></i><i style="width:80%"></i><i style="width:65%"></i></div>';
+  else if (t.camOn) inner = `<div class="cam" style="background:${t.bg}"><div class="person" style="background:${t.body}"></div></div>`;
+  else inner = `<div class="face"><span style="background:${t.color}">${esc(t.name.slice(0, 1))}</span></div>`;
+  return `<div class="vt ${t.speaking ? 'speaking' : ''}">${inner}<span class="vt-name">${t.micOn === false ? IC.micOff : ''}${esc(t.name)}</span></div>`;
+}
+function videosHtml() {
+  const applicant = sessionApplicant();
+  const speakingKey = live.admitted ? (Math.floor(live.seconds / 4) % 2 ? 'C' : 'I') : null;
+  const self = { name: session.displayName, camOn: live.camOn, micOn: live.micOn, color: '#5c6366', bg: 'linear-gradient(160deg,#8fa3b3,#e8e2d6)', body: '#5c6d7a', speaking: speakingKey === 'I' && live.micOn };
+  const cand = { name: applicant.name, camOn: true, micOn: true, color: '#177ee5', bg: 'linear-gradient(160deg,#b7c7a8,#efe9dc)', body: '#3d4f6b', speaking: speakingKey === 'C' };
+  const share = live.sharing ? { name: `${session.displayName} の共有画面`, screen: true } : null;
+  const mains = live.admitted ? [cand, share].filter(Boolean) : [self, share].filter(Boolean);
+  const thumbs = live.admitted ? `<div class="lv-thumbs">${tileHtml(self)}</div>` : '';
+  const requests = live.requesting ? `<div class="entry-req"><div class="entry-card">
+      <div>${esc(applicant.name)}さんが入室しようとしています。入室を許可しますか？</div>
+      <div class="btns"><button class="btn-text" data-deny>許可しない</button><button class="btn-fill" data-allow>許可する</button></div></div></div>` : '';
+  return `${thumbs}<div class="lv-grid ${mains.length > 1 ? 'two' : ''}">${mains.map(tileHtml).join('')}</div>${requests}`;
+}
+function guideHtml() {
+  return `<div class="shared-note"><h5>社内共有事項</h5>
+      <div class="body ${live.noteOpen ? 'open' : ''}">${web.guideHtml}</div>
+      <button class="dd-toggle" data-note>${live.noteOpen ? '閉じる' : 'もっと見る'} ${IC.down}</button></div>
+    <div class="cap">AIが3分ごとに発話をチェックしています</div>
+    ${AGENDA.map((a, i) => {
+      const st = agendaStatus(i);
+      return `<div class="ag ${st === 'completed' ? 'completed' : ''}">
+        <div class="ag-head">${statusIcon(st)}<h5>${a.title}</h5><span class="ag-min">${a.min}分</span></div>
+        <div class="ag-q">${a.q}</div>
+        ${a.ev ? `<div class="ag-eval"><span>評価観点</span><span>${a.ev}</span></div>` : ''}
+        ${a.dd.length ? `<button class="dd-toggle" data-dd="${i}">深掘り質問 ${IC.down}</button>
+          <div class="dd-list ${live.ddOpen.has(i) ? 'open' : ''}">${a.dd.map(([type, c], j) => `<div class="dd-item">${statusIcon(st === 'completed' ? 'completed' : st === 'in-progress' && j === 0 ? 'in-progress' : 'pending')}<span class="tag gray">${type}</span><span>${c}</span></div>`).join('')}</div>` : ''}
+      </div>`;
+    }).join('')}`;
+}
+function chatListHtml() {
+  if (!live.chat.length) return '<div class="chat-info">チャットは参加者全員が閲覧、送信可能です。</div><div class="chat-empty">チャットメッセージはまだありません</div>';
+  return live.chat.map((m) => `<div class="chat-msg"><div class="meta"><b>${esc(m.from)}</b><span class="num">${m.at}</span></div><p>${esc(m.text)}</p></div>`).join('');
+}
+function sheetHtml() {
+  if (!live.sheet) return '';
+  const title = live.sheet === 'chat' ? 'チャット' : 'ガイド';
+  const content = live.sheet === 'chat'
+    ? `<div class="chat"><div class="chat-list" id="chatList">${chatListHtml()}</div>
+        <form class="chat-input" id="chatForm"><input id="chatInput" placeholder="応募者へメッセージ" autocomplete="off"><button type="submit" id="chatSend" disabled title="送信">${IC.send}</button></form></div>`
+    : `<div class="lv-guide" id="lvGuide">${guideHtml()}</div>`;
+  return `<div class="lv-sheet"><div class="lv-sheet-inner"><div class="lv-sheet-head">${title}<button data-sheet-close title="閉じる">${IC.close}</button></div>${content}</div></div>`;
+}
+function footerLeftHtml() {
+  return `<div class="lv-title">${esc(web.job.title)}</div>
+    ${live.recording ? `<div class="lv-rec">${IC.record}<span>AIで文字起こし/要約されます</span></div>` : ''}`;
+}
+function footerRightHtml() {
+  const badge = (n) => (n ? `<span class="badge-n num">${n}</span>` : '');
+  return `<button class="lib ${live.sheet === 'chat' ? 'active' : ''}" data-sheet="chat">${IC.comment}<span>チャット</span>${live.sheet === 'chat' ? '' : badge(live.chatUnread)}</button>
+    <button class="lib ${live.sheet === 'guide' ? 'active' : ''}" data-sheet="guide">${IC.sparkle}<span>ガイド</span>${live.sheet === 'guide' ? '' : badge(live.guideUnread)}</button>`;
+}
+
+function renderLivePlaying() {
+  const body = document.getElementById('sessionBody');
+  body.innerHTML = `<div class="lv-main">
+    <div class="lv-stage">
+      <div class="lv-videos" id="lvVideos">${videosHtml()}</div>
+      <footer class="lv-footer">
+        <div class="lv-left" id="lvLeft">${footerLeftHtml()}</div>
+        <div class="lv-center">
+          <button class="lib" id="lvMic">${live.micOn ? IC.mic : IC.micOff}<span>マイク</span></button>
+          <button class="lib" id="lvCam">${live.camOn ? IC.video : IC.videoOff}<span>カメラ</span></button>
+          <button class="lib ${live.sharing ? 'active' : ''}" id="lvShare">${IC.share}<span>共有</span></button>
+          <button class="lib ${live.popup ? 'active' : ''}" id="lvMore">${IC.more}<span>その他</span></button>
+          <button class="lib danger" id="lvExit">${IC.exit}<span>退室</span></button>
+        </div>
+        <div class="lv-right" id="lvRight">${footerRightHtml()}</div>
+        <div class="lv-popup ${live.popup ? 'open' : ''}">
+          <button data-lv="setting">${IC.setting}接続設定</button>
+          ${live.recording ? `<button data-lv="stop">${IC.pause}録画を停止</button>` : ''}
+          <button data-lv="background">${IC.background}背景設定</button>
+          <button data-lv="noise">${IC.sparkle}${live.noise ? 'ノイズキャンセリングを停止' : 'ノイズキャンセリングを開始'}</button>
+          <button data-lv="help">${IC.help}ヘルプ</button>
+        </div>
+      </footer>
+    </div>
+    ${sheetHtml()}
+  </div>`;
+  bindChat();
+}
+
+// 毎秒の更新は変わる部分だけ差し替える（チャット入力のフォーカスを保つため）
+function updateLive() {
+  if (session.step !== 2) return;
+  const set = (id, html) => { const el = document.getElementById(id); if (el && el.innerHTML !== html) el.innerHTML = html; };
+  set('lvVideos', videosHtml());
+  set('lvLeft', footerLeftHtml());
+  set('lvRight', footerRightHtml());
+  if (live.sheet === 'guide') set('lvGuide', guideHtml());
+  if (live.sheet === 'chat') { const list = document.getElementById('chatList'); const html = chatListHtml(); if (list && list.innerHTML !== html) { list.innerHTML = html; list.scrollTop = list.scrollHeight; } }
+}
+function bindChat() {
+  const form = document.getElementById('chatForm');
+  if (!form) return;
+  const input = document.getElementById('chatInput');
+  input.addEventListener('input', () => { document.getElementById('chatSend').disabled = !input.value.trim(); });
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    if (!input.value.trim()) return;
+    live.chat.push({ from: session.displayName, text: input.value.trim(), at: fmtT(live.seconds) });
+    input.value = ''; document.getElementById('chatSend').disabled = true; updateLive();
+  };
+}
+
+function tickLive() {
+  if (session.step !== 2) return;
+  if (live.admitted) {
+    live.seconds++;
+    if (live.seconds % 3 === 0 && live.agendaTick < AGENDA.length * 2) { live.agendaTick++; if (live.sheet !== 'guide' && live.agendaTick % 2 === 0) live.guideUnread++; }
+    if (live.seconds === 6) { live.chat.push({ from: sessionApplicant().name, text: '音声は聞こえています。よろしくお願いいたします。', at: fmtT(live.seconds) }); if (live.sheet !== 'chat') live.chatUnread++; }
+  }
+  updateLive();
+}
+
+document.getElementById('sessionBody').addEventListener('click', (e) => {
+  if (session.step !== 2) return;
+  const t = e.target;
+  const name = sessionApplicant().name;
+  if (t.closest('[data-allow]')) {
+    live.requesting = false; live.admitted = true; showToast(`${name}さんが入室しました`); updateLive();
+    setTimeout(() => { if (session.step === 2 && live.admitted) { live.recording = true; showToast('録画を開始しました'); updateLive(); } }, 1200);
+    return;
+  }
+  if (t.closest('[data-deny]')) {
+    live.requesting = false; showToast(`${name}さんの入室を拒否しました`); updateLive();
+    live.requestTimer = setTimeout(() => { if (session.step === 2 && !live.admitted) { live.requesting = true; updateLive(); } }, 5000);
+    return;
+  }
+  if (t.closest('[data-note]')) { live.noteOpen = !live.noteOpen; return updateLive(); }
+  if (t.closest('[data-dd]')) { const i = Number(t.closest('[data-dd]').dataset.dd); live.ddOpen.has(i) ? live.ddOpen.delete(i) : live.ddOpen.add(i); return updateLive(); }
+  if (t.closest('[data-sheet-close]')) { live.sheet = false; return renderLivePlaying(); }
+  if (t.closest('[data-sheet]')) {
+    const k = t.closest('[data-sheet]').dataset.sheet;
+    live.sheet = live.sheet === k ? false : k;
+    if (live.sheet === 'chat') live.chatUnread = 0;
+    if (live.sheet === 'guide') live.guideUnread = 0;
+    return renderLivePlaying();
+  }
+  if (t.closest('#lvMic')) { live.micOn = !live.micOn; return renderLivePlaying(); }
+  if (t.closest('#lvCam')) { live.camOn = !live.camOn; return renderLivePlaying(); }
+  if (t.closest('#lvShare')) { live.sharing = !live.sharing; return renderLivePlaying(); }
+  if (t.closest('#lvMore')) { live.popup = !live.popup; return renderLivePlaying(); }
+  if (t.closest('#lvExit')) return openExitModal();
+  const item = t.closest('[data-lv]');
+  if (item) {
+    live.popup = false;
+    const k = item.dataset.lv;
+    if (k === 'stop') openStopRecordingModal();
+    if (k === 'setting') openSmallModal(`<div class="modal-h">接続設定</div><div class="modal-b">
+        ${[['カメラ', 'camera'], ['マイク', 'mic'], ['スピーカー', 'speaker']].map(([l, key]) => `<div><div class="f-label">${l}</div><select class="input">${DEVICES[key].map((d) => `<option>${d}</option>`).join('')}</select></div>`).join('')}
+        </div><div class="modal-f"><button class="btn-fill" data-close-small>閉じる</button></div>`);
+    if (k === 'background') {
+      openSmallModal(`<div class="modal-h">背景設定</div><div class="modal-b"><div class="bg-opts">
+        ${BG_OPTIONS.map(([key, l]) => `<button class="bg-opt ${session.bg === key ? 'on' : ''}" data-live-bg="${key}">${l}</button>`).join('')}
+        <button class="bg-opt" title="画像をアップロード">${IC.upload}</button></div></div>
+        <div class="modal-f"><button class="btn-fill" data-close-small>閉じる</button></div>`);
+      document.querySelectorAll('[data-live-bg]').forEach((b) => (b.onclick = () => { session.bg = b.dataset.liveBg; document.querySelectorAll('[data-live-bg]').forEach((x) => x.classList.toggle('on', x === b)); }));
+    }
+    if (k === 'noise') live.noise = !live.noise;
+    renderLivePlaying();
+  }
+});
+
+function openStopRecordingModal() {
+  openSmallModal(`<div class="modal-h">録画を停止</div><div class="modal-b"><p style="margin:0;font-size:13px">録画を停止します。よろしいですか？</p></div>
+    <div class="modal-f" style="justify-content:center"><button class="btn-outline-lg" style="border-color:transparent" data-close-small>キャンセル</button><button class="btn-danger" id="confirmStopRec">停止する</button></div>`);
+  document.getElementById('smallModalBody').style.width = '320px';
+  document.getElementById('confirmStopRec').onclick = () => { live.recording = false; closeSmallModal(); showToast('録画を停止しました'); renderLivePlaying(); };
+}
+function openExitModal() {
+  openSmallModal(`<div class="modal-h">ライブから退室</div><div class="modal-b"><p style="margin:0;font-size:13px">ライブを終了します。全員を退出後に要約画面へ移動します。</p></div>
+    <div class="modal-f" style="justify-content:space-between"><button class="btn-outline-lg" style="border-color:transparent" data-close-small>キャンセル</button>
+      <span class="btn-row"><button class="btn-outline-lg" id="exitSelf">自分のみ退室</button><button class="btn-danger" id="exitAll">全員を退室</button></span></div>`);
+  document.getElementById('exitSelf').onclick = () => { closeSmallModal(); finishSession(); };
+  document.getElementById('exitAll').onclick = () => { closeSmallModal(); finishSession(); };
+}
+
+// ── 終了画面 ──
+const NOTE = '<p class="fin-note">AIが生成した情報のため、不正確な点や誤りが含まれる可能性があります。あらかじめご了承ください。</p>';
+const COPY_BTN = `<button class="icon-outline" title="コピー" data-fin-copy>${IC.copy}</button>`;
+const waitBox = (withRetry) => `<div class="fin-wait"><div><span class="spinner"></span>面談内容をまとめています
+  ${withRetry ? '<p>データを作成中です。要約には数分かかります。<br>しばらくしてから再取得してください。</p><button class="btn-outline-lg" style="height:32px;font-weight:400" data-fin-retry>再取得する</button>' : ''}</div></div>`;
+function summaryHtml(report) {
+  return `${NOTE}<div class="fin-h1">面談内容の要約</div>
+    <div class="fin-sub"><span>次選考や人事への申し送り事項です。選考基本情報、アピールポイント、面接要約が含まれます。</span>${COPY_BTN}</div>
+    <div class="fin-doc"><h3>選考基本情報</h3><ul><li>情報工学専攻。研究室で音声認識の研究に取り組む</li></ul>
+      <h3>アピールポイント</h3><ul><li>意見が割れた場面で前提を書き出し、対立点を整理して進めた経験</li></ul>
+      <h3>面接要約</h3><ul><li>志望動機は具体的で、入社後の役割のイメージも持てている。深掘りへの回答は簡潔で一貫していた。</li></ul></div>`;
+}
+function evaluationHtml() {
+  return `${NOTE}<div class="fin-h1">評価サポート</div>
+    <div class="fin-sub"><span>本セクションはAIが面談内容と質問設定の内容をもとに、面談担当者の判断を支援する構造化データです。</span>${COPY_BTN}</div>
+    <div class="fin-doc">${AGENDA.filter((a) => a.ev).map((a, i) => `<h3>${a.title}（評価観点：${a.ev}）</h3>
+      <ul><li>${['発言に具体的な役割が含まれ、根拠がはっきりしている。', '要点はまとまっているが、本人の役割がやや曖昧。深掘りで確認を推奨。', '一貫した説明で、当社の事業への理解が見られる。'][i % 3]}</li></ul>`).join('')}</div>`;
+}
+const speakerName = (report, k) => (k === 'I' ? report.interviewer : report.applicant);
+function transcriptLines(report, activeIdx = -1, withSeek = false) {
+  return report.lines.map(([k, text], idx) => `<div class="tx-line ${idx === activeIdx ? 'active' : ''}"><div class="meta">${withSeek ? `<button class="ts-btn" data-seek="${idx * 14}">${fmtT(idx * 14)}</button>` : `<span class="num">${fmtT(idx * 14)}</span>`}<b>${esc(speakerName(report, k))}</b></div><p>${text}</p></div>`).join('');
+}
+
+function renderLiveFinished(report) {
+  renderStepper();
+  document.querySelector('#sessionModal .fs-panel').classList.remove('live');
+  const body = document.getElementById('sessionBody');
+  body.style.overflow = 'auto';
+  const tab = report.tab || 'summary';
+  let content;
+  if (tab === 'summary') content = report.ready ? summaryHtml(report) : waitBox(true);
+  else if (tab === 'evaluation-support') content = report.ready ? evaluationHtml() : waitBox(true);
+  else content = `<div style="display:flex;align-items:center;justify-content:space-between"><div class="fin-h1">文字起こし</div>
+      <button class="btn-outline-lg" style="height:32px;font-weight:400" data-fin-copy>${IC.copy}クリップボードにコピー</button></div>
+      <div style="margin-top:24px;display:flex;flex-direction:column;gap:8px">${transcriptLines(report)}</div>`;
+  body.innerHTML = `<main class="fin">
+    <div><button class="btn-outline-lg" style="height:32px;font-weight:400" id="reenter">${IC.left}ライブに再入室する</button></div>
+    <div class="fin-body">
+      <div class="fin-tabs">
+        <button data-fin-tab="summary" class="${tab === 'summary' ? 'on' : ''}">要約</button>
+        <button data-fin-tab="evaluation-support" class="${tab === 'evaluation-support' ? 'on' : ''}">評価サポート</button>
+        <button data-fin-tab="transcriptions" class="${tab === 'transcriptions' ? 'on' : ''}">文字起こし</button>
+      </div>
+      <div class="fin-content">${content}</div>
+    </div>
+  </main>`;
+  document.getElementById('reenter').onclick = () => { session.step = 1; session.measured = false; renderSession(); };
+  body.querySelectorAll('[data-fin-tab]').forEach((b) => (b.onclick = () => { report.tab = b.dataset.finTab; renderLiveFinished(report); }));
+  body.querySelectorAll('[data-fin-copy]').forEach((b) => (b.onclick = () => showToast('クリップボードにコピーしました')));
+  body.querySelectorAll('[data-fin-retry]').forEach((b) => (b.onclick = () => renderLiveFinished(report)));
+}
+
+function finishSession() {
+  clearInterval(session.timer); clearTimeout(live.requestTimer);
+  const applicant = sessionApplicant();
+  const admitted = live.admitted;
+  const now = new Date();
+  const report = { applicant: applicant.name, interviewer: session.displayName, lines: admitted ? transcriptScript(applicant.name) : [], ready: false, tab: 'summary', hasVideo: admitted };
+  const s = { at: toLocalIso(now), applicantId: applicant.id, code: applicant.code, name: applicant.name, email: applicant.email,
+    candidates: admitted ? [{ name: applicant.name, email: applicant.email }] : [], interviewers: [{ name: session.displayName, email: session.email }],
+    chat: live.chat.slice(), report, liveId: `lv_${Math.random().toString(36).slice(2, 10)}` };
+  web.sessions.unshift(s);
+  web.connLogs.unshift({ code: applicant.code, name: session.displayName, kind: '面談担当者', email: session.email, at: toLocalIso(now), status: 'ok', error: '' });
+  web.connLogs.unshift({ code: applicant.code, name: admitted ? applicant.name : '', kind: '応募者', email: applicant.email, at: admitted ? toLocalIso(now) : null, status: admitted ? 'ok' : 'none', error: admitted ? '' : '未接続' });
+  setTimeout(() => {
+    report.ready = true;
+    if (session.step === 3 && session.report === report && document.getElementById('sessionModal').classList.contains('open')) renderLiveFinished(report);
+    renderPage();
+    if (drawer.session === s) renderResult();
+  }, 6000);
+  session.step = 3; session.report = report; renderLiveFinished(report); renderPage();
+}
+function closeSession() {
+  clearInterval(session.timer); if (live.requestTimer) clearTimeout(live.requestTimer);
+  document.querySelector('#sessionModal .fs-panel').classList.remove('live');
+  document.getElementById('sessionBody').style.overflow = '';
+  document.getElementById('sessionModal').classList.remove('open');
+  renderPage();
+}
+document.getElementById('sessionClose').onclick = () => closeSession();
+document.addEventListener('click', (e) => {
+  if (session.step === 1 && session.bgOpen && !e.target.closest('.bg-btn')) { session.bgOpen = false; const pop = document.querySelector('.bg-pop'); if (pop) pop.classList.remove('open'); }
+});
+
+// ══════════════ 面談結果の詳細（ドロワー） ══════════════
+const drawer = { session: null, tab: 'participants', playing: false, started: false, time: 0, timer: null };
+function openResult(index) {
+  clearInterval(drawer.timer);
+  Object.assign(drawer, { session: web.sessions[index], tab: 'participants', playing: false, started: false, time: 0 });
+  renderResult(); renderPage();
+}
+function closeResult() {
+  clearInterval(drawer.timer); drawer.playing = false; drawer.session = null;
+  document.getElementById('resultDrawer').classList.remove('open');
+  if (web.page === 'interviews' && document.getElementById('jMain')) renderPage();
+}
+const AI_NOTE = '<p class="ai-note">AIが生成した情報のため、不正確な点や誤りが含まれる可能性があります。あらかじめご了承ください。</p>';
+function pendingHtml(r) {
+  return r.hasVideo ? '<div class="fin-wait"><div><span class="spinner"></span>面談内容をまとめています</div></div>'
+    : '<p style="margin:0;font-size:14px;color:var(--text02)">録画データがないため、要約データを取得できませんでした。</p>';
+}
+function renderResult() {
+  const s = drawer.session; if (!s) return;
+  const r = s.report;
+  const total = Math.max(1, r.lines.length) * 14;
+  const sameApplicant = web.sessions.filter((x) => x.applicantId === s.applicantId);
+  const activeIdx = drawer.started ? Math.min(Math.floor(drawer.time / 14), r.lines.length - 1) : -1;
+  let video;
+  if (!r.hasVideo) video = '<div class="video-box" style="display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px">録画データがありません</div>';
+  else if (!r.ready) video = '<div class="video-box" style="display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;font-size:14px"><span class="spinner"></span>録画データ取得しています…</div>';
+  else video = `<div class="video-box"><div class="vt"><div class="cam" style="background:linear-gradient(160deg,#b7c7a8,#efe9dc)"><div class="person" style="background:#3d4f6b"></div></div></div>
+      ${drawer.started ? `<div class="video-bar"><button data-video-toggle>${drawer.playing ? IC.pause : IC.play}</button><span class="num">${fmtT(drawer.time)}</span><span class="track"><i style="width:${Math.min(100, (drawer.time / total) * 100)}%"></i></span><span class="num">${fmtT(total)}</span></div>`
+        : `<button class="play" data-video-toggle><i>${IC.play}</i><p>動画を再生</p></button>`}</div>`;
+  const people = (title, icon, list, emptyText) => `<div class="pt-sec"><h3>${icon}${title}</h3>
+    ${list.length ? `<div class="pt-row h"><div>表示名</div><div>メールアドレス</div></div>${list.map((p) => `<div class="pt-row"><div>${esc(p.name || '未記入')}</div><div>${esc(p.email)}</div></div>`).join('')}`
+      : `<div style="border-top:1px solid var(--uiBorder01);border-bottom:1px solid var(--uiBorder01);padding:16px 0;font-size:14px;color:var(--text02)">${emptyText}</div>`}</div>`;
+  let content;
+  if (drawer.tab === 'participants') {
+    content = `<div class="pt-sec"><h3>${UI.live}ライブ情報</h3>
+        <div class="pt-row"><div style="color:var(--text02);font-size:12px">ライブID</div><div class="num">${s.liveId}</div></div>
+        <div class="pt-row"><div style="color:var(--text02);font-size:12px">実施日時</div><div class="num">${fmtJa(s.at)}</div></div></div>
+      ${people('応募者', UI.user, s.candidates, '応募者情報がありません')}
+      ${people('面談担当者', UI.user, s.interviewers, '面談担当者情報がありません')}`;
+  } else if (drawer.tab === 'summary') {
+    content = r.ready && r.hasVideo ? `${AI_NOTE}<div class="doc">${summaryHtml(r).replace(NOTE, '')}</div>` : r.ready ? '<p style="margin:0;font-size:14px;color:var(--text02)">録画データがないため、要約データを取得できませんでした。</p>' : pendingHtml(r);
+  } else if (drawer.tab === 'evaluation') {
+    content = r.ready && r.hasVideo ? `${AI_NOTE}<div class="doc">${evaluationHtml().replace(NOTE, '')}</div>` : r.ready ? '<p style="margin:0;font-size:14px;color:var(--text02)">録画データがないため、要約データを取得できませんでした。</p>' : pendingHtml(r);
+  } else if (drawer.tab === 'transcript') {
+    content = r.lines.length ? `<div style="display:flex;flex-direction:column;gap:8px">${transcriptLines(r, activeIdx, true)}</div>` : '<p style="margin:0;font-size:14px;color:var(--text02)">文字起こしデータがありません。</p>';
+  } else {
+    content = s.chat.length ? s.chat.map((m) => `<div class="chat-msg"><div class="meta"><b>${esc(m.from)}</b><span class="num">${m.at}</span></div><p>${esc(m.text)}</p></div>`).join('')
+      : '<p style="margin:0;font-size:14px;color:var(--text02)">この面談中に送られたメッセージはありません。</p>';
+  }
+  const tabs = [['participants', '参加者'], ['summary', '要約'], ['evaluation', '評価サポート'], ['transcript', '文字起こし'], ['chat', 'チャット']];
+  const el = document.getElementById('resultDrawer');
+  el.innerHTML = `<div class="drawer-h"><div class="t"><select data-switch-session>${sameApplicant.map((x) => `<option value="${web.sessions.indexOf(x)}" ${x === s ? 'selected' : ''}>${fmtJa(x.at)}</option>`).join('')}</select>
+      <span class="id">ID: <span class="num">${s.code ? esc(s.code) : '-'}</span></span></div>
+      <button class="icon-btn" data-close-drawer title="閉じる">${IC.close}</button></div>
+    <div class="drawer-b">
+      ${video}
+      <div style="text-align:right"><button class="link" style="font-size:12px" data-retry>動画・文字起こし・要約が出力されない場合はこちらをクリック</button></div>
+      <div class="d-tabs">${tabs.map(([k, l]) => `<button data-drawer-tab="${k}" class="${drawer.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div>${content}</div>
+    </div>`;
+  el.classList.add('open');
+}
+document.getElementById('resultDrawer').addEventListener('click', (e) => {
+  const t = e.target;
+  if (t.closest('[data-close-drawer]')) return closeResult();
+  if (t.closest('[data-video-toggle]')) return toggleVideo();
+  if (t.closest('[data-drawer-tab]')) { drawer.tab = t.closest('[data-drawer-tab]').dataset.drawerTab; return renderResult(); }
+  if (t.closest('[data-seek]')) { drawer.time = Number(t.closest('[data-seek]').dataset.seek); drawer.started = true; if (!drawer.playing) toggleVideo(); return renderResult(); }
+  if (t.closest('[data-retry]')) return showToast('データを再取得しています');
+});
+document.getElementById('resultDrawer').addEventListener('change', (e) => {
+  if (e.target.matches('[data-switch-session]')) openResult(Number(e.target.value));
+});
+function toggleVideo() {
+  drawer.started = true; drawer.playing = !drawer.playing;
+  clearInterval(drawer.timer);
+  if (drawer.playing) drawer.timer = setInterval(() => {
+    const total = Math.max(1, drawer.session.report.lines.length) * 14;
+    drawer.time = Math.min(total, drawer.time + 1);
+    if (drawer.time >= total) { drawer.playing = false; clearInterval(drawer.timer); }
+    renderResult();
+  }, 1000);
+  renderResult();
+}
+
+// ══════════════ 初期データ・起動 ══════════════
+(() => {
+  const b = web.applicants[1];
+  const report = { applicant: b.name, interviewer: ACCOUNT.name, lines: transcriptScript(b.name), ready: true, tab: 'summary', hasVideo: true };
+  web.sessions.push({ at: '2026-12-08T14:00', applicantId: b.id, code: b.code, name: b.name, email: b.email,
+    candidates: [{ name: b.name, email: b.email }], interviewers: [{ name: ACCOUNT.name, email: ACCOUNT.email }],
+    chat: [{ from: b.name, text: '音声は聞こえています。よろしくお願いいたします。', at: '00:06' }], report, liveId: 'lv_8f2k1q7c' });
+  web.connLogs.push({ code: b.code, name: b.name, kind: '応募者', email: b.email, at: '2026-12-08T13:58', status: 'ok', error: '' });
+  web.connLogs.push({ code: b.code, name: ACCOUNT.name, kind: '面談担当者', email: ACCOUNT.email, at: '2026-12-08T13:56', status: 'ok', error: '' });
+})();
+document.getElementById('logoSlot').innerHTML = LOGO.replace('<svg', '<svg class="logo"');
+renderApp();
+</script>
+</body>
+</html>

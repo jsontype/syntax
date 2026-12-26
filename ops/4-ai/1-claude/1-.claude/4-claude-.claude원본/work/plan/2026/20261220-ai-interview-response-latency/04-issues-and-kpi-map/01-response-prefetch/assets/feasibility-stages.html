@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>段ごとに先へ進められるか</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --ink: #17212c;
+  --muted: #586574;
+  --line: #d5dce4;
+  --stt: #3f6fb0;
+  --client: #7b8794;
+  --llm: #c2571a;
+  --tts: #0d7a6f;
+  /* 横は時間の流れを表す概念図で、目盛りは置かない。位置はトラック幅に対する % */
+  --det: 8;   /* 発話終了の検知 */
+  --fin: 34;  /* 確定結果が届く */
+  --fix: 88;  /* 話し終わりが確定 */
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); }
+body {
+  width: 960px;
+  padding: 28px 32px 24px;
+  font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1 { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+.c-stt { background: var(--stt); }
+.c-client { background: var(--client); }
+.c-llm { background: var(--llm); }
+.c-tts { background: var(--tts); }
+.badge { font-style: normal; display: inline-block; font-size: 12px; font-weight: 700; line-height: 1; padding: 5px 8px; border-radius: 3px; white-space: nowrap; }
+.ok { background: var(--tts); color: #fff; }
+.cond { background: #fff; color: var(--llm); box-shadow: inset 0 0 0 1.5px var(--llm); }
+
+.wf { display: flex; flex-direction: column; }
+.wf-row { display: grid; grid-template-columns: 176px 232px 96px 1fr; gap: 2px 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.wf-row.axis { padding: 0 0 4px; border-bottom: 1px solid var(--ink); align-items: end; }
+.wf-name { font-weight: 600; font-size: 14px; line-height: 1.5; }
+.wf-name small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+.wf-track { position: relative; height: 24px; }
+.wf-track::before,
+.wf-track::after { content: ""; position: absolute; top: -10px; bottom: -10px; }
+.wf-track::before { left: calc(var(--fin) * 1%); border-left: 1.5px dashed var(--ink); opacity: 0.7; }
+.wf-track::after { left: calc(var(--fix) * 1%); border-left: 1.5px dashed var(--ink); opacity: 0.7; }
+.wf-row.axis .wf-track { height: 36px; }
+.wf-row.axis .wf-track::before,
+.wf-row.axis .wf-track::after { display: none; }
+.wf-row.axis .wf-track span { position: absolute; bottom: 0; font-size: 11.5px; font-weight: 600; color: var(--ink); white-space: nowrap; line-height: 1.35; }
+.wf-row.axis .wf-track span.fin { left: calc(var(--fin) * 1%); transform: translateX(-50%); text-align: center; }
+.wf-row.axis .wf-track span.fix { left: calc(var(--fix) * 1%); transform: translateX(-70%); text-align: center; }
+.wf-bar { position: absolute; top: 4px; bottom: 4px; left: calc(var(--s) * 1%); width: calc((var(--e) - var(--s)) * 1%); min-width: 4px; border-radius: 3px; }
+.wf-head { font-size: 12px; font-weight: 600; color: var(--ink); }
+.wf-note { font-size: 12px; color: var(--muted); line-height: 1.55; }
+.wf-note b { color: var(--ink); font-weight: 600; }
+
+.src { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin-top: 14px; }
+</style>
+</head>
+<body>
+<h1>段ごとに先へ進められるか</h1>
+
+<div class="legend">
+  <span><i class="sw c-stt"></i>Google の音声認識</span>
+  <span><i class="sw c-client"></i>画面（ブラウザ）</span>
+  <span><i class="sw c-llm"></i>バックエンドと Gemini</span>
+  <span><i class="sw c-tts"></i>バックエンドと音声合成</span>
+  <span><i class="badge ok">作れる</i></span>
+  <span><i class="badge cond">条件付き</i></span>
+</div>
+
+<div class="wf" role="img" aria-label="② を重ねるは条件付き、③ を重ねるは作れる、④ を先読みは条件付き（対応しない案）、④ を最初の文から返すは条件付き（対応しない案）、⑤ を先読みは作れる、⑥ を先読みは作れる、という段ごとの判定と妨げになるものの図">
+  <div class="wf-row axis">
+    <div class="wf-name"><small>時間の流れ（目盛りなし）→</small></div>
+    <div class="wf-track">
+      <span class="fin">確定結果<br>が届く</span><span class="fix">話し終わり<br>が確定</span>
+    </div>
+    <div class="wf-head">判定</div>
+    <div class="wf-head">妨げになるもの</div>
+  </div>
+
+  <div class="wf-row">
+    <div class="wf-name">② を重ねる<small>確定結果が届いたら ④ を始め、1.0 秒は並行して待つ</small></div>
+    <div class="wf-track"><i class="wf-bar c-client" style="--s:34;--e:80"></i></div>
+    <div><i class="badge cond">条件付き</i></div>
+    <div class="wf-note"><b>捨てた返答はいまのリセットで取り消す。</b>遅れて届いた古い保存を弾く仕組みを足す（バックエンド）。画面で「送る」と「採用する」を分ける。話し終わりから 1.15 秒は再生しない制限が、返答が早くできると表に出る</div>
+  </div>
+
+  <div class="wf-row">
+    <div class="wf-name">③ を重ねる<small>判定を ④ と並行にする</small></div>
+    <div class="wf-track"><i class="wf-bar c-client" style="--s:80;--e:88"></i></div>
+    <div><i class="badge ok">作れる</i></div>
+    <div class="wf-note">③ は状態を書かない。「言い切っていない」と判定されたとき（ターンの 3.4%）に、先に作った返答を最大 4.85 秒持つか捨てるかを決める</div>
+  </div>
+
+  <div class="wf-row">
+    <div class="wf-name">④ を先読み<small>確定結果より前、途中結果で始める。対応しない案</small></div>
+    <div class="wf-track"><i class="wf-bar c-llm" style="--s:9;--e:50"></i></div>
+    <div><i class="badge cond">条件付き</i></div>
+    <div class="wf-note"><b>いまの音声認識のモデルでは、当たる上限 2.5〜4.8%（実測）。</b>途中結果が約 5.2 秒おきにしか届かない。モデルかサービスの変更が前提で、現時点では変えない。確定前に採用しない制約は守る</div>
+  </div>
+
+  <div class="wf-row">
+    <div class="wf-name">④ を最初の文から返す<small>ストリーミング。対応しない案</small></div>
+    <div class="wf-track"><i class="wf-bar c-llm" style="--s:34;--e:52"></i></div>
+    <div><i class="badge cond">条件付き</i></div>
+    <div class="wf-note"><b>評価が出るまで発言を使えるか決まらない。</b>スキーマの順番の変更か呼び出しの分割が要り、評価の品質の確認が要る。発言の後処理を文単位にする</div>
+  </div>
+
+  <div class="wf-row">
+    <div class="wf-name">⑤ を先読み<small>確定前に合成まで済ませる</small></div>
+    <div class="wf-track"><i class="wf-bar c-tts" style="--s:52;--e:68"></i></div>
+    <div><i class="badge ok">作れる</i></div>
+    <div class="wf-note">副作用なし。増えるのは捨てた分の合成の費用</div>
+  </div>
+
+  <div class="wf-row">
+    <div class="wf-name">⑥ を先読み<small>確定前に受け取りとデコードまで済ませる</small></div>
+    <div class="wf-track"><i class="wf-bar c-client" style="--s:68;--e:80"></i></div>
+    <div><i class="badge ok">作れる</i></div>
+    <div class="wf-note">画面の中の処理だけ。再生待ちの列の監視（100 ミリ秒おき）を通すと平均 50 ミリ秒の待ちが残るので、確定の時点で直接取り出す</div>
+  </div>
+</div>
+
+<p class="src">横棒は、先へ進めたときにその段が走る位置の概念図（長さは実測ではない）。<br>⑤ を文単位・ストリーミングにすることも作れる（画面に文で区切って順に合成・再生する仕組みがすでにある）。<br>「④ を最初の文から返す」と ⑤ の文単位は、効果が見えにくいので対応しない（案として残す）。<br>「④ を先読み」（途中結果で始める）は、音声認識のモデルを現時点では変えないので対応しない（案として残す）。</p>
+</body>
+</html>

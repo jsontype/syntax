@@ -1,0 +1,2240 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>面談ログ 再構成案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap">
+<style>
+  :root {
+    color-scheme: light;
+    --text01: #1f2121;
+    --text02: #5c6366;
+    --text03: #838789;
+    --text04: #a4a5a6;
+    --icon01: #5c6366;
+    --icon02: #a4a5a6;
+    --ui-bg01: #ffffff;
+    --ui-bg02: #f3f4f5;
+    --ui-border01: #dedfe0;
+    --ui-border02: #cacccd;
+    --ui-border03: #a4a5a6;
+    --interactive01: #0077d9;
+    --interactive02: #5c6366;
+    --link01: #0077d9;
+    --hover02: #e9eaeb;
+    --selected-ui: #f1f7fd;
+    --ui-bg02-blue: #f1f7fd;
+    --blue100: #0e4b87;
+    --warning-light: #fff4ba;
+    --star: #f2b100;
+    --ground: #eceef0;
+    --ground-ink: #4a5154;
+  }
+
+  body {
+    background: var(--ground);
+    color: var(--text01);
+    font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    align-items: center;
+    padding-block: 28px 48px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .meta {
+    width: 100%;
+    max-width: 688px;
+    border-left: 3px solid var(--ui-border03);
+    padding-left: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--ground-ink);
+    transition: max-width 300ms ease;
+  }
+  .meta__title { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; margin: 0; }
+  .meta__text { font-size: 12px; line-height: 1.7; margin: 0; }
+  .meta__path { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; word-break: break-all; }
+
+  /* === Drawer === */
+  .drawer {
+    width: 100%;
+    max-width: 688px;
+    /* 動画とタブを固定する分、スクロール領域が潰れないよう下限を高めに取る */
+    height: clamp(620px, calc(100vh - 100px), 1100px);
+    display: flex;
+    flex-direction: column;
+    background: var(--ui-bg01);
+    border: 1px solid var(--ui-border01);
+    border-radius: 6px;
+    box-sizing: border-box;
+    overflow: hidden;
+    box-shadow: 0 18px 44px -26px rgba(31, 33, 33, 0.5);
+    transition: max-width 300ms ease;
+  }
+  .drawer.is-expanded { max-width: 1200px; }
+  .page:has(.drawer.is-expanded) .meta { max-width: 1200px; }
+
+  /* ヘッダー上段は既存ドロアーのまま（px-8 py-6 / アイコン + セッション選択 + 操作） */
+  .drawer__header {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 24px 32px;
+    border-bottom: 1px solid var(--ui-border01);
+  }
+  .drawer__row { display: flex; align-items: center; gap: 12px; }
+  .drawer__session { display: flex; flex: 1; min-width: 0; align-items: center; gap: 4px; }
+  .drawer__session > svg { fill: var(--icon01); flex: none; }
+  .drawer__actions { display: flex; flex: none; align-items: center; gap: 16px; }
+  .drawer__close {
+    display: flex;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    margin-left: 16px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    fill: var(--icon02);
+    cursor: pointer;
+  }
+  .drawer__close:hover { background: var(--ui-bg02); }
+
+  .applicant { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+  .applicant__name { font-size: 17px; font-weight: 700; color: var(--text01); margin: 0; }
+  .applicant__ats { font-size: 12px; color: var(--text02); }
+  .applicant__email { font-size: 12px; color: var(--text02); word-break: break-all; }
+
+
+  .zk-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: none;
+    color: var(--interactive02);
+    fill: var(--interactive02);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    max-width: 100%;
+  }
+  .zk-select:hover { background: var(--hover02); }
+  .zk-select__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  .menu-anchor { position: relative; display: inline-flex; min-width: 0; }
+  .menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    z-index: 30;
+    min-width: 224px;
+    background: var(--ui-bg01);
+    border: 1px solid var(--ui-border01);
+    border-radius: 4px;
+    box-shadow: 0 8px 20px -8px rgba(31, 33, 33, 0.35);
+    padding: 4px 0;
+  }
+  .menu--left { left: 0; }
+  .menu--right { right: 0; }
+  .menu--wide { min-width: 264px; }
+  .menu__item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    color: var(--interactive02);
+    fill: var(--interactive01);
+    text-align: left;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .menu__item:hover { background: var(--hover02); }
+  .menu__item[aria-selected='true'] { background: var(--selected-ui); color: var(--interactive01); }
+  .menu__item span { flex: 1; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+
+  .zk-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--ui-border02);
+    border-radius: 4px;
+    background: var(--ui-bg01);
+    color: var(--interactive02);
+    fill: var(--interactive02);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .zk-button:hover { background: var(--hover02); }
+  .zk-button svg { flex: none; }
+  .zk-iconbutton {
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    fill: var(--interactive02);
+    cursor: pointer;
+  }
+  .zk-iconbutton:hover { background: var(--hover02); }
+
+  /* 上位タブ（3分割） */
+  .toptabs-wrap { flex: none; padding: 12px 20px; border-bottom: 1px solid var(--ui-border01); }
+  .toptabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    border-radius: 8px;
+    background: var(--ui-bg02);
+    padding: 4px;
+  }
+  .toptabs__item {
+    appearance: none;
+    border: 1px solid transparent;
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text01);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .toptabs__item:hover { background: var(--hover02); }
+  .toptabs__item[aria-selected='true'] {
+    background: var(--ui-bg01);
+    border-color: var(--ui-border01);
+    color: var(--interactive01);
+  }
+
+  .drawer__body { min-height: 0; flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  /* タブの中身は「固定したい部分」と「スクロールする部分」に分ける */
+  .tabpane { min-height: 0; flex: 1; display: flex; flex-direction: column; }
+  .scroll { min-height: 0; flex: 1; overflow: auto; }
+  .panel { padding: 20px 24px 32px; display: flex; flex-direction: column; gap: 28px; }
+  .panel--below-video { padding-top: 16px; }
+  .tabpane > .zk-tab { flex: none; }
+
+  /* 下位タブ（フォーム / チャット / 履歴書） */
+  .subtabs {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    padding: 12px 24px 0;
+    background: var(--ui-bg01);
+  }
+  .subtabs::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--ui-border01);
+  }
+  .subtabs__item {
+    position: relative;
+    z-index: 1;
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    line-height: 24px;
+    color: var(--interactive02);
+    cursor: pointer;
+  }
+  .subtabs__item::before { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 2px; }
+  .subtabs__item:hover { color: var(--interactive01); }
+  .subtabs__item[aria-selected='true'] { font-weight: 700; color: var(--interactive01); pointer-events: none; }
+  .subtabs__item[aria-selected='true']::before { background: var(--interactive01); }
+  .subpanel { padding: 20px 24px 32px; display: flex; flex-direction: column; gap: 28px; }
+
+  .block { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 64px; }
+  .block__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .h2 { font-size: 18px; font-weight: 700; line-height: 1.5; color: var(--text01); margin: 0; }
+  .h2--ruled { padding-bottom: 10px; border-bottom: 1px solid var(--ui-border01); }
+  .h3 { font-size: 18px; font-weight: 700; line-height: 28px; color: var(--text01); margin: 0; }
+  .body { font-size: 14px; line-height: 1.85; color: var(--text01); margin: 0; }
+  .caption { font-size: 12px; line-height: 1.6; color: var(--text03); margin: 0; }
+
+  /* チャット: 応募者側と同じ会話ログの吹き出し */
+  .chatlog {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border-radius: 4px;
+    background: var(--ui-bg02-blue);
+    padding: 24px;
+  }
+  .chatlog__head { display: flex; flex: none; justify-content: flex-end; }
+  .chatlog__turn { display: flex; align-items: flex-start; gap: 8px; }
+  .chatlog__turn--start { margin-top: 12px; }
+  .chatlog__avatar {
+    display: flex;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    margin-top: 4px;
+    border-radius: 50%;
+    overflow: hidden;
+  }
+  .chatlog__bubble {
+    padding: 12px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .chatlog__bubble p { margin: 0; }
+  .chatlog__bubble p + p, .chatlog__bubble p + ul, .chatlog__bubble ul + p { margin-top: 4px; }
+  .chatlog__bubble ul { margin: 0; padding-left: 20px; }
+  .chatlog__bubble--ai {
+    flex: 1;
+    min-width: 0;
+    background: var(--ui-bg01);
+    color: var(--text01);
+    border-radius: 0 8px 8px 8px;
+  }
+  .chatlog__bubble--applicant {
+    align-self: flex-end;
+    max-width: 85%;
+    background: var(--blue100);
+    color: #ffffff;
+    border-radius: 8px 0 8px 8px;
+  }
+  .zk-iconbutton--outline {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--ui-border02);
+    background: var(--ui-bg01);
+  }
+
+  /* サマリーの話題カード = VideoChapterCard（border / rounded-lg / px-6 pt-6 pb-4 / gap-4） */
+  .lead { font-size: 14px; font-weight: 400; line-height: 1.6; color: var(--text01); margin: 0; }
+  .block__intro { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .h4 { font-size: 16px; font-weight: 700; line-height: 24px; color: var(--text01); margin: 0; }
+  .chapters { display: flex; flex-direction: column; gap: 24px; }
+  .chapter {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border: 1px solid var(--ui-border01);
+    border-radius: 8px;
+    background: var(--ui-bg01);
+    padding: 24px 24px 16px;
+    scroll-margin-top: 72px;
+  }
+  .chapter__row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .chapter__main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; }
+  .chapter__title { font-size: 14px; font-weight: 700; line-height: 1.6; color: var(--text01); margin: 0; }
+  .chapter__summary { font-size: 14px; line-height: 1.8; color: var(--text01); margin: 0; white-space: pre-line; }
+  .thumb {
+    position: relative;
+    width: 120px;
+    height: 74px;
+    flex: none;
+    border: 0;
+    border-radius: 4px;
+    background: var(--ui-bg02);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .thumb:hover { background: var(--hover02); }
+  .thumb__play {
+    display: flex;
+    width: 30px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--interactive01);
+    fill: #ffffff;
+  }
+  .thumb__time {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    font-size: 11px;
+    color: var(--text02);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Divider */
+  .zk-divider { border: 0; border-top: 1px solid var(--ui-border01); margin: 0; }
+  /* Button variant="text" size="small" */
+  .zk-textbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    color: var(--interactive02);
+    fill: var(--interactive02);
+    cursor: pointer;
+  }
+  .zk-textbtn:hover { background: var(--hover02); }
+  .zk-textbtn svg { transition: transform 150ms ease; }
+  .chapter__foot { display: flex; justify-content: center; padding: 8px 0; }
+  /* 時刻ボタン = Button variant="text" size="small" + Icon "play"。文中に置くので高さを詰める */
+  .zk-textbtn--time {
+    height: 24px;
+    padding: 0 6px;
+    margin: 0 2px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--link01);
+    fill: var(--link01);
+    font-variant-numeric: tabular-nums;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .zk-textbtn--time:hover { background: var(--selected-ui); }
+  /* SummaryContent（InterviewSummary 由来の本文の体裁） */
+  .sc { display: flex; flex-direction: column; gap: 6px; }
+  .sc__title { margin-top: 12px; font-family: Arial, 'Noto Sans JP', sans-serif; font-size: 16px; line-height: 24px; font-weight: 700; color: var(--text01); }
+  .sc__title:first-child { margin-top: 0; }
+  .sc__item, .sc__text { font-family: Arial, 'Noto Sans JP', sans-serif; font-size: 14px; line-height: 24px; color: var(--text01); margin: 0; min-height: 24px; }
+  .sc__item::before { content: '・'; }
+  .sc__item--empty::before { content: ''; }
+  .sc__item--empty { color: var(--text03); }
+  /* EvaluationStar size="medium"（16px × 5） */
+  .aspect__head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .stars { display: inline-flex; gap: 2px; }
+  .stars svg { width: 16px; height: 16px; fill: var(--icon02); }
+  .stars svg[data-filled='true'] { fill: var(--star); }
+  .aspect__score { font-size: 14px; font-weight: 700; color: var(--text01); font-variant-numeric: tabular-nums; }
+  .aspect__score span { font-size: 12px; font-weight: 400; color: var(--text03); }
+  .block__tools { display: flex; gap: 8px; flex: none; }
+  .block__head--summary { padding-bottom: 8px; border-bottom: 1px solid var(--ui-border01); }
+  /* サマリ: 話題ごとの行（見出し + 時刻 + 「AIの要約を見る」/ 要約文） */
+  .topics { display: flex; flex-direction: column; }
+  .topic { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--ui-border01); }
+  .topic:last-child { border-bottom: 0; }
+  .topic__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .topic__head .disclose { margin-left: auto; }
+  .topic__summary { font-size: 13px; line-height: 1.6; color: var(--text01); margin: 0; }
+  .topic__facts { gap: 2px; padding-top: 2px; }
+  .topic__facts .sc__item { font-family: inherit; font-size: 13px; line-height: 22px; min-height: 22px; }
+  .topic__detail { margin-top: 6px; padding: 12px 16px; border-radius: 4px; background: var(--ui-bg02); }
+  .zk-textbtn--small { height: 24px; padding: 0 8px; font-size: 12px; }
+  /* IconButton variant="text" size="small" */
+  .zk-iconbtn { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border: 0; border-radius: 4px; background: none; fill: var(--interactive02); cursor: pointer; }
+  .zk-iconbtn:hover { background: var(--hover02); }
+  .zk-iconbtn svg { transition: transform 150ms ease; }
+  .tabpane[data-panel='summary'] .panel { gap: 32px; padding-top: 16px; }
+  .tabpane[data-panel='summary'] .block { gap: 6px; }
+  /* 評価観点: Table（観点 / 評価 / 所見 / 操作）。展開した評価理由は全幅の行 */
+  .ztable { display: grid; grid-template-columns: 96px auto minmax(0, 1fr) auto; }
+  .ztable__group { grid-column: 1 / -1; padding: 10px 0 4px; font-size: 13px; font-weight: 700; color: var(--text02); }
+  .ztable__group:not(:first-child) { padding-top: 20px; }
+  .ztable__group-note { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--text03); }
+  .ztable__cell { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--ui-border01); font-size: 13px; line-height: 1.6; color: var(--text01); }
+  .ztable__name { font-weight: 700; }
+  .ztable__rating { gap: 6px; white-space: nowrap; }
+  .ztable__action { padding-right: 0; justify-content: flex-end; }
+  .ztable__detail { grid-column: 1 / -1; margin: 8px 0; padding: 12px 16px; border-radius: 4px; background: var(--ui-bg02); }
+  .zk-button--fill { border-color: var(--interactive01); background: var(--interactive01); color: #ffffff; }
+  .zk-button--fill:hover { background: var(--blue100); border-color: var(--blue100); }
+
+  /* 設問と回答 */
+  .qa { display: flex; flex-direction: column; gap: 6px; }
+  .qa__question {
+    border-left: 3px solid var(--ui-border01);
+    padding-left: 12px;
+    font-size: 16px;
+    line-height: 28px;
+    color: var(--text01);
+  }
+  .qa__question p { margin: 0; }
+  .qa__question p + p, .qa__question p + ul, .qa__question ul + p { margin-top: 4px; }
+  .qa__question ul { margin: 0; padding-left: 20px; }
+  .qa__answer { font-size: 16px; font-weight: 700; line-height: 28px; color: var(--text01); margin: 0; }
+  .qa__answer--empty { font-weight: 400; color: var(--text03); }
+  .qa__note {
+    font-size: 14px;
+    line-height: 24px;
+    color: var(--text02);
+    margin: 0;
+    background: var(--warning-light);
+    border-radius: 4px;
+    padding: 6px 10px;
+  }
+
+  /* 履歴書テーブル */
+  .table-caption { font-size: 13px; font-weight: 700; color: var(--text02); margin: 0; }
+  .table-wrap { overflow-x: auto; }
+  .zk-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .zk-table th, .zk-table td {
+    border: 1px solid var(--ui-border01);
+    padding: 10px 12px;
+    text-align: left;
+    line-height: 1.6;
+    vertical-align: top;
+  }
+  .zk-table thead th { background: var(--ui-bg02); font-weight: 700; color: var(--text01); }
+  .zk-table tbody th { width: 36%; font-weight: 400; color: var(--text01); }
+  .zk-table td { color: var(--text01); word-break: break-all; }
+  .zk-table td.is-empty { color: var(--text03); }
+
+  /* 動画プレイヤー（既存ドロアーと同じ 624x320 / アジェンダ帯 + セクション開始点） */
+  .video-slot { flex: none; display: flex; justify-content: center; padding: 20px 24px 16px; }
+  .video {
+    position: relative;
+    width: 624px;
+    max-width: 100%;
+    height: 320px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #101314;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .video__placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    color: #9aa2a5;
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: center;
+    padding: 0 24px;
+  }
+  .video__placeholder strong { font-size: 13px; font-weight: 700; color: #cdd3d5; }
+  .video__controls {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    /* 点（bottom:24px + 点の -5px）がシークバーの線に乗るよう、行の中心を下端から25pxに置く */
+    height: 50px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 10px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
+    fill: rgba(255, 255, 255, 0.85);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  .video__scrub { flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.35); position: relative; }
+  .video__scrub::before { content: ''; position: absolute; inset: 0 82% 0 0; border-radius: 2px; background: #ffffff; }
+  .video__agenda { position: absolute; left: 0; bottom: 0; width: 100%; height: 18px; background: rgba(0, 0, 0, 0.8); }
+  .video__agenda-inner { position: absolute; top: 0; left: 2%; display: flex; width: 96%; }
+  .video__agenda-seg {
+    box-sizing: border-box;
+    height: 13px;
+    padding: 0 4px;
+    border-right: 1px solid rgba(255, 255, 255, 0.3);
+    min-width: 0;
+  }
+  .video__agenda-seg[data-first='true'] { border-left: 1px solid rgba(255, 255, 255, 0.3); }
+  .video__agenda-seg span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    line-height: 13px;
+    color: #ffffff;
+  }
+  .video__points { position: absolute; left: 2%; bottom: 24px; width: 96%; height: 4px; }
+  .video__point {
+    position: absolute;
+    bottom: -5px;
+    transform: translateX(-50%);
+    width: 12px;
+    height: 12px;
+    padding: 0;
+    border: 2px solid var(--interactive01);
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+  }
+  .video__point:hover { box-shadow: 0 0 3px 2px rgba(255, 255, 255, 0.9); }
+
+  /* 文字起こし（既存ドロアーと同じ体裁） */
+  .zk-tr__list { display: flex; flex-direction: column; gap: 16px; }
+  .zk-tr__group { display: flex; flex-direction: column; gap: 8px; }
+  .zk-tr__sep { display: flex; align-items: center; justify-content: center; gap: 16px; height: 16px; margin-bottom: 10px; }
+  .zk-tr__rule { height: 1px; flex: 1; background: var(--ui-border03); }
+  .zk-tr__sec {
+    font-family: Arial, 'Noto Sans JP', sans-serif;
+    font-size: 16px;
+    line-height: 1;
+    font-weight: 700;
+    color: #6f7476;
+  }
+  .zk-tr__turn { display: flex; flex-direction: column; gap: 4px; padding: 4px 24px; }
+  .zk-tr__meta { display: flex; align-items: center; gap: 8px; }
+  .zk-tr__time {
+    appearance: none;
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.25;
+    font-weight: 700;
+    color: var(--link01);
+    text-decoration: underline;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .zk-tr__speaker { font-size: 12px; line-height: 1.25; font-weight: 700; color: var(--text01); }
+  .zk-tr__text { font-size: 12px; line-height: 20px; color: var(--text01); }
+
+  /* 既存の Tab（layout="equal" / 下線型） */
+  .zk-tab {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding: 0 24px;
+  }
+  .zk-tab::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--ui-border01);
+  }
+  .zk-tab__item {
+    position: relative;
+    z-index: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    line-height: 24px;
+    color: var(--interactive02);
+    cursor: pointer;
+  }
+  .zk-tab__item::before { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 2px; }
+  .zk-tab__item:hover { color: var(--interactive01); }
+  .zk-tab__item[aria-selected='true'] { font-weight: 700; color: var(--interactive01); pointer-events: none; }
+  .zk-tab__item[aria-selected='true']::before { background: var(--interactive01); }
+
+  .disclaimer { color: var(--text02); font-size: 12px; line-height: 1.5; margin: 0; }
+
+  /* AI面接タブ: レポート / 品質確認 の切り替え（SegmentedControl） */
+  .zk-segmented {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    border-radius: 8px;
+    background: var(--ui-bg02);
+    padding: 4px;
+  }
+  .zk-segmented__item {
+    appearance: none;
+    border: 0;
+    min-height: 32px;
+    padding: 0 16px;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text01);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .zk-segmented__item:hover { background: var(--hover02); }
+  .zk-segmented__item[aria-selected='true'] { background: var(--ui-bg01); color: var(--interactive01); }
+  .zk-segmented__item[aria-selected='true']:hover { background: var(--ui-bg01); }
+  .view { display: flex; flex-direction: column; gap: 16px; }
+  .view[data-itab-panel='quality'] { gap: 28px; }
+
+  /* 既存の応募者レポート（isSidebar: ヘッダー gap-6 / pb-4、本文 gap-8） */
+  .report { display: flex; flex-direction: column; gap: 16px; }
+  .report__head { display: flex; flex-direction: column; gap: 24px; padding-bottom: 16px; }
+  .zk-transcript { display: flex; flex-direction: column; gap: 24px; }
+  .zk-transcript__head { display: flex; justify-content: flex-end; }
+  .report__title-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .report__title {
+    font-family: Arial, 'Noto Sans JP', sans-serif;
+    font-size: 24px;
+    line-height: 40px;
+    font-weight: 700;
+    color: var(--text01);
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin: 0;
+  }
+  .report__body { display: flex; flex-direction: column; gap: 32px; }
+  .zk-section { display: flex; flex-direction: column; gap: 24px; }
+  .zk-section__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .zk-section__title { font-size: 24px; line-height: 32px; font-weight: 700; color: var(--text01); margin: 0; }
+  .basic { display: flex; align-items: flex-start; gap: 24px; }
+  .basic__main { min-width: 0; flex: 1; }
+  .basic__photo {
+    width: 140px;
+    height: 180px;
+    flex: none;
+    border-radius: 4px;
+    background: var(--ui-bg02);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    fill: var(--icon02);
+  }
+  .zk-lv { display: flex; flex-direction: column; gap: 8px; }
+  .zk-lv__row { display: flex; align-items: flex-start; gap: 16px; }
+  .zk-lv__label { width: 132px; flex: none; font-size: 16px; line-height: 28px; font-weight: 700; color: var(--text01); }
+  .zk-lv__value { flex: 1; min-width: 0; font-size: 16px; line-height: 28px; color: var(--text01); }
+  .zk-groups { display: flex; flex-direction: column; gap: 24px; }
+  .zk-group { display: flex; flex-direction: column; gap: 8px; }
+  .zk-group__title { font-size: 16px; line-height: 24px; font-weight: 700; color: var(--text01); }
+  .zk-qa { display: flex; flex-direction: column; gap: 16px; }
+  .zk-qa__item { display: flex; flex-direction: column; gap: 4px; }
+  .zk-qa__q { font-size: 16px; line-height: 28px; font-weight: 700; color: var(--text01); }
+  .zk-qa__a { font-size: 16px; line-height: 28px; color: var(--text01); }
+
+  /* 品質確認 */
+  .block__head--tight { justify-content: flex-start; gap: 8px; }
+  .qinfo { display: inline-flex; fill: var(--icon01); cursor: help; }
+  .qchip {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text01);
+    white-space: nowrap;
+  }
+  .qchip--ok { background: #ccf4e1; }
+  .qchip--warn { background: #fcefb6; }
+  .qchip--danger { background: #f4bfcd; }
+
+  .qcards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .qcard {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border: 1px solid var(--ui-border01);
+    border-radius: 4px;
+    padding: 16px;
+  }
+  .qcard__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .qcard__title { display: flex; flex-direction: column; gap: 4px; }
+  .qcard__name { font-size: 14px; font-weight: 700; color: var(--text01); }
+  .qcard__count { font-size: 12px; color: var(--text02); }
+  .qcard__count strong { color: var(--text01); }
+  .qcard__list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 12px 0 0;
+    list-style: none;
+    border-top: 1px solid var(--ui-border01);
+  }
+  .qcard__list li { display: flex; flex-direction: column; gap: 2px; }
+  .qcard__loc { font-size: 12px; color: var(--text02); }
+  .qcard__text { font-size: 14px; color: var(--text01); }
+  .qcard__reason { font-size: 12px; line-height: 1.7; color: var(--text02); }
+  .qcard__empty { font-size: 13px; color: var(--text02); margin: 0; padding-top: 12px; border-top: 1px solid var(--ui-border01); }
+
+  .qlist { border: 1px solid var(--ui-border01); border-radius: 4px; overflow: hidden; }
+  .qrow + .qrow { border-top: 1px solid var(--ui-border01); }
+  .qrow > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .qrow > summary::-webkit-details-marker { display: none; }
+  .qrow > summary:hover { background: var(--ui-bg02); }
+  .qrow__left { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+  .qrow__name { font-size: 14px; font-weight: 700; color: var(--text01); }
+  .qrow__score { font-size: 17px; font-weight: 700; color: var(--text01); font-variant-numeric: tabular-nums; }
+  .qrow__toggle { display: inline-flex; align-items: center; gap: 2px; flex: none; font-size: 12px; color: var(--text02); fill: var(--icon01); }
+  .qrow__toggle svg { transition: transform 150ms ease; }
+  .qrow[open] .qrow__toggle svg { transform: rotate(180deg); }
+  .qrow__body {
+    border-top: 1px solid var(--ui-border01);
+    background: var(--ui-bg02);
+    padding: 14px 16px;
+    font-size: 14px;
+    line-height: 1.85;
+    color: var(--text02);
+  }
+
+  /* モーダル */
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(31, 33, 33, 0.45);
+  }
+  .modal {
+    width: 560px;
+    max-width: 100%;
+    background: var(--ui-bg01);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px -20px rgba(31, 33, 33, 0.55);
+  }
+  .modal__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px 14px 20px;
+    border-bottom: 1px solid var(--ui-border01);
+  }
+  .modal__title { font-size: 15px; font-weight: 700; margin: 0; }
+  .modal__video {
+    aspect-ratio: 16 / 9;
+    max-width: 100%;
+    background: #101314;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    color: #9aa2a5;
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: center;
+    padding: 0 24px;
+  }
+  .modal__video strong { color: #cdd3d5; font-size: 13px; }
+  .modal__foot { padding: 12px 20px; font-size: 12px; color: var(--text02); }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 120;
+    transform: translateX(-50%) translateY(8px);
+    background: var(--text01);
+    color: #ffffff;
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 12px 18px;
+    border-radius: 4px;
+    opacity: 0;
+    transition: opacity 160ms ease, transform 160ms ease;
+    pointer-events: none;
+    max-width: calc(100% - 32px);
+    text-align: center;
+  }
+  .toast.is-visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  :focus-visible { outline: 2px solid var(--interactive01); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toast, .drawer, .meta, .zk-textbtn svg { transition: none; }
+  }
+
+  @media (max-width: 640px) {
+    .drawer__header { padding: 12px 16px; }
+    .panel, .subpanel { padding: 16px 16px 28px; }
+    .subtabs { padding: 12px 16px 0; gap: 8px; }
+    .toptabs-wrap { padding: 10px 12px; }
+    .toptabs__item { font-size: 12px; padding: 0 6px; }
+    .chapter { padding: 16px 16px 8px; }
+    .ztable { grid-template-columns: minmax(0, 1fr) auto; }
+    .ztable__name, .ztable__lead, .ztable__action { grid-column: 1 / -1; }
+    .ztable__name { border-bottom: 0; padding-bottom: 0; }
+    .ztable__rating { grid-column: 1 / -1; border-bottom: 0; padding-top: 0; padding-bottom: 0; }
+    .ztable__lead { border-bottom: 0; padding-top: 2px; }
+    .ztable__action { justify-content: flex-start; padding-top: 0; }
+    .block__head--summary { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .basic { flex-direction: column; }
+    .zk-lv__row { flex-direction: column; gap: 2px; }
+    .zk-lv__label { width: auto; }
+    .zk-section__head, .report__title-row { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .report__title { white-space: normal; overflow: visible; text-overflow: clip; }
+    .zk-tr__turn { padding-left: 0; padding-right: 0; }
+    .zk-table tbody th { width: 42%; }
+  }
+</style>
+
+<div class="page">
+  <div class="meta">
+    <p class="meta__title">面談ログ ドロアーの再構成案（サンプルデータ）</p>
+    <p class="meta__text">現行のドロアーを、<span class="meta__path">.claude/logs/</span> のスクリーンショット4枚の構造に寄せて組み直したものです。常時表示だった動画プレイヤーをサマリー起点の導線に変え、「サマリー / AI面接 / 各種詳細」の3タブ構成にしています。ヘッダー上段（セッション選択・URLを共有・…メニュー）と、AI面接タブの動画プレイヤー・文字起こしは現行のままです。</p>
+    <p class="meta__text">募集は西松屋AP（<span class="meta__path">nishimatsuya-ap-v3</span>）の構成で、項目名・設問文はリポジトリのフィクスチャ（実データの写し）由来。回答・氏名・連絡先・日時・要約はすべて架空です。</p>
+    <p class="meta__text">実装で決まった内容を反映済み：各種詳細の集計バナーは廃止／フォームの設問・回答は本文スケール（16px・行間28px）／チャットは回答一覧をやめ応募者側と同じ会話ログの吹き出しに。</p>
+    <p class="meta__text">2026-10-17 更新：サマリータブを企業専用レポートのモック（<span class="meta__path">.claude/logs/harutaka_report_interactive_v1.html</span>）の構成に合わせました。jsontyper-component と company-web の既存部品だけで組んでいます：Heading / Table（評価観点の一覧。観点・EvaluationStar・所見・操作の4列）/ SummaryContent（AIの要約・評価理由・応募者の発言の本文）/ EvaluationStar（5段階の整数）/ Button（text・outline・fill）/ Divider / ChapterVideoModal（時刻ボタンでその時刻から再生）。動画のチャプターはサマリの話題行に統合し、ファーストビューにサマリと評価観点の一覧が収まる密度にしています。例文は新卒採用の面接に差し替えています（サマリータブのみ。AI面接・各種詳細は西松屋APのまま）。</p>
+  </div>
+
+  <div class="drawer" id="drawer">
+    <div class="drawer__header">
+      <div class="drawer__row">
+        <div class="drawer__session">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h15A1.5 1.5 0 0 1 21 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5v-15Zm1.8.3v14.4h14.4V4.8H4.8Zm1.7 2.2h5v5h-5v-5Zm7 0h4v1.6h-4V7Zm0 3.4h4V12h-4v-1.6ZM6.5 14h11v1.6h-11V14Zm0 3h11v1.6h-11V17Z"/></svg>
+          <div class="menu-anchor">
+            <button type="button" class="zk-select" id="session-select" aria-haspopup="listbox" aria-expanded="false">
+              <span class="zk-select__label" id="session-label">2026年09月03日 15:12のAI面接</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg>
+            </button>
+            <div class="menu menu--left menu--wide" id="session-menu" role="listbox" hidden>
+              <button type="button" class="menu__item" role="option" aria-selected="true" data-session="2026年09月03日 15:12のAI面接"><span>2026年09月03日 15:12のAI面接</span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9.55 17.6 3.9 11.95l1.4-1.4 4.25 4.25 9.15-9.15 1.4 1.4L9.55 17.6Z"/></svg></button>
+              <button type="button" class="menu__item" role="option" aria-selected="false" data-session="2026年08月27日 10:04のAI面接"><span>2026年08月27日 10:04のAI面接</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="drawer__actions">
+          <button type="button" class="zk-button" id="share-button"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M10.6 13.4a4.5 4.5 0 0 1 0-6.4l3-3a4.52 4.52 0 1 1 6.4 6.4l-1.5 1.5-1.2-1.2 1.5-1.5a2.83 2.83 0 0 0-4-4l-3 3a2.8 2.8 0 0 0 0 4l-1.2 1.2Zm2.8-2.8a4.5 4.5 0 0 1 0 6.4l-3 3a4.52 4.52 0 1 1-6.4-6.4l1.5-1.5 1.2 1.2-1.5 1.5a2.83 2.83 0 0 0 4 4l3-3a2.8 2.8 0 0 0 0-4l1.2-1.2Z"/></svg><span>URLを共有</span></button>
+          <div class="menu-anchor">
+            <button type="button" class="zk-iconbutton" id="more-button" aria-haspopup="menu" aria-expanded="false" aria-label="その他の操作"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+            <div class="menu menu--right" id="more-menu" role="menu" hidden>
+              <button type="button" class="menu__item" role="menuitem" data-action="差し戻し">差し戻し</button>
+              <button type="button" class="menu__item" role="menuitem" data-action="応募者向けレポートを開く">応募者向けレポートを開く</button>
+              <button type="button" class="menu__item" role="menuitem" data-action="企業向けレポート再解析">企業向けレポート再解析</button>
+              <button type="button" class="menu__item" role="menuitem" data-action="動画の再合成">動画の再合成</button>
+              <button type="button" class="menu__item" role="menuitem" data-action="面接回数をリセット">面接回数をリセット</button>
+            </div>
+          </div>
+          <button type="button" class="zk-iconbutton" id="expand-button" aria-label="全画面表示"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 4h6.5v1.8H5.8v4.7H4V4Zm9.5 0H20v6.5h-1.8V5.8h-4.7V4ZM4 13.5h1.8v4.7h4.7V20H4v-6.5Zm14.2 0H20V20h-6.5v-1.8h4.7v-4.7Z"/></svg></button>
+        </div>
+        <button type="button" class="drawer__close" id="close-button" aria-label="閉じる"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18.3 7.05 16.95 5.7 12 10.65 7.05 5.7 5.7 7.05 10.65 12 5.7 16.95l1.35 1.35L12 13.35l4.95 4.95 1.35-1.35L13.35 12l4.95-4.95Z"/></svg></button>
+      </div>
+      <div class="drawer__row">
+        <div class="applicant">
+          <h1 class="applicant__name">山田 花子</h1>
+          <span class="applicant__ats">ATS ID 8159</span>
+          <span class="applicant__email">hanako.yamada@example.com</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="toptabs-wrap">
+      <div class="toptabs" role="tablist" aria-label="レポートの表示切り替え">
+        <button type="button" class="toptabs__item" role="tab" aria-selected="true" data-tab="summary">サマリー</button>
+        <button type="button" class="toptabs__item" role="tab" aria-selected="false" data-tab="interview">AI面接</button>
+        <button type="button" class="toptabs__item" role="tab" aria-selected="false" data-tab="chatform">各種詳細</button>
+      </div>
+    </div>
+
+    <div class="drawer__body">
+      <div class="tabpane" data-panel="summary">
+        <div class="scroll">
+          <div class="panel">
+          <section class="block">
+            <h2 class="h3">サマリ</h2>
+            <p class="lead">体育会ボート部で全国5位／子供食堂を自ら立ち上げた学生。「人の成長支援」を軸に教育・人材を志望。</p>
+            <div class="topics">
+              <div class="topic" id="chapter-0">
+                <div class="topic__head">
+                  <h3 class="chapter__title">学生時代に力を入れたこと</h3>
+                  <button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0412"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:04:12〜</button>
+                  <button type="button" class="zk-textbtn zk-textbtn--small disclose" aria-expanded="false" aria-controls="ai-0" data-disclose="ai-0" data-open-label="AIの所見を見る" data-close-label="AIの所見を閉じる">AIの所見を見る <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></button>
+                </div>
+                <div class="sc topic__facts">
+                <div class="sc__item">成果は<b>全日本大学選手権5位</b>。チーム全員で練習を繰り返し、息を合わせることに注力した</div>
+                <div class="sc__item">役職は持たず、雑談や趣味の話で「話しやすい雰囲気を作る役割」を担った</div>
+                </div>
+                <div id="ai-0" class="topic__detail" hidden>
+                <div class="sc">
+                                <div class="sc__title">追加で見極めたい点</div>
+                <div class="sc__item">本人の工夫を問うと「チーム全員で声を掛け合った」に留まり、自分の行動と相手の反応は未確認<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0715"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:07:15〜</button></div>
+                <div class="sc__item">記録が伸び悩んだ原因は「練習量」「雰囲気」の列挙のみで、因果の整理は未確認<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0802"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:08:02〜</button></div>
+                <div class="sc__title">よかった点</div>
+                <div class="sc__item">成果と行動が対で語られ、結論から話せている</div>
+                </div>
+                </div>
+              </div>
+              <div class="topic" id="chapter-1">
+                <div class="topic__head">
+                  <h3 class="chapter__title">課外活動</h3>
+                  <button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0945"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:09:45〜</button>
+                  <button type="button" class="zk-textbtn zk-textbtn--small disclose" aria-expanded="false" aria-controls="ai-1" data-disclose="ai-1" data-open-label="AIの所見を見る" data-close-label="AIの所見を閉じる">AIの所見を見る <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></button>
+                </div>
+                <div class="sc topic__facts">
+                <div class="sc__item">誰かに頼まれたわけではなく「地域に必要だと思って」立ち上げた</div>
+                <div class="sc__item"><b>月2回の定期開催</b>まで運営体制を整えた</div>
+                </div>
+                <div id="ai-1" class="topic__detail" hidden>
+                <div class="sc">
+                                <div class="sc__title">追加で見極めたい点</div>
+                <div class="sc__item">運営で困ったこと・失敗した経験は「特に思いつかない」で未聴取<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t1130"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:11:30〜</button></div>
+                <div class="sc__title">よかった点</div>
+                <div class="sc__item">課題を見つけて自分から動いた主体的な動機が、具体的なエピソードで裏付けられている</div>
+                </div>
+                </div>
+              </div>
+              <div class="topic" id="chapter-2">
+                <div class="topic__head">
+                  <h3 class="chapter__title">志望動機</h3>
+                  <button type="button" class="zk-textbtn zk-textbtn--time" data-play="t1305"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:13:05〜</button>
+                  <button type="button" class="zk-textbtn zk-textbtn--small disclose" aria-expanded="false" aria-controls="ai-2" data-disclose="ai-2" data-open-label="AIの所見を見る" data-close-label="AIの所見を閉じる">AIの所見を見る <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></button>
+                </div>
+                <div class="sc topic__facts">
+                <div class="sc__item">軸は「人の成長を支援できる仕事」。人が成長していく場に携われることにやりがいを感じる</div>
+                <div class="sc__item">教育・人材業界を中心に活動中</div>
+                </div>
+                <div id="ai-2" class="topic__detail" hidden>
+                <div class="sc">
+                                <div class="sc__title">追加で見極めたい点</div>
+                <div class="sc__item">教育・人材業界でなければならない理由、具体的な職種のイメージは未確認</div>
+                <div class="sc__title">よかった点</div>
+                <div class="sc__item">ガクチカ・課外活動の経験と志望の軸がつながっている</div>
+                </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="block">
+            <div class="block__head block__head--summary">
+              <h2 class="h3">評価観点</h2>
+              <div class="block__tools">
+                <button type="button" class="zk-button" id="aspects-collapse">すべて閉じる</button>
+                <button type="button" class="zk-button zk-button--fill" id="aspects-expand">すべて展開</button>
+              </div>
+            </div>
+            <p class="caption">AI評価は参考情報です。最終的な判断は、動画・文字起こしをご確認のうえで行ってください。</p>
+            <div class="ztable" role="table" aria-label="評価観点">
+              <div class="ztable__group" role="rowgroup">回答の傾向<span class="ztable__group-note">面接全体の受け答えから見えた特徴</span></div>
+              <span class="ztable__cell ztable__name" role="cell">具体性</span>
+              <span class="ztable__cell ztable__rating" role="cell"><span class="stars" role="img" aria-label="5段階中3"><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="false" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="false" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg></span><span class="aspect__score">3<span>/5</span></span></span>
+              <span class="ztable__cell ztable__lead" role="cell">ガクチカは具体的。志望動機は一般論にとどまる。</span>
+              <span class="ztable__cell ztable__action" role="cell"><button type="button" class="zk-iconbtn disclose" aria-expanded="false" aria-controls="aspect-1" data-disclose="aspect-1" aria-label="評価理由を見る" data-open-label="評価理由を見る" data-close-label="評価理由を閉じる"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></button></span>
+              <div class="ztable__detail" id="aspect-1" hidden>
+                <div class="sc"><div class="sc__title">評価理由</div><p class="sc__text">全体を通じて具体的に話せている印象です。ガクチカのボート部のエピソードでは「全日本大学選手権で5位」という成果と「チーム全員で練習を繰り返し、息を合わせることに注力した」という行動が対で語られており、説得力がありました<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0412"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:04:12〜</button>。志望動機に関しては、「人の成長を支援できる仕事」という一般的な就活の軸しか引き出せなかったので、教育・人材業界でなければならない固有の理由までは踏み込めませんでした<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t1305"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:13:05〜</button>。</p><div class="sc__title">応募者の発言</div><div class="sc__item">「えー…そうですね…チーム全員で声を掛け合って、みんなで頑張ったという感じで…具体的にというと難しいんですが…」<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0715"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:07:15〜</button></div></div>
+              </div>
+              <span class="ztable__cell ztable__name" role="cell">一貫性</span>
+              <span class="ztable__cell ztable__rating" role="cell"><span class="stars" role="img" aria-label="5段階中3"><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="false" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="false" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg></span><span class="aspect__score">3<span>/5</span></span></span>
+              <span class="ztable__cell ztable__lead" role="cell">志望動機の軸は一貫。行動の動機説明にブレあり。</span>
+              <span class="ztable__cell ztable__action" role="cell"><button type="button" class="zk-iconbtn disclose" aria-expanded="false" aria-controls="aspect-2" data-disclose="aspect-2" aria-label="評価理由を見る" data-open-label="評価理由を見る" data-close-label="評価理由を閉じる"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></button></span>
+              <div class="ztable__detail" id="aspect-2" hidden>
+                <div class="sc"><div class="sc__title">評価理由</div><p class="sc__text">全体を通じてエピソードの一貫性はおおむね保たれていた印象です。子供食堂の立ち上げでは「誰かに頼まれたわけではなく、地域に必要だと思って始めた」という主体的な動機が語られていたのがよかったです<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0945"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:09:45〜</button>。ボート部を4年間続けられた理由に関しては、「一緒に頑張る仲間がいたことが大きい」という環境要因しか引き出せなかったので、自らの意思による行動なのか環境に支えられた行動なのかの説明が場面によって変わっていました<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0630"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:06:30〜</button>。</p><div class="sc__title">応募者の発言</div><div class="sc__item">「やっぱり一緒に頑張る仲間がいたことが大きくて、先輩や同期に恵まれていたので続けられました。」<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0630"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:06:30〜</button></div></div>
+              </div>
+              <span class="ztable__cell ztable__name" role="cell">レスポンス</span>
+              <span class="ztable__cell ztable__rating" role="cell"><span class="stars" role="img" aria-label="5段階中3"><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="false" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="false" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg></span><span class="aspect__score">3<span>/5</span></span></span>
+              <span class="ztable__cell ztable__lead" role="cell">即答の瞬発力はある。答えにくい質問は短く流す傾向。</span>
+              <span class="ztable__cell ztable__action" role="cell"><button type="button" class="zk-iconbtn disclose" aria-expanded="false" aria-controls="aspect-3" data-disclose="aspect-3" aria-label="評価理由を見る" data-open-label="評価理由を見る" data-close-label="評価理由を閉じる"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></button></span>
+              <div class="ztable__detail" id="aspect-3" hidden>
+                <div class="sc"><div class="sc__title">評価理由</div><p class="sc__text">全体を通じて即答の瞬発力はあった印象です。役割を問われた際は「話しやすい雰囲気を作る役割」とテンポよく即答できていました<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0540"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:05:40〜</button>。失敗経験を問われた場面に関しては、「特に思いつかない」という短い回答しか引き出せなかったので、答えにくい質問への深掘り耐性は見極めきれませんでした<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t1130"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:11:30〜</button>。</p><div class="sc__title">応募者の発言</div><div class="sc__item">「挑戦は…子供食堂ですね。やったことがないから面白そうだと思って。大きな失敗というのは、特に思いつかないです。」<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t1130"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:11:30〜</button></div></div>
+              </div>
+              <div class="ztable__group" role="rowgroup">自社の評価軸との適合<span class="ztable__group-note">募集で設定した評価観点に対する評価</span></div>
+              <span class="ztable__cell ztable__name" role="cell">伝達力</span>
+              <span class="ztable__cell ztable__rating" role="cell"><span class="stars" role="img" aria-label="5段階中4"><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="false" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg></span><span class="aspect__score">4<span>/5</span></span></span>
+              <span class="ztable__cell ztable__lead" role="cell">結論先行は◎。深掘りで回答が抽象化し具体が弱い。</span>
+              <span class="ztable__cell ztable__action" role="cell"><button type="button" class="zk-iconbtn disclose" aria-expanded="false" aria-controls="aspect-4" data-disclose="aspect-4" aria-label="評価理由を見る" data-open-label="評価理由を見る" data-close-label="評価理由を閉じる"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></button></span>
+              <div class="ztable__detail" id="aspect-4" hidden>
+                <div class="sc"><div class="sc__title">評価理由</div><p class="sc__text">結論から話す型は身についており、役割を問われた際も「話しやすい雰囲気を作る役割」と要点を押さえて即答できていました<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0540"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:05:40〜</button>。一方でその内容を深掘りされると「チーム全員で声を掛け合って、みんなで頑張った」という主語の大きい表現に流れ、自分自身が具体的に何を言い、相手がどう反応したのかまでは語られませんでした<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0715"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:07:15〜</button>。準備された内容を分かりやすく伝える力はありますが、双方向のやり取りを描写する解像度には伸びしろがあります。</p><div class="sc__title">応募者の発言</div><div class="sc__item">「特に役職はなかったんですが、みんなが話しやすい雰囲気を作る役割だったと思います。」<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0540"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:05:40〜</button></div></div>
+              </div>
+              <span class="ztable__cell ztable__name" role="cell">論理的思考力</span>
+              <span class="ztable__cell ztable__rating" role="cell"><span class="stars" role="img" aria-label="5段階中3"><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="false" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="false" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg></span><span class="aspect__score">3<span>/5</span></span></span>
+              <span class="ztable__cell ztable__lead" role="cell">結論先行は◎。深掘り時に因果の接続が崩れる。</span>
+              <span class="ztable__cell ztable__action" role="cell"><button type="button" class="zk-iconbtn disclose" aria-expanded="false" aria-controls="aspect-5" data-disclose="aspect-5" aria-label="評価理由を見る" data-open-label="評価理由を見る" data-close-label="評価理由を閉じる"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></button></span>
+              <div class="ztable__detail" id="aspect-5" hidden>
+                <div class="sc"><div class="sc__title">評価理由</div><p class="sc__text">想定内の質問には結論から筋道立てて答えられており、ガクチカの成果と取り組みの対応関係も明確でした<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0412"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:04:12〜</button>。一方、記録が伸び悩んだ原因を問う想定外の深掘りでは「色々あって、練習量とか、あと雰囲気とか」と要因が並列に並ぶのみで、<b>課題→原因→打ち手→結果の因果関係</b>までは整理されませんでした<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0802"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:08:02〜</button>。準備された回答の構成力は高い一方、その場で構造化して考える力は今回のやり取りだけでは見極めきれていません。</p><div class="sc__title">応募者の発言</div><div class="sc__item">「原因は…色々あって、練習量とか、あと雰囲気とか…結果的には全員で乗り越えられたと思います。」<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0802"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:08:02〜</button></div></div>
+              </div>
+              <span class="ztable__cell ztable__name" role="cell">主体性</span>
+              <span class="ztable__cell ztable__rating" role="cell"><span class="stars" role="img" aria-label="5段階中4"><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="true" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg><svg viewBox="0 0 24 24" data-filled="false" aria-hidden="true"><path d="m12 17.3-5.1 3.1 1.4-5.8L3.8 10.7l5.9-.5L12 4.7l2.3 5.5 5.9.5-4.5 3.9 1.4 5.8L12 17.3Z"/></svg></span><span class="aspect__score">4<span>/5</span></span></span>
+              <span class="ztable__cell ztable__lead" role="cell">自発的な行動が習慣化。今回の強み。</span>
+              <span class="ztable__cell ztable__action" role="cell"><button type="button" class="zk-iconbtn disclose" aria-expanded="false" aria-controls="aspect-6" data-disclose="aspect-6" aria-label="評価理由を見る" data-open-label="評価理由を見る" data-close-label="評価理由を閉じる"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></button></span>
+              <div class="ztable__detail" id="aspect-6" hidden>
+                <div class="sc"><div class="sc__title">評価理由</div><p class="sc__text">子供食堂を「誰かに頼まれたわけではなく、地域に必要だと思って」自ら立ち上げ、月2回の定期開催まで運営体制を構築しており<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0945"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:09:45〜</button>、依頼される前に課題を見つけて動く姿勢が具体的なエピソードで裏付けられています。一方、ボート部を4年間継続できた理由については「一緒に頑張る仲間がいたことが大きい」と環境要因への言及が中心で<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0630"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:06:30〜</button>、大きな失敗・リスクを取った経験の言及も今回は引き出せていません<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t1130"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:11:30〜</button>。</p><div class="sc__title">応募者の発言</div><div class="sc__item">「学生団体で子供食堂を立ち上げて、月2回の定期開催まで持っていきました。誰かに頼まれたわけではなく、地域に必要だと思って始めました。」<button type="button" class="zk-textbtn zk-textbtn--time" data-play="t0945"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>00:09:45〜</button></div></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="block">
+            <h2 class="h3">情報収集項目</h2>
+            <div class="table-wrap">
+              <table class="zk-table">
+                <thead><tr><th scope="col">項目</th><th scope="col">内容</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">志望動機・志望業界</th><td>「人の成長を支援できる仕事」を軸に、教育・人材業界を中心に活動中。</td></tr>
+                  <tr><th scope="row">希望職種・勤務地</th><td class="is-empty">-</td></tr>
+                  <tr><th scope="row">他社の選考状況</th><td class="is-empty">-</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabpane" data-panel="interview" hidden>
+
+      <div class="video-slot">
+        <div class="video">
+          <div class="video__placeholder">
+            <strong>録画の再生領域</strong>
+            <span>実画面では面接の録画が再生され、下のシークバーにアジェンダ帯とセクション開始点が重なります。<br>この再現ページに動画データはありません。</span>
+          </div>
+          <div class="video__controls">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>
+            <span>0:00</span>
+            <div class="video__scrub"></div>
+            <span>3:10</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9v6h4l5 5V4L8 9H4Zm13.5 3a4.5 4.5 0 0 0-2.5-4.03v8.05A4.5 4.5 0 0 0 17.5 12Z"/></svg>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5v2H6v3H4Zm11-5h5v5h-2V6h-3V4ZM4 15h2v3h3v2H4v-5Zm14 0h2v5h-5v-2h3v-3Z"/></svg>
+          </div>
+          <div class="video__points"><button type="button" class="video__point" style="left:0.00%" aria-label="自己紹介" title="自己紹介"></button><button type="button" class="video__point" style="left:16.32%" aria-label="志望動機について" title="志望動機について"></button><button type="button" class="video__point" style="left:34.21%" aria-label="過去の職歴について" title="過去の職歴について"></button><button type="button" class="video__point" style="left:56.84%" aria-label="勤務条件の確認" title="勤務条件の確認"></button><button type="button" class="video__point" style="left:68.42%" aria-label="土日祝の出勤について" title="土日祝の出勤について"></button><button type="button" class="video__point" style="left:86.84%" aria-label="質問・終わりに" title="質問・終わりに"></button></div>
+          <div class="video__agenda"><div class="video__agenda-inner"><div class="video__agenda-seg" data-first="true" style="width:16.32%" title="自己紹介"><span>自己紹介</span></div><div class="video__agenda-seg" style="width:17.89%" title="志望動機について"><span>志望動機について</span></div><div class="video__agenda-seg" style="width:22.63%" title="過去の職歴について"><span>過去の職歴について</span></div><div class="video__agenda-seg" style="width:11.58%" title="勤務条件の確認"><span>勤務条件の確認</span></div><div class="video__agenda-seg" style="width:18.42%" title="土日祝の出勤について"><span>土日祝の出勤について</span></div><div class="video__agenda-seg" style="width:13.16%" title="質問・終わりに"><span>質問・終わりに</span></div></div></div>
+        </div>
+      </div>
+
+      <div class="zk-tab" role="tablist" aria-label="面談ログの内容">
+        <button type="button" class="zk-tab__item" role="tab" aria-selected="true" data-itab="report">レポート</button>
+        <button type="button" class="zk-tab__item" role="tab" aria-selected="false" data-itab="quality">品質確認</button>
+      </div>
+        <div class="scroll">
+          <div class="panel panel--below-video">
+
+          <div class="view" data-itab-panel="report">
+            <p class="disclaimer">AIが生成した情報のため、不正確な点や誤りが含まれる可能性があります。予めご了承ください。</p>
+
+            <div class="report">
+              <div class="report__head">
+                <div class="zk-segmented" role="tablist" aria-label="レポート切り替え">
+                  <button type="button" class="zk-segmented__item" role="tab" aria-selected="true" data-view="report">レポート</button>
+                  <button type="button" class="zk-segmented__item" role="tab" aria-selected="false" data-view="transcript">文字起こし</button>
+                </div>
+                <div class="report__title-row" id="report-title-row">
+                  <h2 class="report__title">応募者レポート（山田 花子さん）</h2>
+                  <button type="button" class="zk-button" id="pdf-button"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2.5v11.19l-3.72-3.72-1.06 1.06L12 15.81l4.78-4.78-1.06-1.06L12 13.69V2.5h-1.5Zm.75 0h-1.5v.02h1.5V2.5ZM3.5 16.5V20h17v-3.5H22V21a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-4.5h1.5Z"/></svg><span>PDFをダウンロード</span></button>
+                </div>
+              </div>
+
+              <div class="report__body" data-view-panel="report">
+
+              <section class="zk-section">
+                <div class="zk-section__head">
+                  <h3 class="zk-section__title">基本情報</h3>
+                  <button type="button" class="zk-button" data-copy-target="copy-basic"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15.5 2.5h-9a1 1 0 0 0-1 1v1.5H7V4h8v10h-1.5v1.5H15a1 1 0 0 0 1-1V3.5a1 1 0 0 0-.5-1Zm-3 4h-9a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-13a1 1 0 0 0-1-1Zm-.5 13.5h-8V8h8v12Z"/></svg><span>クリップボードにコピー</span></button>
+                </div>
+                <div class="basic">
+                  <div class="basic__main"><div class="zk-lv">
+                  <div class="zk-lv__row"><div class="zk-lv__label">メールアドレス</div><div class="zk-lv__value">hanako.yamada@example.com</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">氏名</div><div class="zk-lv__value">山田 花子</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">氏名（フリガナ）</div><div class="zk-lv__value">ヤマダ ハナコ</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">生年月日</div><div class="zk-lv__value">1992年4月18日</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">性別</div><div class="zk-lv__value">女性</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">電話番号</div><div class="zk-lv__value">090-0000-0000</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">郵便番号</div><div class="zk-lv__value">660-0881</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">都道府県</div><div class="zk-lv__value">兵庫県</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">市区町村</div><div class="zk-lv__value">尼崎市</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">番地</div><div class="zk-lv__value">昭和通2-0-0</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">建物・部屋番号</div><div class="zk-lv__value">サンプルハイツ203</div></div>
+                </div></div>
+                  <div class="basic__photo" aria-label="応募者写真（未連携）"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 1.8c-3.6 0-7.2 1.8-7.2 4.05V21h14.4v-3.15c0-2.25-3.6-4.05-7.2-4.05Z"/></svg></div>
+                </div>
+              </section>
+
+              <section class="zk-section">
+                <div class="zk-section__head">
+                  <h3 class="zk-section__title">学歴</h3>
+                  <button type="button" class="zk-button" data-copy-target="copy-education"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15.5 2.5h-9a1 1 0 0 0-1 1v1.5H7V4h8v10h-1.5v1.5H15a1 1 0 0 0 1-1V3.5a1 1 0 0 0-.5-1Zm-3 4h-9a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-13a1 1 0 0 0-1-1Zm-.5 13.5h-8V8h8v12Z"/></svg><span>クリップボードにコピー</span></button>
+                </div>
+                <div class="zk-groups">
+                  <div class="zk-group"><div class="zk-group__title">学歴1</div><div class="zk-lv">
+                  <div class="zk-lv__row"><div class="zk-lv__label">学校種別</div><div class="zk-lv__value">大学</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">学校名</div><div class="zk-lv__value">サンプル大学</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">学部・学科</div><div class="zk-lv__value">文学部 日本文学科</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">在籍期間</div><div class="zk-lv__value">2011年4月〜2015年3月</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">在籍状況</div><div class="zk-lv__value">卒業</div></div>
+                </div></div>
+                  <div class="zk-group"><div class="zk-group__title">学歴2</div><div class="zk-lv">
+                  <div class="zk-lv__row"><div class="zk-lv__label">学校種別</div><div class="zk-lv__value">高等学校</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">学校名</div><div class="zk-lv__value">兵庫県立サンプル高等学校</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">学部・学科</div><div class="zk-lv__value">普通科</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">在籍期間</div><div class="zk-lv__value">2008年4月〜2011年3月</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">在籍状況</div><div class="zk-lv__value">卒業</div></div>
+                </div></div>
+                </div>
+              </section>
+
+              <section class="zk-section">
+                <div class="zk-section__head">
+                  <h3 class="zk-section__title">職歴</h3>
+                  <button type="button" class="zk-button" data-copy-target="copy-work"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15.5 2.5h-9a1 1 0 0 0-1 1v1.5H7V4h8v10h-1.5v1.5H15a1 1 0 0 0 1-1V3.5a1 1 0 0 0-.5-1Zm-3 4h-9a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-13a1 1 0 0 0-1-1Zm-.5 13.5h-8V8h8v12Z"/></svg><span>クリップボードにコピー</span></button>
+                </div>
+                <div class="zk-groups">
+                  <div class="zk-group"><div class="zk-group__title">職歴1</div><div class="zk-lv">
+                  <div class="zk-lv__row"><div class="zk-lv__label">雇用形態</div><div class="zk-lv__value">パート・アルバイト</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">企業名</div><div class="zk-lv__value">株式会社サンプルストア</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">職種名</div><div class="zk-lv__value">販売スタッフ（レジ・品出し）</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">在職期間</div><div class="zk-lv__value">2019年4月〜2023年3月</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">在職状況</div><div class="zk-lv__value">退職</div></div>
+                </div></div>
+                  <div class="zk-group"><div class="zk-group__title">職歴2</div><div class="zk-lv">
+                  <div class="zk-lv__row"><div class="zk-lv__label">雇用形態</div><div class="zk-lv__value">正社員</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">企業名</div><div class="zk-lv__value">サンプル商事株式会社</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">職種名</div><div class="zk-lv__value">一般事務</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">在職期間</div><div class="zk-lv__value">2015年4月〜2019年3月</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">在職状況</div><div class="zk-lv__value">退職</div></div>
+                </div></div>
+                </div>
+              </section>
+
+              <section class="zk-section">
+                <div class="zk-section__head">
+                  <h3 class="zk-section__title">勤務条件確認</h3>
+                  <button type="button" class="zk-button" data-copy-target="copy-chat"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15.5 2.5h-9a1 1 0 0 0-1 1v1.5H7V4h8v10h-1.5v1.5H15a1 1 0 0 0 1-1V3.5a1 1 0 0 0-.5-1Zm-3 4h-9a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-13a1 1 0 0 0-1-1Zm-.5 13.5h-8V8h8v12Z"/></svg><span>クリップボードにコピー</span></button>
+                </div>
+                <div class="zk-qa">
+                  <div class="zk-qa__item"><div class="zk-qa__q">それではまず、勤務条件をお伺いします。 **【必ずお読みください】** ・ご応募は1店舗のみとなります。 ・シフトや勤務時間、休日などを順にお答えください。 ・ご希望と条件が合わない場合は、その時点でご案内を終了します。 ・すべての条件を満たした場合のみ、AI面接に進みます。 ・ご回答によっては、お電話（携帯電話）で確認させていただくことがあります。あらかじめご了承ください。 ご希望を選択してお進みください。 **長期スタッフ（3〜6か月の期間限定含む）**</div><div class="zk-qa__a">10:00〜13:00</div></div>
+                  <div class="zk-qa__item"><div class="zk-qa__q">ご応募には「高校を卒業している」ことが条件です。条件を満たしていますか？</div><div class="zk-qa__a">満たしている</div></div>
+                  <div class="zk-qa__item"><div class="zk-qa__q">勤務期間は、6か月以上長期となります。 ※長期が難しい場合は、最短3か月〜最長6か月の短期勤務もご相談いただけます。</div><div class="zk-qa__a">問題ありません</div></div>
+                  <div class="zk-qa__item"><div class="zk-qa__q">1日3時間程度、週2日〜の勤務は可能ですか？</div><div class="zk-qa__a">勤務できます</div></div>
+                  <div class="zk-qa__item"><div class="zk-qa__q">月20〜30時間程度、給与は平均で3万円程度の勤務となりますが、よろしいですか？</div><div class="zk-qa__a">問題ありません</div></div>
+                  <div class="zk-qa__item"><div class="zk-qa__q">土日は月に2〜3回ほど出勤いただくことは可能ですか？ ※GW・お盆・年末年始は交代制での勤務となります。詳しくは面接でご確認いただけます。</div><div class="zk-qa__a">勤務できます</div></div>
+                </div>
+              </section>
+
+              <section class="zk-section">
+                <div class="zk-section__head">
+                  <h3 class="zk-section__title">勤務情報</h3>
+                  <button type="button" class="zk-button" data-copy-target="copy-form"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15.5 2.5h-9a1 1 0 0 0-1 1v1.5H7V4h8v10h-1.5v1.5H15a1 1 0 0 0 1-1V3.5a1 1 0 0 0-.5-1Zm-3 4h-9a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-13a1 1 0 0 0-1-1Zm-.5 13.5h-8V8h8v12Z"/></svg><span>クリップボードにコピー</span></button>
+                </div>
+                <div class="zk-groups">
+                  <div class="zk-group"><div class="zk-group__title">雇用について</div><div class="zk-lv">
+                  <div class="zk-lv__row"><div class="zk-lv__label">今回の募集は長期契約（3〜6か月の期間限定含む）でのご応募となります。</div><div class="zk-lv__value">確認しました</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">（期間限定の場合）いつまで勤務可能でしょうか。</div><div class="zk-lv__value">回答なし</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">当社の雇用契約は6か月間です。入社後3か月間の試用期間を経て、双方の合意のうえで更新します。そのため勤務状況によっては、契約を更新できない場合があります。あらかじめご了承ください。</div><div class="zk-lv__value">確認しました</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">雇用期間中であっても、次のいずれかに該当する場合は、30日前の解雇予告、または採用日から14日以内の採用取り消しを行う場合があります。 ・勤務態度が著しく不良な場合 ・会社に損害を与えた場合 ・業務遂行能力が不十分と会社が判断した場合</div><div class="zk-lv__value">確認しました</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">退職を申し出る場合、退職日の30日前までには申し出てください。</div><div class="zk-lv__value">確認しました</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">採用されますと当社のマニュアル、及び就業規則に基づいて勤務していただきます。</div><div class="zk-lv__value">確認しました</div></div>
+                </div></div>
+                  <div class="zk-group"><div class="zk-group__title">通勤について</div><div class="zk-lv">
+                  <div class="zk-lv__row"><div class="zk-lv__label">通勤は片道どのくらいかかりますか？例：1時間</div><div class="zk-lv__value">約15分</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">通勤は、原則として申請した手段のみとなります。変更が必要な場合は、必ず店長にお申し出ください。</div><div class="zk-lv__value">確認しました</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">店舗への主な通勤手段を1つお選びください。</div><div class="zk-lv__value">自転車</div></div>
+                </div></div>
+                  <div class="zk-group"><div class="zk-group__title">車、バイク、原付通勤の方</div><div class="zk-lv">
+                  <div class="zk-lv__row"><div class="zk-lv__label">車・バイク・原付で通勤する場合の交通費は、自宅から店舗までの距離が地図アプリでの計測で2km以上ある場合に、上限8,000円まで支給します。上限を超えた分は自己負担となります。</div><div class="zk-lv__value">確認しました</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">ガソリン代は市場相場をもとに毎月計算するため、同じ出勤日数でも交通費は月によって変わります。なお、普通自動車・軽自動車・二輪車によっても単価が異なります。</div><div class="zk-lv__value">確認しました</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">車・バイクで通勤する場合は、以下の条件を満たす任意保険への加入と、保険証書の写しの提出が必要です。 ・対人：無制限 ・対物：500万円以上 ・入社後も継続して有効であること</div><div class="zk-lv__value">確認しました</div></div>
+                </div></div>
+                  <div class="zk-group"><div class="zk-group__title">公共交通機関の方</div><div class="zk-lv">
+                  <div class="zk-lv__row"><div class="zk-lv__label">最寄りの駅（バス停）の名称を教えてください。</div><div class="zk-lv__value">回答なし</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">自宅から店舗までの距離が地図アプリの計測で2km未満の場合、公共交通機関を利用しても、交通費は支給されません。</div><div class="zk-lv__value">確認しました</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">1か月の出勤日数が19日以上の場合は、8,000円を上限として定期代が支給されます。1か月の出勤日数が18日以下の場合は、8,000円を上限として「1日の通勤費×出勤日数の額」と「1か月の定期代」の低いほうの金額が支給されます。</div><div class="zk-lv__value">確認しました</div></div>
+                </div></div>
+                  <div class="zk-group"><div class="zk-group__title">自転車通勤の方</div><div class="zk-lv">
+                  <div class="zk-lv__row"><div class="zk-lv__label">店舗まで2㎞以上の場合は、出勤日数に応じて交通費が変動し、19日以上の出勤で満額1,000円が支払われます。</div><div class="zk-lv__value">確認しました</div></div>
+                </div></div>
+                  <div class="zk-group"><div class="zk-group__title">勤務の時間帯について</div><div class="zk-lv">
+                  <div class="zk-lv__row"><div class="zk-lv__label">当店の営業時間は、10:00〜19:00です。この間の時間で最長で何時から何時まで勤務が可能ですか？</div><div class="zk-lv__value">10:00〜16:00</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">逆に店舗の状況によって、応募時間よりも短い時間の勤務をお願いする場合もありますがよろしいですか？</div><div class="zk-lv__value">はい</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">曜日や月によって出勤できる時間帯が変わる場合があれば教えてください。</div><div class="zk-lv__value">月末の週は別の予定があり、水曜日の出勤が難しい場合があります。</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">週何日程度出勤が可能ですか？</div><div class="zk-lv__value">週3日</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">当社では1週間の合計時間数を社内規定で40時間までとしていますので、あらかじめご了承ください。</div><div class="zk-lv__value">確認しました</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">日本国内での就労に制限や条件はございますか？（法令に基づき、すべての応募者の方に確認しています。）</div><div class="zk-lv__value">制限なし</div></div>
+                </div></div>
+                  <div class="zk-group"><div class="zk-group__title">保険について</div><div class="zk-lv">
+                  <div class="zk-lv__row"><div class="zk-lv__label">希望する週の勤務時間合計は20時間以上ですか？</div><div class="zk-lv__value">いいえ</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">**週20時間を上回る場合** 勤務時間が週20時間以上になるため、社会保険への加入が法的に義務付けられますのでご了承ください。保険加入で入社した方が保険加入条件を満たさなくなった場合は保険を抜けることになります。</div><div class="zk-lv__value">回答なし</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">**保険について最終確認** あなたは**社会保険加入**となります。 よろしいですか？</div><div class="zk-lv__value">回答なし</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">**週20時間を下回る場合** 週20時間を下回るため、社会保険加入の対象外となりますのでご了承ください。なお入社後に週20時間以上の勤務が継続する場合は、途中から社会保険への加入が必要となります。</div><div class="zk-lv__value">確認しました</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">**保険について最終確認** あなたは**社会保険非加入**となります。 よろしいですか？</div><div class="zk-lv__value">確認しました</div></div>
+                </div></div>
+                  <div class="zk-group"><div class="zk-group__title">休日の希望について</div><div class="zk-lv">
+                  <div class="zk-lv__row"><div class="zk-lv__label">希望する休日の曜日があれば教えてください。</div><div class="zk-lv__value">日曜日、祝日</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">学生の方の場合、実習等による長期休みの予定がありましたら教えてください。</div><div class="zk-lv__value">回答なし</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">土日祝日に関してはどのような勤務が可能ですか？</div><div class="zk-lv__value">月半分程度</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">GWやお盆、年末年始も交代制になりますが、勤務は可能ですか？当店は年中無休です。</div><div class="zk-lv__value">勤務可能</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">上記の質問で勤務不可の場合、理由を入力してください。</div><div class="zk-lv__value">回答なし</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">毎月21日〜翌月20日までの月単位のシフトを作成します。作成前にどうしても必要な休みの希望を募ります。その休み希望以外はこちらで決めさせて頂きます。</div><div class="zk-lv__value">確認しました</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">急な欠員が出た場合などでお休みの当日になってから出勤をお願いすることがあります。逆にあなたが事情により急に出勤できなくなった場合でも対応しますのでできるだけご協力お願いします。</div><div class="zk-lv__value">確認しました</div></div>
+                </div></div>
+                  <div class="zk-group"><div class="zk-group__title">他店応援について</div><div class="zk-lv">
+                  <div class="zk-lv__row"><div class="zk-lv__label">この店舗の近くに〇〇店、△△店があるのですが、ご存じですか？</div><div class="zk-lv__value">はい</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">近隣店舗への応援は可能ですか？</div><div class="zk-lv__value">可</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">応援が可能な場合、店舗名を教えてください。</div><div class="zk-lv__value">サンプル尼崎店、サンプル西宮店</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">応援可能な頻度や特記事項などございましたら教えてください。</div><div class="zk-lv__value">月1〜2回程度であれば対応できます。</div></div>
+                </div></div>
+                  <div class="zk-group"><div class="zk-group__title">収入希望額について</div><div class="zk-lv">
+                  <div class="zk-lv__row"><div class="zk-lv__label">一か月の収入の希望額はありますか？</div><div class="zk-lv__value">はい</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">一か月の収入の希望額がある場合、金額を教えてください。例：3万円</div><div class="zk-lv__value">月4万円程度</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">最低でも必要な金額はありますか？</div><div class="zk-lv__value">特になし</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">最低でも必要な金額がある場合、金額を教えてください。例：3万円</div><div class="zk-lv__value">回答なし</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">扶養の範囲内での勤務など年収の制限はありますか？</div><div class="zk-lv__value">はい</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">年収の制限がある場合、金額を教えてください。例：200万円</div><div class="zk-lv__value">106万円</div></div>
+                  <div class="zk-lv__row"><div class="zk-lv__label">ご案内となりますが、当社では入社6か月経過すると有給休暇が出勤日数に応じて支給されます。また、業績によりますが夏と冬の年2回支給の賞与制度があります。入社して一年経過後の夏または冬に支給されます。</div><div class="zk-lv__value">確認しました</div></div>
+                </div></div>
+                  <div class="zk-group"><div class="zk-group__title">ご質問等</div><div class="zk-lv">
+                  <div class="zk-lv__row"><div class="zk-lv__label">応募に関して、何か質問等ございましたらご記入ください。</div><div class="zk-lv__value">制服の貸与はありますか。また、勤務開始の時期はいつ頃を想定されていますでしょうか。</div></div>
+                </div></div>
+                </div>
+              </section>
+              </div>
+
+              <div class="zk-transcript" data-view-panel="transcript" hidden>
+                <div class="zk-transcript__head">
+                  <button type="button" class="zk-button" data-copy-target="copy-transcript"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15.5 2.5h-9a1 1 0 0 0-1 1v1.5H7V4h8v10h-1.5v1.5H15a1 1 0 0 0 1-1V3.5a1 1 0 0 0-.5-1Zm-3 4h-9a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-13a1 1 0 0 0-1-1Zm-.5 13.5h-8V8h8v12Z"/></svg><span>クリップボードにコピー</span></button>
+                </div>
+                <div class="zk-tr__list">
+                <div class="zk-tr__group">
+                  <div class="zk-tr__sep"><span class="zk-tr__rule"></span><span class="zk-tr__sec">自己紹介</span><span class="zk-tr__rule"></span></div>
+                  <div class="zk-tr__turn">
+                    <div class="zk-tr__meta"><button type="button" class="zk-tr__time">00:00:00</button><span class="zk-tr__speaker">田中 美咲</span></div>
+                    <div class="zk-tr__text">本日はお時間をいただきありがとうございます。面接を担当します、田中美咲と申します。よろしくお願いいたします。</div>
+                  </div>
+                  <div class="zk-tr__turn">
+                    <div class="zk-tr__meta"><button type="button" class="zk-tr__time">00:00:12</button><span class="zk-tr__speaker">山田 花子</span></div>
+                    <div class="zk-tr__text">よろしくお願いいたします。</div>
+                  </div>
+                  <div class="zk-tr__turn">
+                    <div class="zk-tr__meta"><button type="button" class="zk-tr__time">00:00:15</button><span class="zk-tr__speaker">田中 美咲</span></div>
+                    <div class="zk-tr__text">それでは、はじめにお名前を教えてください。</div>
+                  </div>
+                  <div class="zk-tr__turn">
+                    <div class="zk-tr__meta"><button type="button" class="zk-tr__time">00:00:20</button><span class="zk-tr__speaker">山田 花子</span></div>
+                    <div class="zk-tr__text">山田花子と申します。</div>
+                  </div>
+                </div>
+                <div class="zk-tr__group">
+                  <div class="zk-tr__sep"><span class="zk-tr__rule"></span><span class="zk-tr__sec">志望動機について</span><span class="zk-tr__rule"></span></div>
+                  <div class="zk-tr__turn">
+                    <div class="zk-tr__meta"><button type="button" class="zk-tr__time">00:00:31</button><span class="zk-tr__speaker">田中 美咲</span></div>
+                    <div class="zk-tr__text">今回、当店にご応募いただいたきっかけを教えてください。</div>
+                  </div>
+                  <div class="zk-tr__turn">
+                    <div class="zk-tr__meta"><button type="button" class="zk-tr__time">00:00:38</button><span class="zk-tr__speaker">山田 花子</span></div>
+                    <div class="zk-tr__text">自宅から自転車で通える距離にあることと、以前から子ども服を買いに来ていて、店内の雰囲気が明るいと感じていたためです。前職でも接客をしていたので、その経験を活かせると思い応募しました。</div>
+                  </div>
+                </div>
+                <div class="zk-tr__group">
+                  <div class="zk-tr__sep"><span class="zk-tr__rule"></span><span class="zk-tr__sec">過去の職歴について</span><span class="zk-tr__rule"></span></div>
+                  <div class="zk-tr__turn">
+                    <div class="zk-tr__meta"><button type="button" class="zk-tr__time">00:01:05</button><span class="zk-tr__speaker">田中 美咲</span></div>
+                    <div class="zk-tr__text">ありがとうございます。接客のご経験について、もう少し詳しく教えていただけますか。</div>
+                  </div>
+                  <div class="zk-tr__turn">
+                    <div class="zk-tr__meta"><button type="button" class="zk-tr__time">00:01:12</button><span class="zk-tr__speaker">山田 花子</span></div>
+                    <div class="zk-tr__text">前職では販売スタッフとして4年ほど、レジ業務と品出しを担当していました。特に混雑する時間帯のレジ対応を任されることが多かったです。</div>
+                  </div>
+                </div>
+                <div class="zk-tr__group">
+                  <div class="zk-tr__sep"><span class="zk-tr__rule"></span><span class="zk-tr__sec">勤務条件の確認</span><span class="zk-tr__rule"></span></div>
+                  <div class="zk-tr__turn">
+                    <div class="zk-tr__meta"><button type="button" class="zk-tr__time">00:01:48</button><span class="zk-tr__speaker">田中 美咲</span></div>
+                    <div class="zk-tr__text">勤務の希望について確認させてください。週3日程度、10時から16時までのご希望で間違いないでしょうか。</div>
+                  </div>
+                  <div class="zk-tr__turn">
+                    <div class="zk-tr__meta"><button type="button" class="zk-tr__time">00:01:58</button><span class="zk-tr__speaker">山田 花子</span></div>
+                    <div class="zk-tr__text">はい、その通りです。日曜日は家庭の都合でお休みをいただけると助かります。</div>
+                  </div>
+                </div>
+                <div class="zk-tr__group">
+                  <div class="zk-tr__sep"><span class="zk-tr__rule"></span><span class="zk-tr__sec">土日祝の出勤について</span><span class="zk-tr__rule"></span></div>
+                  <div class="zk-tr__turn">
+                    <div class="zk-tr__meta"><button type="button" class="zk-tr__time">00:02:10</button><span class="zk-tr__speaker">田中 美咲</span></div>
+                    <div class="zk-tr__text">承知しました。土日祝日は月に2、3回ほど出勤をお願いする場合がありますが、可能でしょうか。</div>
+                  </div>
+                  <div class="zk-tr__turn">
+                    <div class="zk-tr__meta"><button type="button" class="zk-tr__time">00:02:20</button><span class="zk-tr__speaker">山田 花子</span></div>
+                    <div class="zk-tr__text">土曜日であれば月に2回程度は対応できます。</div>
+                  </div>
+                </div>
+                <div class="zk-tr__group">
+                  <div class="zk-tr__sep"><span class="zk-tr__rule"></span><span class="zk-tr__sec">質問・終わりに</span><span class="zk-tr__rule"></span></div>
+                  <div class="zk-tr__turn">
+                    <div class="zk-tr__meta"><button type="button" class="zk-tr__time">00:02:45</button><span class="zk-tr__speaker">田中 美咲</span></div>
+                    <div class="zk-tr__text">最後に、何かご質問はありますか。</div>
+                  </div>
+                  <div class="zk-tr__turn">
+                    <div class="zk-tr__meta"><button type="button" class="zk-tr__time">00:02:50</button><span class="zk-tr__speaker">山田 花子</span></div>
+                    <div class="zk-tr__text">制服の貸与があるかどうかと、勤務開始の時期について教えていただきたいです。</div>
+                  </div>
+                  <div class="zk-tr__turn">
+                    <div class="zk-tr__meta"><button type="button" class="zk-tr__time">00:03:02</button><span class="zk-tr__speaker">田中 美咲</span></div>
+                    <div class="zk-tr__text">ありがとうございます。担当者より追ってご連絡いたします。本日はお時間をいただきありがとうございました。</div>
+                  </div>
+                </div>
+              </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="view" data-itab-panel="quality" hidden>
+            <section class="block">
+              <div class="block__head block__head--tight">
+                <h2 class="h2">面接終了状況</h2>
+                <span class="qchip qchip--ok">正常</span>
+              </div>
+              <p class="body"><strong>正常終了：</strong>面接は最後まで正常に完了しました。</p>
+            </section>
+
+            <section class="block">
+              <div class="block__head block__head--tight">
+                <h2 class="h2">応募者発言の文字起こし品質</h2>
+                <span class="qchip qchip--warn">要確認</span>
+              </div>
+              <div class="qcards">
+                <div class="qcard">
+                  <div class="qcard__head">
+                    <div class="qcard__title">
+                      <span class="qcard__name">沈黙</span>
+                      <span class="qcard__count">検出数 <strong>2件</strong></span>
+                    </div>
+                    <span class="qchip qchip--warn">要確認</span>
+                  </div>
+                  <ul class="qcard__list">
+                    <li><span class="qcard__loc">応募者発言 4</span><span class="qcard__text">（12秒の無音）</span><span class="qcard__reason">質問の直後に12秒の沈黙があり、回答の取りこぼしの可能性があります。</span></li>
+                    <li><span class="qcard__loc">応募者発言 9</span><span class="qcard__text">（10秒の無音）</span><span class="qcard__reason">回答の途中で10秒の沈黙が発生しています。</span></li>
+                  </ul>
+                </div>
+                <div class="qcard">
+                  <div class="qcard__head">
+                    <div class="qcard__title">
+                      <span class="qcard__name">発言の重複</span>
+                      <span class="qcard__count">検出数 <strong>0件</strong></span>
+                    </div>
+                    <span class="qchip qchip--ok">問題なし</span>
+                  </div>
+                  <p class="qcard__empty">検出された箇所はありません。</p>
+                </div>
+                <div class="qcard">
+                  <div class="qcard__head">
+                    <div class="qcard__title">
+                      <span class="qcard__name">発言の途切れ</span>
+                      <span class="qcard__count">検出数 <strong>1件</strong></span>
+                    </div>
+                    <span class="qchip qchip--warn">要確認</span>
+                  </div>
+                  <ul class="qcard__list">
+                    <li><span class="qcard__loc">応募者発言 7</span><span class="qcard__text">前職では販売スタッフとして4年ほど、レジ業務と</span><span class="qcard__reason">文末が途切れており、文字起こしが最後まで取れていない可能性があります。</span></li>
+                  </ul>
+                </div>
+              </div>
+            </section>
+
+            <section class="block">
+              <div class="block__head block__head--tight">
+                <h2 class="h2">AI面接官の質問品質</h2>
+                <span class="qinfo" title="点数が高いほど、AI面接官の質問品質が良いことを示します。"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 1.8a8.2 8.2 0 1 1 0 16.4 8.2 8.2 0 0 1 0-16.4Zm-.9 3.1h1.8v1.8h-1.8V6.9Zm0 3.3h1.8v7h-1.8v-7Z"/></svg></span>
+                <span class="qchip qchip--warn">要確認</span>
+              </div>
+              <div class="qlist">
+                <details class="qrow">
+                  <summary>
+                    <span class="qrow__left">
+                      <span class="qrow__name">質問の単一性</span>
+                      <span class="qrow__score">4点</span>
+                      
+                    </span>
+                    <span class="qrow__toggle">コメントを表示 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></span>
+                  </summary>
+                  <div class="qrow__body">1回の発話で複数のことを尋ねる場面はほぼ見られませんでした。</div>
+                </details>
+                <details class="qrow">
+                  <summary>
+                    <span class="qrow__left">
+                      <span class="qrow__name">対話の流暢さ</span>
+                      <span class="qrow__score">4点</span>
+                      
+                    </span>
+                    <span class="qrow__toggle">コメントを表示 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></span>
+                  </summary>
+                  <div class="qrow__body">応募者の回答を受けた自然な繋ぎができています。</div>
+                </details>
+                <details class="qrow">
+                  <summary>
+                    <span class="qrow__left">
+                      <span class="qrow__name">質問の重複回避</span>
+                      <span class="qrow__score">3点</span>
+                      
+                    </span>
+                    <span class="qrow__toggle">コメントを表示 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></span>
+                  </summary>
+                  <div class="qrow__body">勤務条件について、フォームで既に確認済みの内容を再度尋ねている箇所があります。</div>
+                </details>
+                <details class="qrow">
+                  <summary>
+                    <span class="qrow__left">
+                      <span class="qrow__name">文脈との関連性</span>
+                      <span class="qrow__score">4点</span>
+                      
+                    </span>
+                    <span class="qrow__toggle">コメントを表示 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></span>
+                  </summary>
+                  <div class="qrow__body">直前の回答を踏まえた質問ができています。</div>
+                </details>
+                <details class="qrow">
+                  <summary>
+                    <span class="qrow__left">
+                      <span class="qrow__name">質問の具体性</span>
+                      <span class="qrow__score">3点</span>
+                      
+                    </span>
+                    <span class="qrow__toggle">コメントを表示 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></span>
+                  </summary>
+                  <div class="qrow__body">接客経験の深掘りが「もう少し詳しく」に留まり、具体的な場面を引き出せていません。</div>
+                </details>
+                <details class="qrow">
+                  <summary>
+                    <span class="qrow__left">
+                      <span class="qrow__name">語彙の偏り</span>
+                      <span class="qrow__score">2点</span>
+                      <span class="qchip qchip--warn">要確認</span>
+                    </span>
+                    <span class="qrow__toggle">コメントを表示 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></span>
+                  </summary>
+                  <div class="qrow__body">「ありがとうございます」「承知しました」の反復が多く、応答の語彙が偏っています。</div>
+                </details>
+                <details class="qrow">
+                  <summary>
+                    <span class="qrow__left">
+                      <span class="qrow__name">質問の簡潔さ</span>
+                      <span class="qrow__score">4点</span>
+                      
+                    </span>
+                    <span class="qrow__toggle">コメントを表示 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></span>
+                  </summary>
+                  <div class="qrow__body">前置きが長くなる場面はほとんどありません。</div>
+                </details>
+                <details class="qrow">
+                  <summary>
+                    <span class="qrow__left">
+                      <span class="qrow__name">情報の十分性</span>
+                      <span class="qrow__score">2点</span>
+                      <span class="qchip qchip--warn">要確認</span>
+                    </span>
+                    <span class="qrow__toggle">コメントを表示 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></span>
+                  </summary>
+                  <div class="qrow__body">退職理由と勤務開始可能時期が未取得のまま面接が終了しています。</div>
+                </details>
+                <details class="qrow">
+                  <summary>
+                    <span class="qrow__left">
+                      <span class="qrow__name">質問の公平性</span>
+                      <span class="qrow__score">5点</span>
+                      
+                    </span>
+                    <span class="qrow__toggle">コメントを表示 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m12 15.4-6-6 1.3-1.3 4.7 4.7 4.7-4.7L18 9.4l-6 6Z"/></svg></span>
+                  </summary>
+                  <div class="qrow__body">属性に踏み込む質問は見られませんでした。</div>
+                </details>
+              </div>
+            </section>
+          </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabpane" data-panel="chatform" hidden>
+        <div class="scroll">
+        <div class="subtabs" role="tablist" aria-label="回答の種類">
+          <button type="button" class="subtabs__item" role="tab" aria-selected="true" data-subtab="resume">履歴書</button>
+          <button type="button" class="subtabs__item" role="tab" aria-selected="false" data-subtab="form">フォーム</button>
+          <button type="button" class="subtabs__item" role="tab" aria-selected="false" data-subtab="chat">チャット</button>
+        </div>
+        <div class="subpanel" data-subpanel="resume">
+
+            <section class="block" id="resume-basic">
+              <h3 class="h3">基本情報</h3>
+              
+            <div class="table-wrap">
+              <table class="zk-table">
+                <thead><tr><th scope="col">項目</th><th scope="col">内容</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">メールアドレス</th><td>hanako.yamada@example.com</td></tr>
+                  <tr><th scope="row">氏名</th><td>山田 花子</td></tr>
+                  <tr><th scope="row">氏名（フリガナ）</th><td>ヤマダ ハナコ</td></tr>
+                  <tr><th scope="row">生年月日</th><td>1992/04/18</td></tr>
+                  <tr><th scope="row">性別</th><td>女性</td></tr>
+                  <tr><th scope="row">電話番号</th><td>090-0000-0000</td></tr>
+                  <tr><th scope="row">郵便番号</th><td>6600881</td></tr>
+                  <tr><th scope="row">都道府県</th><td>兵庫県</td></tr>
+                  <tr><th scope="row">市区町村</th><td>尼崎市</td></tr>
+                  <tr><th scope="row">番地</th><td>昭和通2-0-0</td></tr>
+                  <tr><th scope="row">建物・部屋番号</th><td>サンプルハイツ203</td></tr>
+                </tbody>
+              </table>
+            </div>
+            </section>
+            <section class="block" id="resume-education">
+              <h3 class="h3">学歴</h3>
+              <p class="table-caption">学歴1</p>
+              
+            <div class="table-wrap">
+              <table class="zk-table">
+                <thead><tr><th scope="col">項目</th><th scope="col">内容</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">学校種別</th><td>大学</td></tr>
+                  <tr><th scope="row">学校名</th><td>サンプル大学</td></tr>
+                  <tr><th scope="row">学部・学科</th><td>文学部 日本文学科</td></tr>
+                  <tr><th scope="row">在籍期間</th><td>2011/04-2015/03</td></tr>
+                  <tr><th scope="row">在籍状況</th><td>卒業</td></tr>
+                </tbody>
+              </table>
+            </div>
+              <p class="table-caption">学歴2</p>
+              
+            <div class="table-wrap">
+              <table class="zk-table">
+                <thead><tr><th scope="col">項目</th><th scope="col">内容</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">学校種別</th><td>高等学校</td></tr>
+                  <tr><th scope="row">学校名</th><td>兵庫県立サンプル高等学校</td></tr>
+                  <tr><th scope="row">学部・学科</th><td>普通科</td></tr>
+                  <tr><th scope="row">在籍期間</th><td>2008/04-2011/03</td></tr>
+                  <tr><th scope="row">在籍状況</th><td>卒業</td></tr>
+                </tbody>
+              </table>
+            </div>
+            </section>
+            <section class="block" id="resume-work">
+              <h3 class="h3">職歴</h3>
+              <p class="table-caption">職歴1</p>
+              
+            <div class="table-wrap">
+              <table class="zk-table">
+                <thead><tr><th scope="col">項目</th><th scope="col">内容</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">雇用形態</th><td>パート・アルバイト</td></tr>
+                  <tr><th scope="row">企業名</th><td>株式会社サンプルストア</td></tr>
+                  <tr><th scope="row">職種名</th><td>販売スタッフ（レジ・品出し）</td></tr>
+                  <tr><th scope="row">在職期間</th><td>2019/04-2023/03</td></tr>
+                  <tr><th scope="row">在職状況</th><td>退職</td></tr>
+                </tbody>
+              </table>
+            </div>
+              <p class="table-caption">職歴2</p>
+              
+            <div class="table-wrap">
+              <table class="zk-table">
+                <thead><tr><th scope="col">項目</th><th scope="col">内容</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">雇用形態</th><td>正社員</td></tr>
+                  <tr><th scope="row">企業名</th><td>サンプル商事株式会社</td></tr>
+                  <tr><th scope="row">職種名</th><td>一般事務</td></tr>
+                  <tr><th scope="row">在職期間</th><td>2015/04-2019/03</td></tr>
+                  <tr><th scope="row">在職状況</th><td>退職</td></tr>
+                </tbody>
+              </table>
+            </div>
+            </section>
+        </div>
+        <div class="subpanel" data-subpanel="form" hidden>
+
+            <section class="block" id="form-group-0">
+              <h3 class="h3">雇用について</h3>
+
+              <div class="qa">
+                <div class="qa__question"><p>今回の募集は長期契約（3〜6か月の期間限定含む）でのご応募となります。</p></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>（期間限定の場合）いつまで勤務可能でしょうか。</p></div>
+                
+                <p class="qa__answer qa__answer--empty">回答なし</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>当社の雇用契約は6か月間です。入社後3か月間の試用期間を経て、双方の合意のうえで更新します。そのため勤務状況によっては、契約を更新できない場合があります。あらかじめご了承ください。</p></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>雇用期間中であっても、次のいずれかに該当する場合は、30日前の解雇予告、または採用日から14日以内の採用取り消しを行う場合があります。</p><ul><li>勤務態度が著しく不良な場合</li><li>会社に損害を与えた場合</li><li>業務遂行能力が不十分と会社が判断した場合</li></ul></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>退職を申し出る場合、退職日の30日前までには申し出てください。</p></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>採用されますと当社のマニュアル、及び就業規則に基づいて勤務していただきます。</p></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+            </section>
+            <section class="block" id="form-group-1">
+              <h3 class="h3">通勤について</h3>
+
+              <div class="qa">
+                <div class="qa__question"><p>通勤は片道どのくらいかかりますか？例：1時間</p></div>
+                
+                <p class="qa__answer">約15分</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>通勤は、原則として申請した手段のみとなります。変更が必要な場合は、必ず店長にお申し出ください。</p></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>店舗への主な通勤手段を1つお選びください。</p></div>
+                
+                <p class="qa__answer">自転車</p>
+              </div>
+            </section>
+            <section class="block" id="form-group-2">
+              <h3 class="h3">車、バイク、原付通勤の方</h3>
+
+              <div class="qa">
+                <div class="qa__question"><p>車・バイク・原付で通勤する場合の交通費は、自宅から店舗までの距離が地図アプリでの計測で2km以上ある場合に、上限8,000円まで支給します。上限を超えた分は自己負担となります。</p></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>ガソリン代は市場相場をもとに毎月計算するため、同じ出勤日数でも交通費は月によって変わります。なお、普通自動車・軽自動車・二輪車によっても単価が異なります。</p></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>車・バイクで通勤する場合は、以下の条件を満たす任意保険への加入と、保険証書の写しの提出が必要です。</p><ul><li>対人：無制限</li><li>対物：500万円以上</li><li>入社後も継続して有効であること</li></ul></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+            </section>
+            <section class="block" id="form-group-3">
+              <h3 class="h3">公共交通機関の方</h3>
+
+              <div class="qa">
+                <div class="qa__question"><p>最寄りの駅（バス停）の名称を教えてください。</p></div>
+                
+                <p class="qa__answer qa__answer--empty">回答なし</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>自宅から店舗までの距離が地図アプリの計測で2km未満の場合、公共交通機関を利用しても、交通費は支給されません。</p></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>1か月の出勤日数が19日以上の場合は、8,000円を上限として定期代が支給されます。1か月の出勤日数が18日以下の場合は、8,000円を上限として「1日の通勤費×出勤日数の額」と「1か月の定期代」の低いほうの金額が支給されます。</p></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+            </section>
+            <section class="block" id="form-group-4">
+              <h3 class="h3">自転車通勤の方</h3>
+
+              <div class="qa">
+                <div class="qa__question"><p>店舗まで2㎞以上の場合は、出勤日数に応じて交通費が変動し、19日以上の出勤で満額1,000円が支払われます。</p></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+            </section>
+            <section class="block" id="form-group-5">
+              <h3 class="h3">勤務の時間帯について</h3>
+
+              <div class="qa">
+                <div class="qa__question"><p>当店の営業時間は、10:00〜19:00です。この間の時間で最長で何時から何時まで勤務が可能ですか？</p></div>
+                
+                <p class="qa__answer">10:00〜16:00</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>逆に店舗の状況によって、応募時間よりも短い時間の勤務をお願いする場合もありますがよろしいですか？</p></div>
+                
+                <p class="qa__answer">はい</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>曜日や月によって出勤できる時間帯が変わる場合があれば教えてください。</p></div>
+                
+                <p class="qa__answer">月末の週は別の予定があり、水曜日の出勤が難しい場合があります。</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>週何日程度出勤が可能ですか？</p></div>
+                
+                <p class="qa__answer">週3日</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>当社では1週間の合計時間数を社内規定で40時間までとしていますので、あらかじめご了承ください。</p></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>日本国内での就労に制限や条件はございますか？（法令に基づき、すべての応募者の方に確認しています。）</p></div>
+                
+                <p class="qa__answer">制限なし</p>
+              </div>
+            </section>
+            <section class="block" id="form-group-6">
+              <h3 class="h3">保険について</h3>
+
+              <div class="qa">
+                <div class="qa__question"><p>希望する週の勤務時間合計は20時間以上ですか？</p></div>
+                
+                <p class="qa__answer">いいえ</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p><strong>週20時間を上回る場合</strong></p><p>勤務時間が週20時間以上になるため、社会保険への加入が法的に義務付けられますのでご了承ください。保険加入で入社した方が保険加入条件を満たさなくなった場合は保険を抜けることになります。</p></div>
+                <p class="qa__note">分岐で表示対象外になった設問ですが、過去の回答が残っています。</p>
+                <p class="qa__answer">確認しました</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p><strong>保険について最終確認</strong></p><p>あなたは<strong>社会保険加入</strong>となります。</p><p>よろしいですか？</p></div>
+                <p class="qa__note">分岐で表示対象外になった設問ですが、過去の回答が残っています。</p>
+                <p class="qa__answer">確認しました</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p><strong>週20時間を下回る場合</strong></p><p>週20時間を下回るため、社会保険加入の対象外となりますのでご了承ください。なお入社後に週20時間以上の勤務が継続する場合は、途中から社会保険への加入が必要となります。</p></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p><strong>保険について最終確認</strong></p><p>あなたは<strong>社会保険非加入</strong>となります。</p><p>よろしいですか？</p></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+            </section>
+            <section class="block" id="form-group-7">
+              <h3 class="h3">休日の希望について</h3>
+
+              <div class="qa">
+                <div class="qa__question"><p>希望する休日の曜日があれば教えてください。</p></div>
+                
+                <p class="qa__answer">日曜日、祝日</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>学生の方の場合、実習等による長期休みの予定がありましたら教えてください。</p></div>
+                
+                <p class="qa__answer qa__answer--empty">回答なし</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>土日祝日に関してはどのような勤務が可能ですか？</p></div>
+                
+                <p class="qa__answer">月半分程度</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>GWやお盆、年末年始も交代制になりますが、勤務は可能ですか？当店は年中無休です。</p></div>
+                
+                <p class="qa__answer">勤務可能</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>上記の質問で勤務不可の場合、理由を入力してください。</p></div>
+                
+                <p class="qa__answer qa__answer--empty">回答なし</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>毎月21日〜翌月20日までの月単位のシフトを作成します。作成前にどうしても必要な休みの希望を募ります。その休み希望以外はこちらで決めさせて頂きます。</p></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>急な欠員が出た場合などでお休みの当日になってから出勤をお願いすることがあります。逆にあなたが事情により急に出勤できなくなった場合でも対応しますのでできるだけご協力お願いします。</p></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+            </section>
+            <section class="block" id="form-group-8">
+              <h3 class="h3">他店応援について</h3>
+
+              <div class="qa">
+                <div class="qa__question"><p>この店舗の近くに〇〇店、△△店があるのですが、ご存じですか？</p></div>
+                
+                <p class="qa__answer">はい</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>近隣店舗への応援は可能ですか？</p></div>
+                
+                <p class="qa__answer">可</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>応援が可能な場合、店舗名を教えてください。</p></div>
+                
+                <p class="qa__answer">サンプル尼崎店、サンプル西宮店</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>応援可能な頻度や特記事項などございましたら教えてください。</p></div>
+                
+                <p class="qa__answer">月1〜2回程度であれば対応できます。</p>
+              </div>
+            </section>
+            <section class="block" id="form-group-9">
+              <h3 class="h3">収入希望額について</h3>
+
+              <div class="qa">
+                <div class="qa__question"><p>一か月の収入の希望額はありますか？</p></div>
+                
+                <p class="qa__answer">はい</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>一か月の収入の希望額がある場合、金額を教えてください。例：3万円</p></div>
+                
+                <p class="qa__answer">月4万円程度</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>最低でも必要な金額はありますか？</p></div>
+                
+                <p class="qa__answer">特になし</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>最低でも必要な金額がある場合、金額を教えてください。例：3万円</p></div>
+                
+                <p class="qa__answer qa__answer--empty">回答なし</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>扶養の範囲内での勤務など年収の制限はありますか？</p></div>
+                
+                <p class="qa__answer">はい</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>年収の制限がある場合、金額を教えてください。例：200万円</p></div>
+                
+                <p class="qa__answer">106万円</p>
+              </div>
+
+              <div class="qa">
+                <div class="qa__question"><p>ご案内となりますが、当社では入社6か月経過すると有給休暇が出勤日数に応じて支給されます。また、業績によりますが夏と冬の年2回支給の賞与制度があります。入社して一年経過後の夏または冬に支給されます。</p></div>
+                
+                <p class="qa__answer">確認しました</p>
+              </div>
+            </section>
+            <section class="block" id="form-group-10">
+              <h3 class="h3">ご質問等</h3>
+
+              <div class="qa">
+                <div class="qa__question"><p>応募に関して、何か質問等ございましたらご記入ください。</p></div>
+                
+                <p class="qa__answer">制服の貸与はありますか。また、勤務開始の時期はいつ頃を想定されていますでしょうか。</p>
+              </div>
+            </section>
+        </div>
+        <div class="subpanel" data-subpanel="chat" hidden>
+
+            <div class="chatlog">
+              <div class="chatlog__head">
+                <button type="button" class="zk-iconbutton zk-iconbutton--outline" id="chatlog-download" aria-label="ダウンロード"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2.5v11.19l-3.72-3.72-1.06 1.06L12 15.81l4.78-4.78-1.06-1.06L12 13.69V2.5h-1.5Zm.75 0h-1.5v.02h1.5V2.5ZM3.5 16.5V20h17v-3.5H22V21a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-4.5h1.5Z"/></svg></button>
+              </div>
+              <div class="chatlog__turn">
+                <span class="chatlog__avatar" aria-label="AI面接官"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#dce9f6"/><circle cx="12" cy="9.4" r="3.6" fill="#8aa9c6"/><path d="M12 13.6c-3.4 0-6.1 1.9-6.1 4.3V24h12.2v-6.1c0-2.4-2.7-4.3-6.1-4.3Z" fill="#8aa9c6"/></svg></span>
+                <div class="chatlog__bubble chatlog__bubble--ai"><p>それではまず、勤務条件をお伺いします。</p><p><strong>【必ずお読みください】</strong></p><ul><li>ご応募は1店舗のみとなります。</li><li>シフトや勤務時間、休日などを順にお答えください。</li><li>ご希望と条件が合わない場合は、その時点でご案内を終了します。</li><li>すべての条件を満たした場合のみ、AI面接に進みます。</li><li>ご回答によっては、お電話（携帯電話）で確認させていただくことがあります。あらかじめご了承ください。</li></ul><p>ご希望を選択してお進みください。</p><p><strong>長期スタッフ（3〜6か月の期間限定含む）</strong></p></div>
+              </div>
+              <div class="chatlog__bubble chatlog__bubble--applicant">10:00〜13:00</div>
+              <div class="chatlog__turn chatlog__turn--start">
+                <span class="chatlog__avatar" aria-label="AI面接官"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#dce9f6"/><circle cx="12" cy="9.4" r="3.6" fill="#8aa9c6"/><path d="M12 13.6c-3.4 0-6.1 1.9-6.1 4.3V24h12.2v-6.1c0-2.4-2.7-4.3-6.1-4.3Z" fill="#8aa9c6"/></svg></span>
+                <div class="chatlog__bubble chatlog__bubble--ai"><p>ご応募には「高校を卒業している」ことが条件です。条件を満たしていますか？</p></div>
+              </div>
+              <div class="chatlog__bubble chatlog__bubble--applicant">満たしている</div>
+              <div class="chatlog__turn chatlog__turn--start">
+                <span class="chatlog__avatar" aria-label="AI面接官"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#dce9f6"/><circle cx="12" cy="9.4" r="3.6" fill="#8aa9c6"/><path d="M12 13.6c-3.4 0-6.1 1.9-6.1 4.3V24h12.2v-6.1c0-2.4-2.7-4.3-6.1-4.3Z" fill="#8aa9c6"/></svg></span>
+                <div class="chatlog__bubble chatlog__bubble--ai"><p>勤務期間は、6か月以上長期となります。</p><p>※長期が難しい場合は、最短3か月〜最長6か月の短期勤務もご相談いただけます。</p></div>
+              </div>
+              <div class="chatlog__bubble chatlog__bubble--applicant">問題ありません</div>
+              <div class="chatlog__turn chatlog__turn--start">
+                <span class="chatlog__avatar" aria-label="AI面接官"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#dce9f6"/><circle cx="12" cy="9.4" r="3.6" fill="#8aa9c6"/><path d="M12 13.6c-3.4 0-6.1 1.9-6.1 4.3V24h12.2v-6.1c0-2.4-2.7-4.3-6.1-4.3Z" fill="#8aa9c6"/></svg></span>
+                <div class="chatlog__bubble chatlog__bubble--ai"><p>1日3時間程度、週2日〜の勤務は可能ですか？</p></div>
+              </div>
+              <div class="chatlog__bubble chatlog__bubble--applicant">勤務できます</div>
+              <div class="chatlog__turn chatlog__turn--start">
+                <span class="chatlog__avatar" aria-label="AI面接官"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#dce9f6"/><circle cx="12" cy="9.4" r="3.6" fill="#8aa9c6"/><path d="M12 13.6c-3.4 0-6.1 1.9-6.1 4.3V24h12.2v-6.1c0-2.4-2.7-4.3-6.1-4.3Z" fill="#8aa9c6"/></svg></span>
+                <div class="chatlog__bubble chatlog__bubble--ai"><p>月20〜30時間程度、給与は平均で3万円程度の勤務となりますが、よろしいですか？</p></div>
+              </div>
+              <div class="chatlog__bubble chatlog__bubble--applicant">問題ありません</div>
+              <div class="chatlog__turn chatlog__turn--start">
+                <span class="chatlog__avatar" aria-label="AI面接官"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#dce9f6"/><circle cx="12" cy="9.4" r="3.6" fill="#8aa9c6"/><path d="M12 13.6c-3.4 0-6.1 1.9-6.1 4.3V24h12.2v-6.1c0-2.4-2.7-4.3-6.1-4.3Z" fill="#8aa9c6"/></svg></span>
+                <div class="chatlog__bubble chatlog__bubble--ai"><p>土日は月に2〜3回ほど出勤いただくことは可能ですか？</p><p>※GW・お盆・年末年始は交代制での勤務となります。詳しくは面接でご確認いただけます。</p></div>
+              </div>
+              <div class="chatlog__bubble chatlog__bubble--applicant">勤務できます</div>
+            </div>
+        </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="chapter-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="chapter-modal-title">
+    <div class="modal__head">
+      <h2 class="modal__title" id="chapter-modal-title"></h2>
+      <button type="button" class="zk-iconbutton" id="chapter-modal-close" aria-label="閉じる"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M18.3 7.05 16.95 5.7 12 10.65 7.05 5.7 5.7 7.05 10.65 12 5.7 16.95l1.35 1.35L12 13.35l4.95 4.95 1.35-1.35L13.35 12l4.95-4.95Z"/></svg></button>
+    </div>
+    <div class="modal__video">
+      <strong id="chapter-modal-time"></strong>
+      <span>実画面ではこの時刻から録画が再生されます。この再現ページに動画データはありません。</span>
+    </div>
+    <p class="modal__foot" id="chapter-modal-summary"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  const COPY_TEXTS = {"copy-basic":"# 基本情報\n- メールアドレス: hanako.yamada@example.com\n- 氏名: 山田 花子\n- 氏名（フリガナ）: ヤマダ ハナコ\n- 生年月日: 1992年4月18日\n- 性別: 女性\n- 電話番号: 090-0000-0000\n- 郵便番号: 660-0881\n- 都道府県: 兵庫県\n- 市区町村: 尼崎市\n- 番地: 昭和通2-0-0\n- 建物・部屋番号: サンプルハイツ203","copy-education":"# 学歴\n## 学歴1\n- 学校種別: 大学\n- 学校名: サンプル大学\n- 学部・学科: 文学部 日本文学科\n- 在籍期間: 2011年4月〜2015年3月\n- 在籍状況: 卒業\n## 学歴2\n- 学校種別: 高等学校\n- 学校名: 兵庫県立サンプル高等学校\n- 学部・学科: 普通科\n- 在籍期間: 2008年4月〜2011年3月\n- 在籍状況: 卒業","copy-work":"# 職歴\n## 職歴1\n- 雇用形態: パート・アルバイト\n- 企業名: 株式会社サンプルストア\n- 職種名: 販売スタッフ（レジ・品出し）\n- 在職期間: 2019年4月〜2023年3月\n- 在職状況: 退職\n## 職歴2\n- 雇用形態: 正社員\n- 企業名: サンプル商事株式会社\n- 職種名: 一般事務\n- 在職期間: 2015年4月〜2019年3月\n- 在職状況: 退職","copy-chat":"# 勤務条件確認\n\nそれではまず、勤務条件をお伺いします。\n\n**【必ずお読みください】**\n・ご応募は1店舗のみとなります。\n・シフトや勤務時間、休日などを順にお答えください。\n・ご希望と条件が合わない場合は、その時点でご案内を終了します。\n・すべての条件を満たした場合のみ、AI面接に進みます。\n・ご回答によっては、お電話（携帯電話）で確認させていただくことがあります。あらかじめご了承ください。\n\nご希望を選択してお進みください。\n\n**長期スタッフ（3〜6か月の期間限定含む）**\n10:00〜13:00\n\nご応募には「高校を卒業している」ことが条件です。条件を満たしていますか？\n満たしている\n\n勤務期間は、6か月以上長期となります。\n※長期が難しい場合は、最短3か月〜最長6か月の短期勤務もご相談いただけます。\n問題ありません\n\n1日3時間程度、週2日〜の勤務は可能ですか？\n勤務できます\n\n月20〜30時間程度、給与は平均で3万円程度の勤務となりますが、よろしいですか？\n問題ありません\n\n土日は月に2〜3回ほど出勤いただくことは可能ですか？\n※GW・お盆・年末年始は交代制での勤務となります。詳しくは面接でご確認いただけます。\n勤務できます","copy-form":"# 勤務情報\n## 雇用について\n- 今回の募集は長期契約（3〜6か月の期間限定含む）でのご応募となります。: 確認しました\n- （期間限定の場合）いつまで勤務可能でしょうか。: 回答なし\n- 当社の雇用契約は6か月間です。入社後3か月間の試用期間を経て、双方の合意のうえで更新します。そのため勤務状況によっては、契約を更新できない場合があります。あらかじめご了承ください。: 確認しました\n- 雇用期間中であっても、次のいずれかに該当する場合は、30日前の解雇予告、または採用日から14日以内の採用取り消しを行う場合があります。\n\n・勤務態度が著しく不良な場合\n・会社に損害を与えた場合\n・業務遂行能力が不十分と会社が判断した場合: 確認しました\n- 退職を申し出る場合、退職日の30日前までには申し出てください。: 確認しました\n- 採用されますと当社のマニュアル、及び就業規則に基づいて勤務していただきます。: 確認しました\n## 通勤について\n- 通勤は片道どのくらいかかりますか？例：1時間: 約15分\n- 通勤は、原則として申請した手段のみとなります。変更が必要な場合は、必ず店長にお申し出ください。: 確認しました\n- 店舗への主な通勤手段を1つお選びください。: 自転車\n## 車、バイク、原付通勤の方\n- 車・バイク・原付で通勤する場合の交通費は、自宅から店舗までの距離が地図アプリでの計測で2km以上ある場合に、上限8,000円まで支給します。上限を超えた分は自己負担となります。: 確認しました\n- ガソリン代は市場相場をもとに毎月計算するため、同じ出勤日数でも交通費は月によって変わります。なお、普通自動車・軽自動車・二輪車によっても単価が異なります。: 確認しました\n- 車・バイクで通勤する場合は、以下の条件を満たす任意保険への加入と、保険証書の写しの提出が必要です。\n\n・対人：無制限\n・対物：500万円以上\n・入社後も継続して有効であること: 確認しました\n## 公共交通機関の方\n- 最寄りの駅（バス停）の名称を教えてください。: 回答なし\n- 自宅から店舗までの距離が地図アプリの計測で2km未満の場合、公共交通機関を利用しても、交通費は支給されません。: 確認しました\n- 1か月の出勤日数が19日以上の場合は、8,000円を上限として定期代が支給されます。1か月の出勤日数が18日以下の場合は、8,000円を上限として「1日の通勤費×出勤日数の額」と「1か月の定期代」の低いほうの金額が支給されます。: 確認しました\n## 自転車通勤の方\n- 店舗まで2㎞以上の場合は、出勤日数に応じて交通費が変動し、19日以上の出勤で満額1,000円が支払われます。: 確認しました\n## 勤務の時間帯について\n- 当店の営業時間は、10:00〜19:00です。この間の時間で最長で何時から何時まで勤務が可能ですか？: 10:00〜16:00\n- 逆に店舗の状況によって、応募時間よりも短い時間の勤務をお願いする場合もありますがよろしいですか？: はい\n- 曜日や月によって出勤できる時間帯が変わる場合があれば教えてください。: 月末の週は別の予定があり、水曜日の出勤が難しい場合があります。\n- 週何日程度出勤が可能ですか？: 週3日\n- 当社では1週間の合計時間数を社内規定で40時間までとしていますので、あらかじめご了承ください。: 確認しました\n- 日本国内での就労に制限や条件はございますか？（法令に基づき、すべての応募者の方に確認しています。）: 制限なし\n## 保険について\n- 希望する週の勤務時間合計は20時間以上ですか？: いいえ\n- **週20時間を上回る場合**\n勤務時間が週20時間以上になるため、社会保険への加入が法的に義務付けられますのでご了承ください。保険加入で入社した方が保険加入条件を満たさなくなった場合は保険を抜けることになります。: 回答なし\n- **保険について最終確認**\nあなたは**社会保険加入**となります。\nよろしいですか？: 回答なし\n- **週20時間を下回る場合**\n週20時間を下回るため、社会保険加入の対象外となりますのでご了承ください。なお入社後に週20時間以上の勤務が継続する場合は、途中から社会保険への加入が必要となります。: 確認しました\n- **保険について最終確認**\nあなたは**社会保険非加入**となります。\nよろしいですか？: 確認しました\n## 休日の希望について\n- 希望する休日の曜日があれば教えてください。: 日曜日、祝日\n- 学生の方の場合、実習等による長期休みの予定がありましたら教えてください。: 回答なし\n- 土日祝日に関してはどのような勤務が可能ですか？: 月半分程度\n- GWやお盆、年末年始も交代制になりますが、勤務は可能ですか？当店は年中無休です。: 勤務可能\n- 上記の質問で勤務不可の場合、理由を入力してください。: 回答なし\n- 毎月21日〜翌月20日までの月単位のシフトを作成します。作成前にどうしても必要な休みの希望を募ります。その休み希望以外はこちらで決めさせて頂きます。: 確認しました\n- 急な欠員が出た場合などでお休みの当日になってから出勤をお願いすることがあります。逆にあなたが事情により急に出勤できなくなった場合でも対応しますのでできるだけご協力お願いします。: 確認しました\n## 他店応援について\n- この店舗の近くに〇〇店、△△店があるのですが、ご存じですか？: はい\n- 近隣店舗への応援は可能ですか？: 可\n- 応援が可能な場合、店舗名を教えてください。: サンプル尼崎店、サンプル西宮店\n- 応援可能な頻度や特記事項などございましたら教えてください。: 月1〜2回程度であれば対応できます。\n## 収入希望額について\n- 一か月の収入の希望額はありますか？: はい\n- 一か月の収入の希望額がある場合、金額を教えてください。例：3万円: 月4万円程度\n- 最低でも必要な金額はありますか？: 特になし\n- 最低でも必要な金額がある場合、金額を教えてください。例：3万円: 回答なし\n- 扶養の範囲内での勤務など年収の制限はありますか？: はい\n- 年収の制限がある場合、金額を教えてください。例：200万円: 106万円\n- ご案内となりますが、当社では入社6か月経過すると有給休暇が出勤日数に応じて支給されます。また、業績によりますが夏と冬の年2回支給の賞与制度があります。入社して一年経過後の夏または冬に支給されます。: 確認しました\n## ご質問等\n- 応募に関して、何か質問等ございましたらご記入ください。: 制服の貸与はありますか。また、勤務開始の時期はいつ頃を想定されていますでしょうか。","copy-transcript":"【自己紹介】\n田中 美咲 [00:00:00] 本日はお時間をいただきありがとうございます。面接を担当します、田中美咲と申します。よろしくお願いいたします。\n山田 花子 [00:00:12] よろしくお願いいたします。\n田中 美咲 [00:00:15] それでは、はじめにお名前を教えてください。\n山田 花子 [00:00:20] 山田花子と申します。\n\n【志望動機について】\n田中 美咲 [00:00:31] 今回、当店にご応募いただいたきっかけを教えてください。\n山田 花子 [00:00:38] 自宅から自転車で通える距離にあることと、以前から子ども服を買いに来ていて、店内の雰囲気が明るいと感じていたためです。前職でも接客をしていたので、その経験を活かせると思い応募しました。\n\n【過去の職歴について】\n田中 美咲 [00:01:05] ありがとうございます。接客のご経験について、もう少し詳しく教えていただけますか。\n山田 花子 [00:01:12] 前職では販売スタッフとして4年ほど、レジ業務と品出しを担当していました。特に混雑する時間帯のレジ対応を任されることが多かったです。\n\n【勤務条件の確認】\n田中 美咲 [00:01:48] 勤務の希望について確認させてください。週3日程度、10時から16時までのご希望で間違いないでしょうか。\n山田 花子 [00:01:58] はい、その通りです。日曜日は家庭の都合でお休みをいただけると助かります。\n\n【土日祝の出勤について】\n田中 美咲 [00:02:10] 承知しました。土日祝日は月に2、3回ほど出勤をお願いする場合がありますが、可能でしょうか。\n山田 花子 [00:02:20] 土曜日であれば月に2回程度は対応できます。\n\n【質問・終わりに】\n田中 美咲 [00:02:45] 最後に、何かご質問はありますか。\n山田 花子 [00:02:50] 制服の貸与があるかどうかと、勤務開始の時期について教えていただきたいです。\n田中 美咲 [00:03:02] ありがとうございます。担当者より追ってご連絡いたします。本日はお時間をいただきありがとうございました。"};
+  const CHAPTERS = [{"title": "学生時代に力を入れたこと", "time": "00:04:12", "summary": "体育会ボート部で全日本大学選手権5位。役職は持たず「話しやすい雰囲気づくり」を担う。"}, {"title": "課外活動", "time": "00:09:45", "summary": "学生団体で子供食堂を自ら立ち上げ、月2回の定期開催まで運営体制を構築。"}, {"title": "志望動機", "time": "00:13:05", "summary": "「人の成長を支援できる仕事」を軸に教育・人材業界を志望。固有の理由は未確認。"}];
+  const PLAY_POINTS = {"t0412": {"time": "00:04:12", "title": "学生時代に力を入れたことを教えてください。", "summary": "大学ではボート部に所属していて、全日本大学選手権で5位を獲得しました。チーム全員で練習を繰り返して、息を合わせることに注力しました。"}, "t0540": {"time": "00:05:40", "title": "チームの中で、あなたはどんな役割でしたか？", "summary": "特に役職はなかったんですが、みんなが話しやすい雰囲気を作る役割だったと思います。普段から雑談したり、趣味の話をしたりして…"}, "t0630": {"time": "00:06:30", "title": "4年間続けられた理由は何だと思いますか？", "summary": "やっぱり一緒に頑張る仲間がいたことが大きくて、先輩や同期に恵まれていたので続けられました。"}, "t0715": {"time": "00:07:15", "title": "その中で、あなた自身が工夫した点を具体的に教えてください。", "summary": "えー…そうですね…チーム全員で声を掛け合って、みんなで頑張ったという感じで…具体的にというと難しいんですが…"}, "t0802": {"time": "00:08:02", "title": "記録が伸び悩んだ時期は、原因をどう分析しましたか？", "summary": "原因は…色々あって、練習量とか、あと雰囲気とか…結果的には全員で乗り越えられたと思います。"}, "t0945": {"time": "00:09:45", "title": "部活以外に取り組んだことはありますか？", "summary": "学生団体で子供食堂を立ち上げて、月2回の定期開催まで持っていきました。誰かに頼まれたわけではなく、地域に必要だと思って始めました。"}, "t1130": {"time": "00:11:30", "title": "これまでで一番大きな挑戦や、失敗した経験を教えてください。", "summary": "挑戦は…子供食堂ですね。やったことがないから面白そうだと思って。大きな失敗というのは、特に思いつかないです。"}, "t1305": {"time": "00:13:05", "title": "志望動機を教えてください。", "summary": "人の成長を支援できる仕事に就きたいと思っていて、教育・人材業界を中心に見ています。人が成長していく場に携われることにやりがいを感じるので。"}};
+  const ICON_EXPAND = "<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M4 4h6.5v1.8H5.8v4.7H4V4Zm9.5 0H20v6.5h-1.8V5.8h-4.7V4ZM4 13.5h1.8v4.7h4.7V20H4v-6.5Zm14.2 0H20V20h-6.5v-1.8h4.7v-4.7Z\"/></svg>";
+  const ICON_COLLAPSE = "<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M10.5 4v6.5H4V8.7h4.7V4h1.8ZM20 8.7v1.8h-6.5V4h1.8v4.7H20ZM8.7 13.5h1.8V20H8.7v-4.7H4v-1.8h4.7Zm4.8 0H20v1.8h-4.7V20h-1.8v-6.5Z\"/></svg>";
+
+  const toast = document.getElementById('toast');
+  let toastTimer;
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2400);
+  }
+
+  /** いま表示されているタブのスクロール領域を返す。 */
+  function activeScroll() {
+    const pane = document.querySelector('.tabpane:not([hidden])');
+    return pane ? pane.querySelector('.scroll') : null;
+  }
+  function resetScroll() {
+    const scroll = activeScroll();
+    if (scroll) scroll.scrollTop = 0;
+  }
+  const tabButtons = document.querySelectorAll('.toptabs__item');
+  const panels = document.querySelectorAll('[data-panel]');
+  const subtabButtons = document.querySelectorAll('.subtabs__item');
+  const subpanels = document.querySelectorAll('[data-subpanel]');
+
+  function selectTab(name) {
+    tabButtons.forEach((button) => button.setAttribute('aria-selected', String(button.dataset.tab === name)));
+    panels.forEach((panel) => { panel.hidden = panel.dataset.panel !== name; });
+  }
+  function selectSubtab(name) {
+    subtabButtons.forEach((button) => button.setAttribute('aria-selected', String(button.dataset.subtab === name)));
+    subpanels.forEach((panel) => { panel.hidden = panel.dataset.subpanel !== name; });
+  }
+
+  tabButtons.forEach((button) => {
+    button.addEventListener('click', () => { selectTab(button.dataset.tab); requestAnimationFrame(resetScroll); });
+  });
+  subtabButtons.forEach((button) => {
+    button.addEventListener('click', () => { selectSubtab(button.dataset.subtab); requestAnimationFrame(resetScroll); });
+  });
+
+  // AI面接の内側タブ: レポート / 品質確認
+  const itabButtons = document.querySelectorAll('.zk-tab__item');
+  const itabPanels = document.querySelectorAll('[data-itab-panel]');
+  itabButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      itabButtons.forEach((other) => other.setAttribute('aria-selected', String(other === button)));
+      itabPanels.forEach((panel) => { panel.hidden = panel.dataset.itabPanel !== button.dataset.itab; });
+      resetScroll();
+    });
+  });
+
+  // レポート / 文字起こし（既存の SegmentedControl）
+  const viewButtons = document.querySelectorAll('.zk-segmented__item');
+  const viewPanels = document.querySelectorAll('[data-view-panel]');
+  const reportTitleRow = document.getElementById('report-title-row');
+  viewButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      viewButtons.forEach((other) => other.setAttribute('aria-selected', String(other === button)));
+      viewPanels.forEach((panel) => { panel.hidden = panel.dataset.viewPanel !== button.dataset.view; });
+      // 実画面と同じく、タイトルと PDF ボタンはレポート表示時のみ出す
+      reportTitleRow.hidden = button.dataset.view !== 'report';
+    });
+  });
+
+  document.getElementById('pdf-button').addEventListener('click', () => {
+    showToast('この再現ページではPDF出力は動作しません');
+  });
+
+  // 「AIの要約を見る」「評価理由を見る」（VideoChapterCard と同じ Button variant="text" の開閉）
+  function setDisclosed(button, open) {
+    const target = document.getElementById(button.dataset.disclose);
+    target.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    const label = open ? button.dataset.closeLabel : button.dataset.openLabel;
+    if (button.classList.contains('zk-iconbtn')) button.setAttribute('aria-label', label);
+    else button.firstChild.textContent = label + ' ';
+    button.querySelector('svg').style.transform = open ? 'rotate(180deg)' : '';
+  }
+  document.querySelectorAll('.disclose').forEach((button) => {
+    button.addEventListener('click', () => {
+      setDisclosed(button, document.getElementById(button.dataset.disclose).hidden);
+    });
+  });
+  document.getElementById('aspects-expand').addEventListener('click', () => {
+    document.querySelectorAll('.ztable .disclose').forEach((button) => setDisclosed(button, true));
+  });
+  document.getElementById('aspects-collapse').addEventListener('click', () => {
+    document.querySelectorAll('.ztable .disclose').forEach((button) => setDisclosed(button, false));
+  });
+
+  // 動画のモーダル（ChapterVideoModal）: サムネイルと文中の時刻ボタンの両方から開く
+  const chapterModal = document.getElementById('chapter-modal');
+  function closeChapterModal() { chapterModal.hidden = true; }
+  function openVideoModal(title, time, summary) {
+    document.getElementById('chapter-modal-title').textContent = title;
+    document.getElementById('chapter-modal-time').textContent = time + ' から再生';
+    document.getElementById('chapter-modal-summary').textContent = summary;
+    chapterModal.hidden = false;
+  }
+  document.querySelectorAll('.thumb').forEach((button) => {
+    button.addEventListener('click', () => {
+      const chapter = CHAPTERS[Number(button.dataset.chapter)];
+      openVideoModal(chapter.title, chapter.time, chapter.summary);
+    });
+  });
+  document.querySelectorAll('[data-play]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const point = PLAY_POINTS[button.dataset.play];
+      openVideoModal(point.title, point.time, point.summary);
+    });
+  });
+  document.getElementById('chapter-modal-close').addEventListener('click', closeChapterModal);
+  chapterModal.addEventListener('click', (event) => { if (event.target === chapterModal) closeChapterModal(); });
+
+  // セッション選択 / その他の操作
+  const sessionMenu = document.getElementById('session-menu');
+  function closeMenus(except) {
+    for (const id of ['session-menu', 'more-menu']) {
+      if (id === except) continue;
+      const menu = document.getElementById(id);
+      menu.hidden = true;
+      menu.previousElementSibling.setAttribute('aria-expanded', 'false');
+    }
+  }
+  function toggleMenu(buttonId, menuId) {
+    const button = document.getElementById(buttonId);
+    const menu = document.getElementById(menuId);
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const willOpen = menu.hidden;
+      closeMenus(willOpen ? menuId : null);
+      menu.hidden = !willOpen;
+      button.setAttribute('aria-expanded', String(willOpen));
+    });
+  }
+  toggleMenu('session-select', 'session-menu');
+  toggleMenu('more-button', 'more-menu');
+  document.addEventListener('click', () => closeMenus(null));
+  document.querySelectorAll('#more-menu .menu__item').forEach((item) => {
+    item.addEventListener('click', () => {
+      closeMenus(null);
+      showToast('「' + item.dataset.action + '」はこの再現ページでは実行できません');
+    });
+  });
+  document.querySelectorAll('#session-menu .menu__item').forEach((item) => {
+    item.addEventListener('click', () => {
+      document.getElementById('session-label').textContent = item.dataset.session;
+      document.querySelectorAll('#session-menu .menu__item').forEach((other) => {
+        other.setAttribute('aria-selected', String(other === item));
+      });
+      showToast('この再現ページのセッションは1件分のみです（表示は切り替わりません）');
+    });
+  });
+
+  // 全画面表示 / 閉じる / 共有
+  const drawer = document.getElementById('drawer');
+  const expandButton = document.getElementById('expand-button');
+  expandButton.addEventListener('click', () => {
+    const isExpanded = drawer.classList.toggle('is-expanded');
+    expandButton.innerHTML = isExpanded ? ICON_COLLAPSE : ICON_EXPAND;
+    expandButton.setAttribute('aria-label', isExpanded ? '全画面解除' : '全画面表示');
+  });
+  document.getElementById('close-button').addEventListener('click', () => {
+    showToast('実画面ではドロアーが閉じ、面談ログ一覧に戻ります');
+  });
+  document.getElementById('share-button').addEventListener('click', () => {
+    showToast('この再現ページでは共有リンクを発行できません');
+  });
+
+  document.querySelectorAll('[data-copy-target]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(COPY_TEXTS[button.dataset.copyTarget]);
+        showToast('クリップボードにコピーしました');
+      } catch {
+        showToast('コピーできませんでした');
+      }
+    });
+  });
+  document.querySelectorAll('.zk-tr__time').forEach((button) => {
+    button.addEventListener('click', () => showToast('実画面ではこの時刻から録画が再生されます'));
+  });
+  document.querySelectorAll('.video__point').forEach((button) => {
+    button.addEventListener('click', () => showToast('実画面ではこの点をクリックするとセクション先頭から再生されます'));
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (!chapterModal.hidden) closeChapterModal();
+    closeMenus(null);
+  });
+</script>
+</body>
+</html>

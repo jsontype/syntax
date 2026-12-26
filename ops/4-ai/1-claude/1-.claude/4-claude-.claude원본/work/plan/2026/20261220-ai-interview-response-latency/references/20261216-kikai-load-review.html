@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>締切集中の負荷検証</title>
+<meta name="claude:search" content="AI 面接の締切前に受験が集中した 2 日間（12/14〜12/15）について、面接官の応答までの待ち時間、リクエストの応答とエラー、サーバーとデータベースの余力、面接の完了率を本番のログと指標で確かめた報告ページ。時間別のグラフと期間別の表で前の週と比べ、確定した事実と推定、確かめていない点、次の一手を分けて載せている。負荷試験の結果報告、キャパシティの振り返りにあたる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 一段組みの報告書。上に結論と 6 つの数字、以下は節ごとに「図 → 表 → 読み取り」の順で並べる */
+  --bg: #f2f4f7;
+  --surface: #ffffff;
+  --ink: #17212c;
+  --muted: #586574;
+  --line: #d5dce4;
+  --accent: #1d4f91;
+  --load: #86a3cb;
+  --p50: #0d7a6f;
+  --p95: #c2571a;
+  --ok: #1b7a4b;
+  --warn: #9a6200;
+  --bad: #b5372f;
+  --tint: rgba(29, 79, 145, 0.07);
+  --font-display: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-body: "IBM Plex Sans JP", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #10151b;
+    --surface: #18202a;
+    --ink: #e5eaf0;
+    --muted: #98a5b3;
+    --line: #2b3643;
+    --accent: #8fb6ee;
+    --load: #5f84b8;
+    --p50: #4fc3b5;
+    --p95: #f0935a;
+    --ok: #58c08a;
+    --warn: #e0a94a;
+    --bad: #ef7f76;
+    --tint: rgba(143, 182, 238, 0.09);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #10151b;
+  --surface: #18202a;
+  --ink: #e5eaf0;
+  --muted: #98a5b3;
+  --line: #2b3643;
+  --accent: #8fb6ee;
+  --load: #5f84b8;
+  --p50: #4fc3b5;
+  --p95: #f0935a;
+  --ok: #58c08a;
+  --warn: #e0a94a;
+  --bad: #ef7f76;
+  --tint: rgba(143, 182, 238, 0.09);
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15.5px;
+  line-height: 1.85;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 980px; margin: 0 auto; padding: 36px 20px 96px; display: flex; flex-direction: column; gap: 44px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.35; }
+h1 { font-size: clamp(26px, 4.6vw, 38px); font-weight: 900; letter-spacing: 0.01em; }
+h2 { font-size: 22px; font-weight: 700; }
+h3 { font-size: 16px; font-weight: 700; }
+p { margin: 0; max-width: 43em; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em; background: var(--tint); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+
+header { display: flex; flex-direction: column; gap: 12px; }
+.meta { color: var(--muted); font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.lede { color: var(--ink); }
+
+.verdict {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--ok);
+  border-radius: 6px;
+  padding: 20px 22px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.verdict strong.head { font-family: var(--font-display); font-size: clamp(18px, 2.8vw, 22px); line-height: 1.5; }
+.pill { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1; padding: 5px 9px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.pill.ok { color: var(--ok); }
+.pill.warn { color: var(--warn); }
+.pill.bad { color: var(--bad); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.tile .k { font-size: 12.5px; color: var(--muted); }
+.tile .v { font-family: var(--font-display); font-weight: 900; font-size: 30px; line-height: 1.25; }
+.tile .v small { font-size: 14px; font-weight: 700; margin-left: 3px; }
+.tile .n { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 8px; font-size: 13.5px; }
+nav.toc a { text-decoration: none; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+nav.toc a:hover { border-color: var(--accent); }
+
+section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 12px; }
+section > h2 { padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card h3 { font-size: 15px; }
+.src { font-size: 12.5px; color: var(--muted); line-height: 1.6; max-width: none; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+.sw.load { background: var(--load); }
+.sw.line50 { height: 3px; background: var(--p50); }
+.sw.line95 { height: 3px; background: var(--p95); }
+.sw.dash { height: 0; border-top: 2px dashed var(--muted); }
+.sw.band { background: var(--tint); border: 1px solid var(--line); }
+
+.chart { position: relative; min-width: 0; }
+.chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .axis { stroke: var(--muted); stroke-width: 1; }
+.chart .tick { fill: var(--muted); font-size: 11px; font-family: var(--font-body); }
+.chart .lab { fill: var(--ink); font-size: 11.5px; font-weight: 600; font-family: var(--font-body); }
+.chart .bar { fill: var(--load); }
+.chart .area { fill: var(--load); opacity: 0.35; }
+.chart .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .ln.load { stroke: var(--accent); }
+.chart .ln.p50 { stroke: var(--p50); }
+.chart .ln.p95 { stroke: var(--p95); }
+.chart .base { stroke-width: 1.2; stroke-dasharray: 4 4; fill: none; }
+.chart .base.p50 { stroke: var(--p50); }
+.chart .base.p95 { stroke: var(--p95); }
+.chart .band { fill: var(--tint); }
+.chart .dead { stroke: var(--bad); stroke-width: 1.5; }
+.chart .deadlab { fill: var(--bad); font-size: 11.5px; font-weight: 600; font-family: var(--font-body); }
+.chart .dot { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.chart .hl { fill: var(--ink); opacity: 0.08; }
+.chart .cross { stroke: var(--ink); stroke-width: 1; opacity: 0.45; }
+.tip {
+  position: absolute; top: 0; left: 0; pointer-events: none; display: none;
+  background: var(--ink); color: var(--bg); font-size: 12px; line-height: 1.6;
+  padding: 7px 10px; border-radius: 5px; white-space: nowrap; z-index: 2;
+}
+.tip b { font-weight: 600; }
+
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.6; }
+th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+td.t, th.t { text-align: left; white-space: normal; min-width: 14em; }
+thead th { font-weight: 600; color: var(--muted); font-size: 12.5px; border-bottom: 1px solid var(--ink); }
+tr.mark td:first-child { box-shadow: inset 4px 0 0 var(--warn); padding-left: 14px; }
+tr.peak td:first-child { box-shadow: inset 4px 0 0 var(--accent); padding-left: 14px; }
+td .sub { display: block; color: var(--muted); font-size: 12px; }
+
+ul.find { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+ul.find li { display: grid; grid-template-columns: 4.6em 1fr; gap: 10px; align-items: baseline; max-width: 50em; }
+.tag { font-size: 12px; font-weight: 600; text-align: center; padding: 2px 0; border-radius: 3px; line-height: 1.5; }
+.tag.fact { background: var(--tint); color: var(--accent); }
+.tag.est { color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn); }
+.tag.unk { color: var(--muted); box-shadow: inset 0 0 0 1px var(--muted); }
+.keyrow { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); align-items: center; }
+.keyrow .tag { padding: 2px 8px; }
+
+.meters { display: flex; flex-direction: column; gap: 14px; }
+.meter { display: grid; grid-template-columns: minmax(7.5em, 11em) 1fr minmax(6.5em, auto); gap: 6px 14px; align-items: center; }
+.meter .name { font-weight: 600; font-size: 14px; }
+.meter .track { height: 14px; background: var(--tint); border-radius: 3px; position: relative; overflow: hidden; }
+.meter .fill { position: absolute; inset: 0 auto 0 0; width: var(--v); background: var(--load); border-radius: 3px 0 0 3px; }
+.meter.tight .fill { background: var(--warn); }
+.meter .num { font-size: 13.5px; text-align: right; white-space: nowrap; }
+.meter .note { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); line-height: 1.6; margin-top: -4px; }
+
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.srow { display: grid; grid-template-columns: minmax(8.5em, 12em) 1fr 4.2em; gap: 12px; align-items: center; font-size: 13.5px; }
+.srow .bars { display: flex; height: 18px; border-radius: 3px; overflow: hidden; background: var(--tint); }
+.srow .bars i { display: block; height: 100%; }
+.seg-done { background: var(--p50); opacity: 0.8; }
+.seg-early { background: var(--p95); }
+.seg-late { background: var(--load); }
+.seg-none { background: var(--muted); opacity: 0.5; }
+.srow .pct { text-align: right; font-weight: 600; }
+.srow .lbl small { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+ol.next { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 12px; max-width: 48em; }
+ol.next li::marker { font-family: var(--font-display); font-weight: 700; }
+ul.plain { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; max-width: 48em; }
+footer { color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 14px; }
+
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  .wrap { padding: 24px 16px 72px; gap: 36px; }
+  .meter { grid-template-columns: 1fr auto; }
+  .meter .track { grid-column: 1 / -1; order: 3; }
+  .meter .note { order: 4; margin-top: 0; }
+  .srow { grid-template-columns: 1fr 4.2em; }
+  .srow .bars { grid-column: 1 / -1; order: 3; }
+  ul.find li { grid-template-columns: 1fr; gap: 2px; }
+  ul.find li .tag { justify-self: start; padding: 2px 10px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>締切集中の負荷検証</h1>
+  <div class="meta">
+    <span>対象 2026 年 12 月 14 日〜15 日（締切は 12/15 13:00）</span>
+    <span>比べた基準 12/8〜12/13</span>
+    <span>調査日 12/16</span>
+    <span>時刻はすべて日本時間</span>
+  </div>
+  <p class="lede">A 社のインターンシップの締切前に受験が集中した 2 日間について、応答時間と品質に影響が出ていなかったかを、本番のログと指標で確かめた記録です。</p>
+</header>
+
+<div class="verdict" id="verdict">
+  <div><span class="pill ok">負荷による品質低下は見つからず</span></div>
+  <strong class="head">同時に進む面接が普段の 10〜30 件から最大 183 件に増えても、面接官の応答までの待ち時間は前の週と同じ幅に収まり、サーバーのエラーも増えていませんでした。</strong>
+  <p>余力がいちばん少なかったのは動画合成とデータベースの接続数で、どちらも上限の半分ほどまで使っていました。今回の 2 倍の集中が来ると、この 2 つが先に上限に届く見立てです。負荷とは別に、WAF による保存の遮断が当日の応募者にいちばん効いていました。</p>
+</div>
+
+<div class="tiles">
+  <div class="tile"><span class="k">同時に進んでいた面接</span><span class="v">183<small>件</small></span><span class="n">12/15 12:35 が最大。普段は 10〜30 件</span></div>
+  <div class="tile"><span class="k">1 日の面接開始</span><span class="v">1,461<small>件</small></span><span class="n">12/15。普段は 110〜190 件</span></div>
+  <div class="tile"><span class="k">応答待ちの中央値（ピーク）</span><span class="v">4.0<small>秒</small></span><span class="n">12/15 12:00〜13:10。前の週は 3.9 秒</span></div>
+  <div class="tile"><span class="k">応答待ちの 95% 点（ピーク）</span><span class="v">7.0<small>秒</small></span><span class="n">前の週も 7.0 秒</span></div>
+  <div class="tile"><span class="k">受験側へのリクエスト</span><span class="v">43.7<small>万件／時</small></span><span class="n">12/15 12 時台。5xx は 0 件</span></div>
+  <div class="tile"><span class="k">データベースの CPU</span><span class="v">33<small>%</small></span><span class="n">2 日間の最大。接続は 536／1,000</span></div>
+  <div class="tile"><span class="k">面接 1 件あたりの費用</span><span class="v">約 90<small>円</small></span><span class="n">GCP の請求分・割引前。2 日間の増加は約 1,250 ドル</span></div>
+</div>
+
+<nav class="toc" aria-label="目次">
+  <a href="#load">負荷の形</a>
+  <a href="#wait">応答の待ち時間</a>
+  <a href="#requests">リクエストとエラー</a>
+  <a href="#headroom">余力</a>
+  <a href="#gemini">Gemini と音声</a>
+  <a href="#cost">費用</a>
+  <a href="#outcome">面接の結果</a>
+  <a href="#other">負荷とは別の発見</a>
+  <a href="#unverified">確かめていない点</a>
+  <a href="#next">次の一手</a>
+  <a href="#method">測り方</a>
+</nav>
+
+<div class="keyrow" aria-label="印の読み方">
+  <span><span class="tag fact">確定</span>　ログや指標で確かめた事実</span>
+  <span><span class="tag est">推定</span>　数字からの読み取り</span>
+  <span><span class="tag unk">未確認</span>　まだ見ていないもの</span>
+</div>
+
+<section id="load">
+  <h2>負荷の形</h2>
+  <p>面接の開始は普段 1 日 110〜190 件です。12/13 は 318 件、12/14 は 976 件（うちA 社 853 件）、12/15 は 1,461 件（同 1,364 件）でした。12/15 は 9 時台から増え始め、11 時台に 322 件、12 時台に 394 件と、締切直前の 2 時間に集中しました。</p>
+  <div class="card">
+    <h3>同時に進んでいた面接の数（5 分刻み）</h3>
+    <div class="legend">
+      <span><i class="sw load"></i>同時に進んでいた面接</span>
+      <span><i class="sw band"></i>普段の幅（10〜30 件）</span>
+    </div>
+    <div class="chart" id="chart-conc"><div class="tip"></div></div>
+    <p class="src">出どころ：本番データベースの面接の記録。12/14 9:00 から 12/15 13:30 まで。全企業の合計です。</p>
+  </div>
+  <ul class="find">
+    <li><span class="tag fact">確定</span><span>同時進行は 12/15 12:35 の 183 件が最大で、12 時台の平均は 138 件でした。13:00 には 42 件まで減っていて、ほとんどの人が締切の前に終えています。</span></li>
+    <li><span class="tag fact">確定</span><span>受験側（web）へのリクエストは 12 時台に 437,287 件で、普段の同じ時刻は 9,000〜14,000 件です。api は 36,035 件でした。</span></li>
+    <li><span class="tag fact">確定</span><span>ネットワーク基盤のアラートのスレッドでの分析では、受験中の通信は 1 人・1 分あたり約 37 件で、そのうち約 24 件が操作ログでした。ピークは 12:29 の毎分約 10,000 件です。</span></li>
+  </ul>
+</section>
+
+<section id="wait">
+  <h2>応答の待ち時間</h2>
+  <p>返答の生成を始めてから面接官が話し始めるまでの時間を、操作ログから測りました。返答の生成と音声の合成がこの中に入り、その前の音声認識の確定と発話の判定（合わせて約 2 秒）は入りません。ピークの昼でも前の週と変わらず、いちばん遅かったのは負荷が中程度だった深夜でした。</p>
+  <div class="card">
+    <h3>1 時間ごとの面接の開始数と、応答までの待ち時間</h3>
+    <div class="legend">
+      <span><i class="sw load"></i>面接の開始数</span>
+      <span><i class="sw line50"></i>待ち時間の中央値</span>
+      <span><i class="sw line95"></i>待ち時間の 95% 点</span>
+      <span><i class="sw dash"></i>前の週（12/8〜12/13）の値</span>
+      <span><i class="sw band"></i>深夜（22〜6 時）</span>
+    </div>
+    <div class="chart" id="chart-wait"><div class="tip"></div></div>
+    <p class="src">出どころ：開始数は本番データベース、待ち時間は操作ログ。全企業の合計で、この範囲の発話の 95% がA 社です。発話が 100 回に満たない時間は線を引いていません。</p>
+  </div>
+  <div class="card">
+    <h3>期間ごとの待ち時間（A 社の面接だけ）</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>期間</th><th>面接数</th><th>発話数</th><th>中央値</th><th>90% 点</th><th>95% 点</th><th>99% 点</th><th>最大</th><th>10 秒超</th><th>20 秒超</th></tr></thead>
+        <tbody>
+          <tr><td>12/8〜12/13（基準）</td><td>518</td><td>9,625</td><td>3.93 秒</td><td>6.17</td><td>6.96</td><td>8.26</td><td>31.9 秒</td><td>0.24%</td><td>0.03%</td></tr>
+          <tr><td>12/14 0〜22 時</td><td>645</td><td>11,811</td><td>3.90 秒</td><td>6.03</td><td>6.76</td><td>7.97</td><td>63.4 秒</td><td>0.21%</td><td>0.08%</td></tr>
+          <tr class="mark"><td>12/14 22 時〜12/15 6 時<span class="sub">いちばん遅かった期間</span></td><td>533</td><td>9,497</td><td>4.16 秒</td><td>6.59</td><td>7.46</td><td>9.59</td><td>78.8 秒</td><td>0.82%</td><td>0.08%</td></tr>
+          <tr><td>12/15 6〜11 時</td><td>351</td><td>5,976</td><td>3.94 秒</td><td>6.31</td><td>7.02</td><td>8.85</td><td>57.7 秒</td><td>0.44%</td><td>0.02%</td></tr>
+          <tr><td>12/15 11 時台</td><td>366</td><td>5,026</td><td>3.96 秒</td><td>6.11</td><td>6.86</td><td>8.18</td><td>27.5 秒</td><td>0.22%</td><td>0.06%</td></tr>
+          <tr class="peak"><td>12/15 12:00〜13:10<span class="sub">負荷のピーク</span></td><td>486</td><td>7,994</td><td>3.97 秒</td><td>6.26</td><td>7.02</td><td>8.77</td><td>268.7 秒</td><td>0.44%</td><td>0.11%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">面接数は、その期間に発話があった面接の数です。12/15 1:00 に、待ちが約 33 日分と記録された発話が 1 件あります。端末の時計が飛んだ記録とみて最大からは外し、20 秒超には数えています。</p>
+  </div>
+  <div class="card">
+    <h3>20 秒を超えた待ち 34 件の内訳（A 社、12/8〜12/15 13:10）</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>分け方</th><th>件数</th><th class="t">中身</th></tr></thead>
+        <tbody>
+          <tr><td>LLM のリトライ</td><td>1</td><td class="t">12/15 5:33 の発話です。Gemini が時間切れ（504）を返し、1 秒待って再試行しました。サーバーの処理が 22.2 秒、待ちは 22.9 秒でした。</td></tr>
+          <tr class="peak"><td>サーバーは速く返し、記録は時間どおりに届いた</td><td>20</td><td class="t">返答の生成も音声の合成もサーバーでは遅くなっていません。返答や音声を端末が受け取るまでに時間がかかったとみています。</td></tr>
+          <tr class="peak"><td>サーバーは速く返し、2 つの記録が同時に届いた</td><td>12</td><td class="t">生成の開始と話し始めの記録が、同じ時刻にまとめて届いています。通信が途切れていたか、画面が止まっていたとみています。</td></tr>
+          <tr><td>端末の時計が飛んだ記録</td><td>1</td><td class="t">12/15 1:00 の発話で、待ちが約 33 日分と記録されています。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">出どころ：操作ログの発話ごとの待ちと、api のリクエストログ・アプリのログを時刻で突き合わせたもの。待ちの 6 割以上を占める返答生成のリクエストが同じ時刻にあるかで分けています。</p>
+  </div>
+  <ul class="find">
+    <li><span class="tag fact">確定</span><span>ピークの 12:00〜13:10 は中央値 3.97 秒、95% 点 7.02 秒で、前の週の 3.93 秒、6.96 秒と差がありません。</span></li>
+    <li><span class="tag fact">確定</span><span>いちばん遅かったのは 12/15 1 時台で、中央値 4.33 秒、95% 点 8.05 秒でした。このときの同時進行は 20〜35 件で、昼のピークの 5 分の 1 ほどです。</span></li>
+    <li><span class="tag est">推定</span><span>深夜の遅れは Gemini 側の揺れとみています。同じ 1 時台に gemini-3.7-flash の 95% 点が 8.1 秒まで伸びていて、ほかの時間は 5〜6.3 秒でした。</span></li>
+    <li><span class="tag fact">確定</span><span>発話が十分かを判定する時間は中央値 0.18〜0.25 秒で一定でした。音声認識が発話を確定するまでの時間も中央値 約 0.8 秒で、前の週と変わりません。面接の最初の発話までの時間も中央値 3.3〜3.6 秒、95% 点 10〜13 秒で、期間による差はありません。</span></li>
+    <li><span class="tag fact">確定</span><span>強制進行は発話あたり 3.0% から 4.2〜5.7% に、聞き取りの棄却は 3.9% から 4.1〜6.4% に増えました。どちらも深夜がいちばん高く、ピークの昼は 4.2% と 4.5% でした。</span></li>
+    <li><span class="tag fact">確定</span><span>20 秒を超えた 34 件のうち、LLM のリトライによるものは 1 件でした。32 件は同じ時刻にサーバーで遅い返答生成がなく、音声合成が 8 秒を超えたのも 8 日間で 2 回だけです。</span></li>
+    <li><span class="tag fact">確定</span><span>返答の生成は 20 秒で打ち切り、1 秒待って 1 回だけ再試行する設定です。リトライが入った返答はサーバーで 19 秒以上かかるので、起きれば 20 秒前後の待ちになります。2 日間のリトライは全企業で 8 回（12/14 に 6 回、12/15 に 2 回）で、障害のあった 12/11 は 57 回でした。</span></li>
+    <li><span class="tag est">推定</span><span>20 秒超の大半は、応募者の回線か端末の側の遅れとみています。34 件は 23 の面接に分かれ、そのうち 4 つの面接に 15 件が集まっています。</span></li>
+    <li><span class="tag fact">確定</span><span>10〜20 秒の 164 件では、63 件がサーバーの返答生成の遅れでした。60 件はリトライなしで 1 回の呼び出しが遅かったもの、3 件がリトライです。残りの 101 件はサーバーが速く返しています。</span></li>
+    <li><span class="tag fact">確定</span><span>A 社の待ち時間は、集中の前からほかの企業（中央値 2.1〜2.9 秒）より長く、約 3.9 秒です。今回の負荷で伸びたものではありません。</span></li>
+  </ul>
+</section>
+
+<section id="requests">
+  <h2>リクエストの応答とエラー</h2>
+  <p>サーバーが返すまでの時間は、リクエストが普段の 30 倍を超えた 12 時台でも変わりませんでした。5xx は 2 日間を通して数件で、流量による遮断（429）は 0 件です。</p>
+  <div class="card">
+    <h3>12/15 12 時台のリクエスト</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>対象</th><th>件数</th><th>中央値</th><th>95% 点</th><th>99% 点</th><th>5xx</th><th class="t">2 日間の幅</th></tr></thead>
+        <tbody>
+          <tr><td>受験側（web）</td><td>437,287</td><td>0.05 秒</td><td>0.35 秒</td><td>3.5 秒</td><td>0</td><td class="t">中央値 0.04〜0.06 秒、95% 点 0.2〜0.4 秒、99% 点 3.2〜3.8 秒</td></tr>
+          <tr><td>api</td><td>36,035</td><td>0.32 秒</td><td>5.0 秒</td><td>12.2 秒</td><td>0</td><td class="t">中央値 0.29〜0.35 秒、95% 点 4.5〜5.6 秒、99% 点 11〜13 秒。返答の生成など長い処理を含みます</td></tr>
+          <tr><td>動画合成</td><td>468</td><td>80 秒</td><td>130 秒</td><td>159 秒</td><td>0</td><td class="t">普段は中央値 60〜80 秒、95% 点 100〜135 秒</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">出どころ：Cloud Run のリクエストログ。</p>
+  </div>
+  <ul class="find">
+    <li><span class="tag fact">確定</span><span>5xx は 12/14〜12/15 の 2 日間で web、api とも数件でした。Gemini の障害があった 12/11 は約 50 件です。429 と 504 はほぼ 0 件でした。</span></li>
+    <li><span class="tag fact">確定</span><span>入口のロードバランサーでは、503 が 12/15 11:21〜11:32 に 4 件（操作ログ、録画の送信、文章の分かち書き）、500 が 4 件（品質チェック）ありました。502 の 19 件は 19:51〜20:24 の 1 つの接続元で、締切後の別企業の経路です。</span></li>
+    <li><span class="tag fact">確定</span><span>api の ERROR ログは 12/14 に 150 件、12/15 に 175 件で、前の週は 1 日 22〜49 件でした。面接 1 件あたりでは 0.12〜0.15 件で、前の週の 0.2 件前後より少なくなっています。</span></li>
+    <li><span class="tag fact">確定</span><span>動画合成で壊れたチャンクを除いた面接は 2 日間で 43 件、面接あたり 1.8% でした。前の週は 2.4% です。</span></li>
+  </ul>
+</section>
+
+<section id="headroom">
+  <h2>余力</h2>
+  <p>上限に対してどこまで使ったかを並べます。動画合成とデータベースの接続数が上限の半分を超えていて、ほかは 3 割以下でした。</p>
+  <div class="card">
+    <h3>ピーク時の使用量と上限</h3>
+    <div class="meters">
+      <div class="meter"><span class="name">受験側（web）</span><span class="track"><span class="fill" style="--v:28%"></span></span><span class="num">28 ／ 100 台</span><span class="note">12/14 23:10 が最大で、うち稼働中は 14 台。12/15 12 時台の稼働は最大 13 台。CPU は 99% 点で 70%。</span></div>
+      <div class="meter"><span class="name">api</span><span class="track"><span class="fill" style="--v:10%"></span></span><span class="num">10 ／ 100 台</span><span class="note">13:05〜13:20。1 台あたりの同時リクエストは最大 49（上限 60）、CPU は 61%。メモリは 71〜79% で、負荷によらず一定。</span></div>
+      <div class="meter tight"><span class="name">動画合成</span><span class="track"><span class="fill" style="--v:51%"></span></span><span class="num">51 ／ 100 台</span><span class="note">13:05 が最大（待機中を含む）。稼働中は 12:50 の 36 台が最大。1 台が 1 本ずつ合成する設定。</span></div>
+      <div class="meter"><span class="name">レポート生成</span><span class="track"><span class="fill" style="--v:35%"></span></span><span class="num">7 ／ 20 台</span><span class="note">13:25 が最大。</span></div>
+      <div class="meter tight"><span class="name">データベースの接続</span><span class="track"><span class="fill" style="--v:53.6%"></span></span><span class="num">536 ／ 1,000</span><span class="note">13:05 が最大。</span></div>
+      <div class="meter"><span class="name">データベースの CPU</span><span class="track"><span class="fill" style="--v:33%"></span></span><span class="num">33 ／ 100%</span><span class="note">主系。空きメモリは最小 4.77GB、読み取り用への反映の遅れは最大 4 秒。読み取り用は CPU 33〜51%、接続 20 前後。</span></div>
+    </div>
+    <p class="src">出どころ：Cloud Monitoring（5 分刻みの最大）。台数の上限は 12/16 時点の Cloud Run の設定です。</p>
+  </div>
+  <ul class="find">
+    <li><span class="tag est">推定</span><span>いまの設定で受けられるのは、今回の約 2 倍までとみています。動画合成の台数とデータベースの接続数が、負荷に比例して増えると置いた場合の見立てです。</span></li>
+    <li><span class="tag unk">未確認</span><span>接続数が台数に比例して増えるのかは確かめていません。企業向け画面（company-web）も 12/14 19:55 に稼働 32 台まで増えていて、受験の集中とは別の時間帯でした。理由は見ていません。</span></li>
+  </ul>
+</section>
+
+<section id="gemini">
+  <h2>Gemini と音声</h2>
+  <p>外部のサービスも、ピークの時間に失敗が増えることはありませんでした。12 時台は約 4 万回呼び、失敗は 504 が 1 回でした。</p>
+  <div class="card">
+    <h3>Gemini のモデルごとの呼び出しと失敗</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>モデル</th><th>12 時台の呼び出し</th><th class="t">2 日間の失敗</th><th class="t">応答時間</th></tr></thead>
+        <tbody>
+          <tr><td>gemini-3.5-flash-lite</td><td>30,302</td><td class="t">504 が 5 回</td><td class="t">中央値 1.5〜2.0 秒</td></tr>
+          <tr><td>gemini-3.7-flash</td><td>5,762</td><td class="t">504 が散発的に 11 回</td><td class="t">中央値 3.7〜4.7 秒。95% 点は 12/15 1 時台だけ 8.1 秒</td></tr>
+          <tr><td>gemini-3.8-flash</td><td>4,472</td><td class="t">429 が 59 回（12/15 13:20〜13:30、締切後）</td><td class="t">中央値 約 10 秒</td></tr>
+          <tr><td>gemini-2.5-flash</td><td>—</td><td class="t">504 が 17 回（12/14 11:50）</td><td class="t">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">出どころ：Cloud Monitoring の Vertex AI の指標。</p>
+  </div>
+  <ul class="find">
+    <li><span class="tag fact">確定</span><span>音声認識の接続エラーは面接あたり 4〜8% で、前の週の 5.8% と同じ幅でした。ピークの 12:00〜13:10 も 5.8% です。</span></li>
+    <li><span class="tag fact">確定</span><span>返答の生成の失敗は 2 日間で 11 件でした。前の週は 12/11 の障害を含めて 66 件です。音声合成の失敗は 11 件で、うち 8 件が 12/14 でした。</span></li>
+  </ul>
+</section>
+
+<section id="cost">
+  <h2>費用</h2>
+  <p>締切前の 2 日間（12/14・12/15）で、本番の GCP の費用は平常より約 1,250 ドル（約 20 万円）増えました。増えた面接 1 件あたりに直すと約 90 円です。増えたのは使った分だけ課金される Gemini と音声認識で、データベースなど台数や時間で決まる費用は増えていません。</p>
+  <div class="card">
+    <h3>2 日間の費用と、平常からの増加（本番プロジェクト、ドル）</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>費目</th><th>平常の 1 日</th><th>12/14</th><th>12/15</th><th>2 日間の増加</th><th>割引後の増加</th><th class="t">中身</th></tr></thead>
+        <tbody>
+          <tr><td>Gemini（Vertex AI）</td><td>20</td><td>286</td><td>436</td><td>682</td><td>485</td><td class="t">返答の生成、発話の判定、レポートと要約。3.7 Flash と 3.8 Flash は 50% 引きの期間中です。</td></tr>
+          <tr><td>音声認識（Speech-to-Text）</td><td>19</td><td>218</td><td>345</td><td>526</td><td>526</td><td class="t">12/15 は 21,431 分。1 分 0.016 ドルで、割引はありません。</td></tr>
+          <tr><td>Cloud Run</td><td>22</td><td>33</td><td>42</td><td>30</td><td>30</td><td class="t">web、api、動画合成、レポート生成の合計。</td></tr>
+          <tr><td>Cloud Storage</td><td>5</td><td>7</td><td>9</td><td>6</td><td>6</td><td class="t">録画の書き込みと取り出し。</td></tr>
+          <tr><td>音声合成（Google）</td><td>0.2</td><td>3</td><td>1</td><td>4</td><td>4</td><td class="t">A 社の面接は Azure の音声合成で、ここには入りません。</td></tr>
+          <tr><td>データベース、Redis、ほか</td><td>54</td><td>53</td><td>54</td><td>0</td><td>0</td><td class="t">AlloyDB、Redis、確約利用の計算資源。負荷では変わりません。</td></tr>
+          <tr class="peak"><td>合計</td><td>120</td><td>600</td><td>887</td><td>1,248</td><td>1,050</td><td class="t">割引後の請求額は 12/14 が 494 ドル、12/15 が 739 ドル、平常は 1 日 91 ドルです。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">出どころ：GCP の請求データ（BigQuery）。平常は 12/1〜12/7 の平均、日付は日本時間です。円は 1 ドル 158 円で換算しています。</p>
+  </div>
+  <div class="card">
+    <h3>面接 1 件あたりの内訳（12/15、1,461 件）</h3>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>費目</th><th>割引前</th><th>割引後</th><th class="t">量</th></tr></thead>
+        <tbody>
+          <tr><td>音声認識</td><td>37 円</td><td>37 円</td><td class="t">1 件あたり 14.7 分。面接の長さの平均は 18.9 分です。</td></tr>
+          <tr><td>Gemini 3.7 Flash・3.8 Flash</td><td>26 円</td><td>13 円</td><td class="t">入力 8,674 万トークン、出力 1,520 万トークン。</td></tr>
+          <tr><td>Gemini 3.5 Flash Lite</td><td>21 円</td><td>21 円</td><td class="t">入力 3.8 億トークン（1 件あたり約 26 万）、出力 3,082 万トークン（同 約 2.1 万）。</td></tr>
+          <tr><td>Cloud Run、Cloud Storage ほか</td><td>3 円</td><td>3 円</td><td class="t">平常からの増加分だけを割っています。</td></tr>
+          <tr class="peak"><td>GCP の請求分の合計</td><td>87 円</td><td>74 円</td><td class="t">2 日間の増加を増えた面接 2,179 件で割ると、割引前 90 円、割引後 76 円です。</td></tr>
+          <tr><td>Azure の音声合成<span class="sub">推定</span></td><td>約 6 円</td><td>約 6 円</td><td class="t">12/15 の音声合成は 34,246 回。1 回 100 文字、100 万文字 15 ドルと置いた見積もりです。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">出どころ：請求データの使用量、本番データベースの面接の記録、Cloud Run のリクエストログ。面接数は全企業の合計で、12/15 はその 93% がA 社です。チュートリアルの分の費用も含みます。</p>
+  </div>
+  <ul class="find">
+    <li><span class="tag fact">確定</span><span>増加の 97% は Gemini と音声認識です。データベース、Redis、確約利用の計算資源は 1 日 54 ドルのままで、Cloud Run の増加も 2 日間で 30 ドルでした。</span></li>
+    <li><span class="tag fact">確定</span><span>いちばん大きい費目は音声認識で、割引後の増加の半分を占めます。2 日間の課金は 34,765 分で、面接の長さの合計 45,497 分の 76% にあたります。</span></li>
+    <li><span class="tag fact">確定</span><span>Gemini 3.5 Flash Lite は入力の費用（12/15 に 115 ドル）が出力（77 ドル）を上回っています。請求にキャッシュ入力の費目はありません。</span></li>
+    <li><span class="tag fact">確定</span><span>3.7 Flash と 3.8 Flash の 50% 引きは、2 日間で約 200 ドルでした。割引が終わると、面接 1 件あたり約 13 円増えます。</span></li>
+    <li><span class="tag est">推定</span><span>応募者 1 人あたりでは約 140 円（割引前）です。A 社の受験は 11/2〜12/15 に 1,850 人・2,876 件で、1 人あたり 1.55 回でした。原価の試算（3 回の受験で 1 人 266 円、11/8 更新）と比べると、1 回あたりはほぼ同じで、回数が少ない分だけ 1 人あたりは下回ります。</span></li>
+    <li><span class="tag est">推定</span><span>A 社の受験全体（2,876 件）では、GCP の請求分で約 26 万円（割引前）、割引後で約 22 万円の見立てです。</span></li>
+    <li><span class="tag unk">未確認</span><span>Azure の請求（音声合成と OpenAI）は見ていません。ネットワーク基盤のプロジェクトの通信費も 2 日間で約 15 ドル増えていますが、今回の集中によるものかは分けていません。当日の対応にかかった人の時間は含みません。</span></li>
+    <li><span class="tag unk">未確認</span><span>どの処理がどの Gemini のモデルを使ったかは、請求からは分かりません。音声認識の課金が面接の長さの 76% になる理由（面接官が話している間も接続を開いているか）も確かめていません。</span></li>
+  </ul>
+</section>
+
+<section id="outcome">
+  <h2>面接の結果</h2>
+  <p>完了率は前の週の 87% から、締切前の 2 時間は 81〜82% に下がりました。開始 3 分以内に終えた面接が増えたためで、3 分を過ぎてからの途中終了はほぼ横ばいです。</p>
+  <div class="card">
+    <h3>期間ごとの面接の終わり方（A 社）</h3>
+    <div class="legend">
+      <span><i class="sw seg-done"></i>最後まで完了</span>
+      <span><i class="sw seg-early"></i>3 分未満で終了</span>
+      <span><i class="sw seg-late"></i>3 分以上で途中終了</span>
+      <span><i class="sw seg-none"></i>終了の記録なし</span>
+    </div>
+    <div class="stack" id="outcome-bars"></div>
+    <p class="src">出どころ：本番データベース。右の数字は完了率です。</p>
+  </div>
+  <ul class="find">
+    <li><span class="tag fact">確定</span><span>3 分未満で終えた面接は 3.5% から、深夜に 7.9%、12:00〜13:10 に 8.2% まで増えました。3 分以上の途中終了は 8.3% から 9.0〜10.4% です。</span></li>
+    <li><span class="tag est">推定</span><span>締切前の受け直しとみています。3 分未満でやめた人の 66〜86% は受け直し、その大半が最後まで終えています。負荷の低い深夜も同じ高さだったので、負荷が原因とは考えにくい動きです。</span></li>
+    <li><span class="tag fact">確定</span><span>2 日間に完了した 1,849 件のうち、学生向けレポートは一部欠けが 1 件、無いものが 5 件、面談要約が無いものが 5 件でした。</span></li>
+    <li><span class="tag fact">確定</span><span>レポートができるまでの時間は中央値 0 秒、95% 点 1〜2 秒でした。12:00〜13:10 だけ 95% 点が 970 秒で、13:00 をまたいで後処理バッチが作った分です。</span></li>
+    <li><span class="tag fact">確定</span><span>面接の長さの中央値は 20.0〜20.7 分で、期間による差はありません。</span></li>
+  </ul>
+</section>
+
+<section id="other">
+  <h2>負荷とは別の発見</h2>
+  <p>調べる中で、負荷が原因ではないものの手を打つ意味がある点が 4 つ見つかりました。</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>見つかったこと</th><th class="t">中身</th><th class="t">状態</th></tr></thead>
+      <tbody>
+        <tr><td>WAF による保存の遮断</td><td class="t">個人情報の入力画面で、追加質問の保存が止められていました。12/14 は 2,235 回（接続元 34 か所）、12/15 は 1,657 回（43 か所）で、前の 6 日間は 233 回（21 か所）です。当日の応募者にいちばん効いた問題です。</td><td class="t"><span class="pill warn">対応中</span>　既知の件で、別スレッドで進行中</td></tr>
+        <tr><td>待ち時間を測るログが止まる</td><td class="t">今回の待ち時間は、操作ログの 2 つのイベントから測りました。操作ログの送信を止める PR（ilink-frontend #6687、1/7 リリース向け、未マージ）は、この 2 つも一緒に止めます。入ると同じ測り方ができなくなります。</td><td class="t"><span class="pill bad">要判断</span>　リリース前に決める</td></tr>
+        <tr><td>深夜の応答の遅れ</td><td class="t">12/14 22 時〜12/15 6 時は、10 秒を超える待ちが 0.82% と前の週の 3 倍強でした。Gemini 側の揺れとみています。</td><td class="t"><span class="pill ok">様子見</span>　負荷とは連動せず</td></tr>
+        <tr><td>締切直後の 429</td><td class="t">12/15 13:20〜13:30 に gemini-3.8-flash で 429 が 59 回出ました。締切後なので面接には影響していません。</td><td class="t"><span class="pill warn">未確認</span>　どの処理かを見ていない</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="unverified">
+  <h2>確かめていない点</h2>
+  <p>今回の結論は、次の点を見ないまま出しています。</p>
+  <ul class="plain">
+    <li>音声合成だけにかかった時間。待ち時間の一部としてしか見ていません。</li>
+    <li>20 秒を超えた待ちの、端末側の内訳（上りの詰まり、音声の受け取り、画面の停止）と、端末が返答の依頼を送り直していたかどうか。リクエストログに面接の番号が無いため、時刻だけで突き合わせています。</li>
+    <li>アバターや画面の読み込みにかかった時間。</li>
+    <li>録画の送信の詰まりと、面接の終了から動画ができるまでの待ち。</li>
+    <li>実施状況の確認で要確認とされた 13 件（会話の途中で 30 分以上止まった面接 11 件など）が、負荷の高い時間に偏っているか。</li>
+    <li>12/14 12:28〜12:32 に web、api、動画合成、レポート生成の新しい版が出た影響。その時間帯の数字に異常は見えていません。</li>
+    <li>当日の問い合わせの件数。</li>
+  </ul>
+</section>
+
+<section id="next">
+  <h2>次の一手</h2>
+  <p>急ぐ順に並べます。1 つ目はリリース日が決まっているので、先に決める必要があります。</p>
+  <ol class="next">
+    <li><strong>操作ログを減らすときに、待ち時間を測る 2 つのイベントだけは残す。</strong>返答の生成開始と発話開始の 2 つです。面接 1 件の発話はおよそ 16〜19 回なので、1 分あたり 2 件弱で済み、いまの約 24 件に比べて小さい量です。サーバー側で同じ時間を記録する形に置き換えても構いません。</li>
+    <li><strong>動画合成の台数とデータベースの接続数が、今回の 2 倍を受けられるかを確かめる。</strong>接続数が台数に比例して増えるのかを先に見て、上限を上げるか、接続の持ち方を変えるかを決めます。</li>
+    <li><strong>WAF の遮断は、進行中の対応をそのまま進める。</strong>負荷より影響が大きかった問題です。</li>
+    <li><strong>要確認の 13 件を、時刻と同時進行数に重ねて見る。</strong>負荷の高い時間に偏っていれば、今回の結論を見直します。</li>
+  </ol>
+</section>
+
+<section id="method">
+  <h2>測り方</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>測ったもの</th><th class="t">出どころ</th><th class="t">数え方</th></tr></thead>
+      <tbody>
+        <tr><td>面接の開始数、終わり方、レポート</td><td class="t">本番データベースの読み取り用</td><td class="t">開始数は全企業とA 社の両方、終わり方とレポートはA 社だけ。</td></tr>
+        <tr><td>応答の待ち時間</td><td class="t">操作ログ（BigQuery）</td><td class="t"><code>vh_processing_start</code> から次の <code>vh_speaking_start</code> までの、面接内の経過時間の差。</td></tr>
+        <tr><td>発話が十分かの判定時間</td><td class="t">操作ログ（BigQuery）</td><td class="t"><code>user_speech_check_start</code> から <code>user_speech_check_complete</code> まで。</td></tr>
+        <tr><td>リクエストの応答と 5xx</td><td class="t">Cloud Run のリクエストログ</td><td class="t">サービスごと、1 時間ごとの件数と応答時間。</td></tr>
+        <tr><td>入口のエラー</td><td class="t">ロードバランサーのログ</td><td class="t">200 以外だけが残るログ。WAF の遮断もここから。</td></tr>
+        <tr><td>20 秒超の待ちの原因</td><td class="t">操作ログ、api のリクエストログ、api のアプリのログ</td><td class="t">待ちが 10 秒を超えた発話ごとに、同じ時刻の返答生成のリクエスト（8 秒以上）と <code>LLM invoke failed</code> のログを探す。</td></tr>
+        <tr><td>費用</td><td class="t">GCP の請求データ（BigQuery）</td><td class="t">本番プロジェクトの費目ごと、日本時間の日ごと。増加は 12/1〜12/7 の平均との差。割引は請求データの credits。</td></tr>
+        <tr><td>台数、CPU、メモリ、データベース、Gemini</td><td class="t">Cloud Monitoring</td><td class="t">5 分刻みの最大。台数は稼働中と待機中の合計。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>期間は、基準の 12/8〜12/13 と、12/14 0〜22 時、12/14 22 時〜12/15 6 時、12/15 6〜11 時、11 時台、12:00〜13:10 の 5 つに分けました。グラフは全企業の合計、期間の表はA 社だけの数字です。</p>
+</section>
+
+<footer>集計に使ったクエリと結果は、作業フォルダ <code>operations/20261216-kikai-load-review/data</code> に残しています。数字は 12/16 時点の読み取りで、費用の節と 20 秒超の内訳は 12/18 に足しています。</footer>
+
+</div>
+
+<script>
+const D = {"hourly":[{"h":"12-13 00","s":7,"t":173,"p50":3862.0,"p95":6929.0},{"h":"12-13 01","s":6,"t":104,"p50":3851.0,"p95":7773.0},{"h":"12-13 02","s":0,"t":16,"p50":null,"p95":null},{"h":"12-13 03","s":2,"t":37,"p50":null,"p95":null},{"h":"12-13 04","s":0,"t":0,"p50":null,"p95":null},{"h":"12-13 05","s":2,"t":18,"p50":null,"p95":null},{"h":"12-13 06","s":3,"t":74,"p50":null,"p95":null},{"h":"12-13 07","s":3,"t":40,"p50":null,"p95":null},{"h":"12-13 08","s":2,"t":27,"p50":null,"p95":null},{"h":"12-13 09","s":8,"t":135,"p50":3497.0,"p95":6603.0},{"h":"12-13 10","s":12,"t":67,"p50":null,"p95":null},{"h":"12-13 11","s":24,"t":332,"p50":3842.0,"p95":6816.0},{"h":"12-13 12","s":21,"t":357,"p50":3866.0,"p95":7058.0},{"h":"12-13 13","s":18,"t":216,"p50":3776.0,"p95":6588.0},{"h":"12-13 14","s":17,"t":285,"p50":3853.0,"p95":7021.0},{"h":"12-13 15","s":19,"t":311,"p50":3850.0,"p95":6950.0},{"h":"12-13 16","s":27,"t":537,"p50":3713.0,"p95":6405.0},{"h":"12-13 17","s":25,"t":581,"p50":3808.0,"p95":6521.0},{"h":"12-13 18","s":16,"t":276,"p50":3745.0,"p95":7006.0},{"h":"12-13 19","s":18,"t":358,"p50":3671.0,"p95":6350.0},{"h":"12-13 20","s":24,"t":380,"p50":3861.0,"p95":6475.0},{"h":"12-13 21","s":27,"t":657,"p50":3884.0,"p95":6773.0},{"h":"12-13 22","s":21,"t":378,"p50":3857.0,"p95":6909.0},{"h":"12-13 23","s":16,"t":348,"p50":3980.0,"p95":7329.0},{"h":"12-14 00","s":10,"t":134,"p50":4032.0,"p95":7037.0},{"h":"12-14 01","s":8,"t":168,"p50":4187.0,"p95":7217.0},{"h":"12-14 02","s":2,"t":30,"p50":null,"p95":null},{"h":"12-14 03","s":4,"t":76,"p50":null,"p95":null},{"h":"12-14 04","s":0,"t":8,"p50":null,"p95":null},{"h":"12-14 05","s":0,"t":0,"p50":null,"p95":null},{"h":"12-14 06","s":1,"t":30,"p50":null,"p95":null},{"h":"12-14 07","s":0,"t":0,"p50":null,"p95":null},{"h":"12-14 08","s":9,"t":59,"p50":null,"p95":null},{"h":"12-14 09","s":17,"t":291,"p50":4037.0,"p95":6752.0},{"h":"12-14 10","s":24,"t":307,"p50":3519.0,"p95":5964.0},{"h":"12-14 11","s":33,"t":430,"p50":3823.0,"p95":6554.0},{"h":"12-14 12","s":48,"t":843,"p50":3836.0,"p95":6700.0},{"h":"12-14 13","s":56,"t":1016,"p50":3768.0,"p95":6380.0},{"h":"12-14 14","s":59,"t":1244,"p50":3810.0,"p95":6520.0},{"h":"12-14 15","s":74,"t":1307,"p50":3851.0,"p95":6677.0},{"h":"12-14 16","s":56,"t":1088,"p50":3803.0,"p95":6495.0},{"h":"12-14 17","s":70,"t":1390,"p50":3808.0,"p95":6624.0},{"h":"12-14 18","s":54,"t":1124,"p50":3960.0,"p95":7139.0},{"h":"12-14 19","s":80,"t":1513,"p50":3871.0,"p95":6822.0},{"h":"12-14 20","s":75,"t":1432,"p50":3897.0,"p95":6566.0},{"h":"12-14 21","s":84,"t":1744,"p50":3848.0,"p95":6783.0},{"h":"12-14 22","s":102,"t":1943,"p50":4024.0,"p95":7265.0},{"h":"12-14 23","s":110,"t":2104,"p50":4122.0,"p95":7352.0},{"h":"12-15 00","s":91,"t":1751,"p50":4259.0,"p95":7615.0},{"h":"12-15 01","s":78,"t":1514,"p50":4334.0,"p95":8053.0},{"h":"12-15 02","s":58,"t":1187,"p50":4273.0,"p95":7593.0},{"h":"12-15 03","s":34,"t":784,"p50":4118.0,"p95":7267.0},{"h":"12-15 04","s":23,"t":553,"p50":4085.0,"p95":7128.0},{"h":"12-15 05","s":16,"t":373,"p50":4134.0,"p95":7091.0},{"h":"12-15 06","s":22,"t":287,"p50":4053.0,"p95":6824.0},{"h":"12-15 07","s":26,"t":516,"p50":4006.0,"p95":7032.0},{"h":"12-15 08","s":57,"t":1043,"p50":3820.0,"p95":6829.0},{"h":"12-15 09","s":119,"t":1960,"p50":3954.0,"p95":6963.0},{"h":"12-15 10","s":149,"t":2765,"p50":3910.0,"p95":7147.0},{"h":"12-15 11","s":322,"t":5414,"p50":3955.0,"p95":6862.0},{"h":"12-15 12","s":394,"t":8347,"p50":3970.0,"p95":7024.0},{"h":"12-15 13","s":7,"t":320,"p50":3918.0,"p95":6783.0}],"conc":[["12-14 09:00",6],["12-14 09:05",5],["12-14 09:10",5],["12-14 09:15",5],["12-14 09:20",6],["12-14 09:25",7],["12-14 09:30",8],["12-14 09:35",6],["12-14 09:40",6],["12-14 09:45",5],["12-14 09:50",4],["12-14 09:55",4],["12-14 10:00",4],["12-14 10:05",4],["12-14 10:10",3],["12-14 10:15",3],["12-14 10:20",4],["12-14 10:25",4],["12-14 10:30",5],["12-14 10:35",4],["12-14 10:40",6],["12-14 10:45",4],["12-14 10:50",6],["12-14 10:55",8],["12-14 11:00",9],["12-14 11:05",8],["12-14 11:10",9],["12-14 11:15",8],["12-14 11:20",7],["12-14 11:25",7],["12-14 11:30",8],["12-14 11:35",11],["12-14 11:40",13],["12-14 11:45",11],["12-14 11:50",7],["12-14 11:55",6],["12-14 12:00",9],["12-14 12:05",9],["12-14 12:10",10],["12-14 12:15",9],["12-14 12:20",9],["12-14 12:25",13],["12-14 12:30",14],["12-14 12:35",15],["12-14 12:40",14],["12-14 12:45",17],["12-14 12:50",19],["12-14 12:55",22],["12-14 13:00",17],["12-14 13:05",15],["12-14 13:10",12],["12-14 13:15",17],["12-14 13:20",19],["12-14 13:25",20],["12-14 13:30",21],["12-14 13:35",18],["12-14 13:40",16],["12-14 13:45",14],["12-14 13:50",15],["12-14 13:55",12],["12-14 14:00",14],["12-14 14:05",13],["12-14 14:10",14],["12-14 14:15",13],["12-14 14:20",15],["12-14 14:25",20],["12-14 14:30",25],["12-14 14:35",26],["12-14 14:40",27],["12-14 14:45",19],["12-14 14:50",19],["12-14 14:55",19],["12-14 15:00",19],["12-14 15:05",26],["12-14 15:10",23],["12-14 15:15",28],["12-14 15:20",24],["12-14 15:25",21],["12-14 15:30",18],["12-14 15:35",23],["12-14 15:40",19],["12-14 15:45",19],["12-14 15:50",14],["12-14 15:55",16],["12-14 16:00",15],["12-14 16:05",14],["12-14 16:10",15],["12-14 16:15",17],["12-14 16:20",19],["12-14 16:25",18],["12-14 16:30",21],["12-14 16:35",17],["12-14 16:40",14],["12-14 16:45",15],["12-14 16:50",15],["12-14 16:55",19],["12-14 17:00",18],["12-14 17:05",20],["12-14 17:10",22],["12-14 17:15",23],["12-14 17:20",27],["12-14 17:25",24],["12-14 17:30",21],["12-14 17:35",19],["12-14 17:40",18],["12-14 17:45",16],["12-14 17:50",20],["12-14 17:55",21],["12-14 18:00",21],["12-14 18:05",16],["12-14 18:10",18],["12-14 18:15",15],["12-14 18:20",15],["12-14 18:25",15],["12-14 18:30",16],["12-14 18:35",15],["12-14 18:40",17],["12-14 18:45",15],["12-14 18:50",16],["12-14 18:55",17],["12-14 19:00",20],["12-14 19:05",18],["12-14 19:10",20],["12-14 19:15",24],["12-14 19:20",27],["12-14 19:25",30],["12-14 19:30",28],["12-14 19:35",23],["12-14 19:40",27],["12-14 19:45",22],["12-14 19:50",25],["12-14 19:55",26],["12-14 20:00",24],["12-14 20:05",16],["12-14 20:10",15],["12-14 20:15",17],["12-14 20:20",18],["12-14 20:25",18],["12-14 20:30",22],["12-14 20:35",28],["12-14 20:40",30],["12-14 20:45",33],["12-14 20:50",25],["12-14 20:55",28],["12-14 21:00",25],["12-14 21:05",21],["12-14 21:10",23],["12-14 21:15",24],["12-14 21:20",29],["12-14 21:25",30],["12-14 21:30",30],["12-14 21:35",33],["12-14 21:40",26],["12-14 21:45",24],["12-14 21:50",31],["12-14 21:55",31],["12-14 22:00",27],["12-14 22:05",30],["12-14 22:10",32],["12-14 22:15",34],["12-14 22:20",36],["12-14 22:25",29],["12-14 22:30",31],["12-14 22:35",36],["12-14 22:40",32],["12-14 22:45",32],["12-14 22:50",31],["12-14 22:55",28],["12-14 23:00",30],["12-14 23:05",28],["12-14 23:10",30],["12-14 23:15",34],["12-14 23:20",34],["12-14 23:25",38],["12-14 23:30",41],["12-14 23:35",41],["12-14 23:40",39],["12-14 23:45",38],["12-14 23:50",37],["12-14 23:55",31],["12-15 00:00",32],["12-15 00:05",37],["12-15 00:10",37],["12-15 00:15",34],["12-15 00:20",33],["12-15 00:25",21],["12-15 00:30",20],["12-15 00:35",21],["12-15 00:40",23],["12-15 00:45",29],["12-15 00:50",32],["12-15 00:55",30],["12-15 01:00",24],["12-15 01:05",20],["12-15 01:10",20],["12-15 01:15",24],["12-15 01:20",24],["12-15 01:25",26],["12-15 01:30",27],["12-15 01:35",26],["12-15 01:40",28],["12-15 01:45",32],["12-15 01:50",35],["12-15 01:55",29],["12-15 02:00",30],["12-15 02:05",27],["12-15 02:10",17],["12-15 02:15",19],["12-15 02:20",19],["12-15 02:25",17],["12-15 02:30",20],["12-15 02:35",22],["12-15 02:40",20],["12-15 02:45",22],["12-15 02:50",20],["12-15 02:55",14],["12-15 03:00",19],["12-15 03:05",19],["12-15 03:10",17],["12-15 03:15",15],["12-15 03:20",7],["12-15 03:25",8],["12-15 03:30",8],["12-15 03:35",11],["12-15 03:40",10],["12-15 03:45",13],["12-15 03:50",13],["12-15 03:55",14],["12-15 04:00",15],["12-15 04:05",13],["12-15 04:10",12],["12-15 04:15",13],["12-15 04:20",11],["12-15 04:25",10],["12-15 04:30",9],["12-15 04:35",8],["12-15 04:40",4],["12-15 04:45",4],["12-15 04:50",5],["12-15 04:55",7],["12-15 05:00",8],["12-15 05:05",8],["12-15 05:10",6],["12-15 05:15",4],["12-15 05:20",4],["12-15 05:25",4],["12-15 05:30",6],["12-15 05:35",7],["12-15 05:40",10],["12-15 05:45",7],["12-15 05:50",5],["12-15 05:55",3],["12-15 06:00",2],["12-15 06:05",4],["12-15 06:10",3],["12-15 06:15",3],["12-15 06:20",3],["12-15 06:25",3],["12-15 06:30",3],["12-15 06:35",3],["12-15 06:40",5],["12-15 06:45",8],["12-15 06:50",9],["12-15 06:55",9],["12-15 07:00",12],["12-15 07:05",10],["12-15 07:10",10],["12-15 07:15",9],["12-15 07:20",8],["12-15 07:25",5],["12-15 07:30",5],["12-15 07:35",7],["12-15 07:40",7],["12-15 07:45",10],["12-15 07:50",13],["12-15 07:55",13],["12-15 08:00",12],["12-15 08:05",16],["12-15 08:10",14],["12-15 08:15",13],["12-15 08:20",13],["12-15 08:25",14],["12-15 08:30",17],["12-15 08:35",12],["12-15 08:40",17],["12-15 08:45",22],["12-15 08:50",21],["12-15 08:55",22],["12-15 09:00",18],["12-15 09:05",21],["12-15 09:10",27],["12-15 09:15",30],["12-15 09:20",42],["12-15 09:25",37],["12-15 09:30",39],["12-15 09:35",45],["12-15 09:40",41],["12-15 09:45",39],["12-15 09:50",37],["12-15 09:55",38],["12-15 10:00",35],["12-15 10:05",35],["12-15 10:10",39],["12-15 10:15",40],["12-15 10:20",40],["12-15 10:25",43],["12-15 10:30",47],["12-15 10:35",44],["12-15 10:40",51],["12-15 10:45",51],["12-15 10:50",46],["12-15 10:55",60],["12-15 11:00",60],["12-15 11:05",67],["12-15 11:10",75],["12-15 11:15",85],["12-15 11:20",95],["12-15 11:25",93],["12-15 11:30",93],["12-15 11:35",97],["12-15 11:40",109],["12-15 11:45",112],["12-15 11:50",111],["12-15 11:55",95],["12-15 12:00",106],["12-15 12:05",112],["12-15 12:10",115],["12-15 12:15",128],["12-15 12:20",131],["12-15 12:25",146],["12-15 12:30",168],["12-15 12:35",183],["12-15 12:40",179],["12-15 12:45",170],["12-15 12:50",132],["12-15 12:55",89],["12-15 13:00",42],["12-15 13:05",19],["12-15 13:10",13],["12-15 13:15",8],["12-15 13:20",5],["12-15 13:25",2],["12-15 13:30",0]],"outcome":[{"label":"12/8〜12/13（基準）","n":519,"done":453,"early":18,"late":43,"none":5},{"label":"12/14 0〜22 時","n":645,"done":550,"early":33,"late":58,"none":4},{"label":"12/14 22 時〜12/15 6 時","n":507,"done":418,"early":40,"late":47,"none":2},{"label":"12/15 6〜11 時","n":356,"done":303,"early":13,"late":33,"none":7},{"label":"12/15 11 時台","n":318,"done":260,"early":21,"late":33,"none":4},{"label":"12/15 12:00〜13:10","n":391,"done":318,"early":32,"late":37,"none":4}],"base":{"p50":3.93,"p95":6.96}};
+const NS = 'http://www.w3.org/2000/svg';
+const DAY = { '12-13': '12/13（日）', '12-14': '12/14（月）', '12-15': '12/15（火）' };
+
+function el(name, attrs, parent) {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function txt(parent, x, y, str, cls, anchor) {
+  const t = el('text', { x: x, y: y, class: cls || 'tick', 'text-anchor': anchor || 'middle' }, parent);
+  t.textContent = str;
+  return t;
+}
+function num(n) { return Number(n).toLocaleString('ja-JP'); }
+function sec(ms) { return (ms / 1000).toFixed(2); }
+function showTip(box, html, px) {
+  const tip = box.querySelector('.tip');
+  tip.textContent = '';
+  html.forEach(function (line, i) {
+    const d = document.createElement('div');
+    if (i === 0) { const b = document.createElement('b'); b.textContent = line; d.appendChild(b); } else { d.textContent = line; }
+    tip.appendChild(d);
+  });
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, bw = box.clientWidth;
+  let left = px + 12;
+  if (left + w > bw) left = px - w - 12;
+  if (left < 0) left = 0;
+  tip.style.left = left + 'px';
+  tip.style.top = '4px';
+}
+function hideTip(box) { box.querySelector('.tip').style.display = 'none'; }
+function linePath(points) {
+  let d = '', pen = false;
+  points.forEach(function (p) {
+    if (p === null) { pen = false; return; }
+    d += (pen ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+    pen = true;
+  });
+  return d;
+}
+
+function drawWait() {
+  const box = document.getElementById('chart-wait');
+  const old = box.querySelector('svg'); if (old) old.remove();
+  const W = Math.max(280, box.clientWidth);
+  const m = { l: 34, r: 8, t: 26, b: 42 }, h1 = 130, gap = 30, h2 = 190;
+  const H = m.t + h1 + gap + h2 + m.b;
+  const rows = D.hourly, n = rows.length, iw = (W - m.l - m.r) / n;
+  const x = function (i) { return m.l + i * iw; };
+  const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': '12/13 から 12/15 13 時台までの、1 時間ごとの面接の開始数と応答までの待ち時間。開始数は 12/15 12 時台の 394 件が最大で、待ち時間の中央値は 3.5〜4.3 秒、95% 点は 6.0〜8.1 秒の幅に収まっている。' });
+  box.insertBefore(svg, box.firstChild);
+
+  const y1 = function (v) { return m.t + h1 - (v / 400) * h1; };
+  const top2 = m.t + h1 + gap;
+  const y2 = function (v) { return top2 + h2 - (v / 10) * h2; };
+
+  const ni = rows.findIndex(function (r) { return r.h === '12-14 22'; });
+  const ne = rows.findIndex(function (r) { return r.h === '12-15 06'; });
+  el('rect', { x: x(ni), y: m.t, width: x(ne) - x(ni), height: h1, class: 'band' }, svg);
+  el('rect', { x: x(ni), y: top2, width: x(ne) - x(ni), height: h2, class: 'band' }, svg);
+
+  [0, 100, 200, 300, 400].forEach(function (v) {
+    el('line', { x1: m.l, x2: W - m.r, y1: y1(v), y2: y1(v), class: 'grid' }, svg);
+    txt(svg, m.l - 5, y1(v) + 4, String(v), 'tick', 'end');
+  });
+  txt(svg, m.l, m.t - 10, '開始数（件／時）', 'tick', 'start');
+  [0, 2, 4, 6, 8, 10].forEach(function (v) {
+    el('line', { x1: m.l, x2: W - m.r, y1: y2(v), y2: y2(v), class: 'grid' }, svg);
+    txt(svg, m.l - 5, y2(v) + 4, String(v), 'tick', 'end');
+  });
+  txt(svg, m.l, top2 - 10, '待ち時間（秒）', 'tick', 'start');
+
+  rows.forEach(function (r, i) {
+    if (r.s > 0) el('rect', { x: x(i) + iw * 0.14, y: y1(r.s), width: iw * 0.72, height: m.t + h1 - y1(r.s), class: 'bar' }, svg);
+  });
+  el('line', { x1: m.l, x2: W - m.r, y1: y2(D.base.p50), y2: y2(D.base.p50), class: 'base p50' }, svg);
+  el('line', { x1: m.l, x2: W - m.r, y1: y2(D.base.p95), y2: y2(D.base.p95), class: 'base p95' }, svg);
+  ['p50', 'p95'].forEach(function (k) {
+    const pts = rows.map(function (r, i) { return r[k] === null ? null : [x(i) + iw / 2, y2(r[k] / 1000)]; });
+    el('path', { d: linePath(pts), class: 'ln ' + k }, svg);
+  });
+
+  const step = iw * 6 >= 36 ? 6 : 12;
+  rows.forEach(function (r, i) {
+    const hh = Number(r.h.slice(6));
+    if (hh % step === 0) {
+      el('line', { x1: x(i), x2: x(i), y1: top2 + h2, y2: top2 + h2 + 4, class: 'axis' }, svg);
+      txt(svg, x(i), top2 + h2 + 16, hh + '時', 'tick', i === 0 ? 'start' : 'middle');
+    }
+    if (hh === 0) txt(svg, x(i), top2 + h2 + 33, DAY[r.h.slice(0, 5)], 'lab', 'start');
+  });
+
+  const di = rows.findIndex(function (r) { return r.h === '12-15 13'; });
+  el('line', { x1: x(di), x2: x(di), y1: m.t - 4, y2: top2 + h2, class: 'dead' }, svg);
+  txt(svg, x(di) - 4, m.t - 10, '締切 13:00', 'deadlab', 'end');
+
+  const hl = el('rect', { x: 0, y: m.t, width: iw, height: h1 + gap + h2, class: 'hl', visibility: 'hidden' }, svg);
+  function move(ev) {
+    const rect = svg.getBoundingClientRect();
+    const px = (ev.clientX - rect.left) * (W / rect.width);
+    const i = Math.floor((px - m.l) / iw);
+    if (i < 0 || i >= n) { leave(); return; }
+    const r = rows[i];
+    hl.setAttribute('x', x(i)); hl.setAttribute('visibility', 'visible');
+    const lines = [DAY[r.h.slice(0, 5)] + ' ' + Number(r.h.slice(6)) + ' 時台', '開始 ' + num(r.s) + ' 件'];
+    if (r.p50 === null) lines.push('発話 ' + num(r.t) + ' 回（少ないため線なし）');
+    else { lines.push('発話 ' + num(r.t) + ' 回'); lines.push('中央値 ' + sec(r.p50) + ' 秒'); lines.push('95% 点 ' + sec(r.p95) + ' 秒'); }
+    showTip(box, lines, (x(i) + iw / 2) * (rect.width / W));
+  }
+  function leave() { hl.setAttribute('visibility', 'hidden'); hideTip(box); }
+  svg.addEventListener('pointermove', move);
+  svg.addEventListener('pointerdown', move);
+  svg.addEventListener('pointerleave', leave);
+}
+
+function drawConc() {
+  const box = document.getElementById('chart-conc');
+  const old = box.querySelector('svg'); if (old) old.remove();
+  const W = Math.max(280, box.clientWidth);
+  const m = { l: 34, r: 8, t: 26, b: 42 }, h = 200;
+  const H = m.t + h + m.b;
+  const pts = D.conc, n = pts.length;
+  const x = function (i) { return m.l + (i / (n - 1)) * (W - m.l - m.r); };
+  const y = function (v) { return m.t + h - (v / 200) * h; };
+  const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': '12/14 9 時から 12/15 13 時半までの、同時に進んでいた面接の数。12/15 の 9 時ごろから増え、12:35 に最大の 183 件になり、13 時までに急減している。' });
+  box.insertBefore(svg, box.firstChild);
+
+  el('rect', { x: m.l, y: y(30), width: W - m.l - m.r, height: y(10) - y(30), class: 'band' }, svg);
+  [0, 50, 100, 150, 200].forEach(function (v) {
+    el('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), class: 'grid' }, svg);
+    txt(svg, m.l - 5, y(v) + 4, String(v), 'tick', 'end');
+  });
+  txt(svg, m.l, m.t - 10, '同時進行（件）', 'tick', 'start');
+
+  const line = pts.map(function (p, i) { return [x(i), y(p[1])]; });
+  el('path', { d: linePath(line) + 'L' + x(n - 1).toFixed(1) + ' ' + y(0) + 'L' + x(0).toFixed(1) + ' ' + y(0) + 'Z', class: 'area' }, svg);
+  el('path', { d: linePath(line), class: 'ln load' }, svg);
+
+  const span = (W - m.l - m.r) / ((n - 1) / 12);
+  const step = span * 6 >= 44 ? 6 : 12;
+  pts.forEach(function (p, i) {
+    const hh = Number(p[0].slice(6, 8)), mm = p[0].slice(9);
+    if (mm !== '00') return;
+    if (hh % step === 0) {
+      el('line', { x1: x(i), x2: x(i), y1: m.t + h, y2: m.t + h + 4, class: 'axis' }, svg);
+      txt(svg, x(i), m.t + h + 16, hh + '時', 'tick', 'middle');
+    }
+    if (hh === 0 || i === 0) txt(svg, x(i), m.t + h + 33, DAY[p[0].slice(0, 5)], 'lab', 'start');
+  });
+
+  const di = pts.findIndex(function (p) { return p[0] === '12-15 13:00'; });
+  el('line', { x1: x(di), x2: x(di), y1: m.t - 4, y2: m.t + h, class: 'dead' }, svg);
+  txt(svg, x(di) - 4, m.t - 10, '締切 13:00', 'deadlab', 'end');
+
+  let pk = 0;
+  pts.forEach(function (p, i) { if (p[1] > pts[pk][1]) pk = i; });
+  el('circle', { cx: x(pk), cy: y(pts[pk][1]), r: 4, class: 'dot' }, svg);
+  txt(svg, x(pk) - 9, y(pts[pk][1]) + 4, '最大 ' + pts[pk][1] + ' 件（12:35）', 'lab', 'end');
+
+  const cross = el('line', { x1: 0, x2: 0, y1: m.t, y2: m.t + h, class: 'cross', visibility: 'hidden' }, svg);
+  function move(ev) {
+    const rect = svg.getBoundingClientRect();
+    const px = (ev.clientX - rect.left) * (W / rect.width);
+    let i = Math.round(((px - m.l) / (W - m.l - m.r)) * (n - 1));
+    if (i < 0) i = 0; if (i > n - 1) i = n - 1;
+    const p = pts[i];
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+    showTip(box, [DAY[p[0].slice(0, 5)] + ' ' + Number(p[0].slice(6, 8)) + ':' + p[0].slice(9), '同時進行 ' + p[1] + ' 件'], x(i) * (rect.width / W));
+  }
+  function leave() { cross.setAttribute('visibility', 'hidden'); hideTip(box); }
+  svg.addEventListener('pointermove', move);
+  svg.addEventListener('pointerdown', move);
+  svg.addEventListener('pointerleave', leave);
+}
+
+function drawOutcome() {
+  const host = document.getElementById('outcome-bars');
+  host.textContent = '';
+  D.outcome.forEach(function (o) {
+    const row = document.createElement('div'); row.className = 'srow';
+    const lbl = document.createElement('div'); lbl.className = 'lbl'; lbl.textContent = o.label;
+    const sm = document.createElement('small'); sm.textContent = num(o.n) + ' 件'; lbl.appendChild(sm);
+    const bars = document.createElement('div'); bars.className = 'bars';
+    const parts = [['seg-done', o.done, '最後まで完了'], ['seg-early', o.early, '3 分未満で終了'], ['seg-late', o.late, '3 分以上で途中終了'], ['seg-none', o.none, '終了の記録なし']];
+    const desc = [];
+    parts.forEach(function (p) {
+      const i = document.createElement('i'); i.className = p[0];
+      i.style.width = (p[1] / o.n * 100).toFixed(2) + '%';
+      i.title = p[2] + ' ' + p[1] + ' 件（' + (p[1] / o.n * 100).toFixed(1) + '%）';
+      bars.appendChild(i);
+      desc.push(p[2] + ' ' + p[1] + ' 件');
+    });
+    bars.setAttribute('role', 'img');
+    bars.setAttribute('aria-label', o.label + '：' + desc.join('、'));
+    const pct = document.createElement('div'); pct.className = 'pct'; pct.textContent = (o.done / o.n * 100).toFixed(1) + '%';
+    row.appendChild(lbl); row.appendChild(bars); row.appendChild(pct);
+    host.appendChild(row);
+  });
+}
+
+function drawAll() { drawWait(); drawConc(); }
+drawOutcome();
+drawAll();
+let lastW = document.getElementById('chart-wait').clientWidth;
+if ('ResizeObserver' in window) {
+  new ResizeObserver(function () {
+    const w = document.getElementById('chart-wait').clientWidth;
+    if (w !== lastW) { lastW = w; drawAll(); }
+  }).observe(document.getElementById('chart-wait'));
+} else {
+  window.addEventListener('resize', drawAll);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>話し終えてから音が鳴るまで（現状・中央値）</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --ink: #17212c;
+  --muted: #586574;
+  --line: #d5dce4;
+  --stt: #3f6fb0;
+  --client: #7b8794;
+  --llm: #c2571a;
+  --tts: #0d7a6f;
+  /* 軸は −1 秒から 6.5 秒まで（幅 7.5 秒）。0 は「発話終了の検知」 */
+  --span: 7.5;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); }
+body {
+  width: 960px;
+  padding: 28px 32px 24px;
+  font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1 { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+.c-stt { background: var(--stt); }
+.c-client { background: var(--client); }
+.c-llm { background: var(--llm); }
+.c-tts { background: var(--tts); }
+.c-unk { background: repeating-linear-gradient(135deg, var(--muted) 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 1px var(--muted); }
+.c-range { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); }
+
+.wf { display: flex; flex-direction: column; }
+.wf-row { display: grid; grid-template-columns: 15em 1fr 7.5em; gap: 2px 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.wf-row.axis { padding: 0 0 4px; border-bottom: 1px solid var(--ink); align-items: end; }
+.wf-row.range { border-bottom: none; padding: 8px 0 2px; }
+.wf-row.range.first { padding-top: 14px; }
+.wf-name { font-weight: 600; font-size: 14px; line-height: 1.5; }
+.wf-name small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+.wf-track {
+  position: relative; height: 24px;
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
+  background-size: calc(100% / var(--span)) 100%;
+}
+.wf-track::before { content: ""; position: absolute; top: -10px; bottom: -10px; left: calc(1 / var(--span) * 100%); border-left: 1.5px solid var(--ink); opacity: 0.55; }
+.wf-row.axis .wf-track { height: 22px; background: none; }
+.wf-row.axis .wf-track::before { display: none; }
+.wf-row.axis .wf-track span { position: absolute; bottom: 0; left: calc((var(--t) + 1) / var(--span) * 100%); transform: translateX(-50%); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.wf-row.axis .wf-track span.zero { color: var(--ink); font-weight: 600; }
+.wf-bar { position: absolute; top: 4px; bottom: 4px; left: calc((var(--s) + 1) / var(--span) * 100%); width: calc(var(--d) / var(--span) * 100%); min-width: 4px; border-radius: 3px; }
+.wf-row.range .wf-track { height: 16px; background: none; }
+.wf-row.range .wf-track::before { display: none; }
+.wf-row.range .wf-bar { top: 2px; bottom: 2px; background: transparent; border: 2px solid var(--ink); border-top: none; border-radius: 0 0 4px 4px; }
+.wf-row.range.soft .wf-bar { border-color: var(--muted); border-style: dashed; border-top: none; }
+.wf-row.range.kpi .wf-bar { border-width: 3px; border-top: none; }
+.wf-num { text-align: right; font-size: 14px; font-weight: 600; white-space: nowrap; line-height: 1.5; }
+.wf-num small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+
+.zero-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.src { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin-top: 14px; }
+</style>
+</head>
+<body>
+<h1>話し終えてから音が鳴るまで（現状・中央値）</h1>
+
+<div class="legend">
+  <span><i class="sw c-stt"></i>Google の音声認識</span>
+  <span><i class="sw c-client"></i>画面（ブラウザ）</span>
+  <span><i class="sw c-llm"></i>バックエンドと Gemini</span>
+  <span><i class="sw c-tts"></i>バックエンドと音声合成</span>
+  <span><i class="sw c-unk"></i>未計測</span>
+  <span><i class="sw c-range"></i>範囲</span>
+</div>
+
+<div class="wf" role="img" aria-label="発話終了の検知を 0 秒として、無音の判定（未計測）、確定した文字起こしを待つ 0.84 秒、話し直しがないか待つ 1.00 秒、言い切りの判定 0.19 秒、返答テキストの生成 3.10 秒、音声合成 0.46 秒、受け取りと再生の準備 約 0.4 秒、音が鳴り始める 0.03 秒が順に並び、およそ 6.0 秒と無音の判定で音が鳴り始める図">
+  <div class="wf-row axis">
+    <div class="wf-name"><small>0 秒 ＝ 発話終了の検知</small></div>
+    <div class="wf-track">
+      <span style="--t:-1">−1</span><span class="zero" style="--t:0">0</span><span style="--t:1">1</span><span style="--t:2">2</span><span style="--t:3">3</span><span style="--t:4">4</span><span style="--t:5">5</span><span style="--t:6">6 秒</span>
+    </div>
+    <div class="wf-num"><small>中央値</small></div>
+  </div>
+
+  <div class="wf-row">
+    <div class="wf-name">無音の判定<small>Google の音声認識</small></div>
+    <div class="wf-track"><i class="wf-bar c-unk" style="--s:-1;--d:1"></i></div>
+    <div class="wf-num">未計測</div>
+  </div>
+
+  <div class="wf-row">
+    <div class="wf-name">① 確定した文字起こしを待つ<small>Google の音声認識</small></div>
+    <div class="wf-track"><i class="wf-bar c-stt" style="--s:0;--d:0.84"></i></div>
+    <div class="wf-num">0.84 秒<small>95% 点 2.52</small></div>
+  </div>
+
+  <div class="wf-row">
+    <div class="wf-name">② 話し直しがないか待つ<small>画面</small></div>
+    <div class="wf-track"><i class="wf-bar c-client" style="--s:0.84;--d:1"></i></div>
+    <div class="wf-num">1.00 秒<small>固定値</small></div>
+  </div>
+
+  <div class="wf-row">
+    <div class="wf-name">③ 言い切りの判定<small>画面と API</small></div>
+    <div class="wf-track"><i class="wf-bar c-client" style="--s:1.84;--d:0.2"></i></div>
+    <div class="wf-num">0.19 秒<small>95% 点 0.42</small></div>
+  </div>
+
+  <div class="wf-row">
+    <div class="wf-name">④ 返答テキストの生成<small>バックエンドと Gemini</small></div>
+    <div class="wf-track"><i class="wf-bar c-llm" style="--s:2.04;--d:3.1"></i></div>
+    <div class="wf-num">3.10 秒<small>95% 点 5.87</small></div>
+  </div>
+
+  <div class="wf-row">
+    <div class="wf-name">⑤ 音声合成<small>バックエンドと Azure</small></div>
+    <div class="wf-track"><i class="wf-bar c-tts" style="--s:5.14;--d:0.46"></i></div>
+    <div class="wf-num">0.46 秒<small>95% 点 0.71</small></div>
+  </div>
+
+  <div class="wf-row">
+    <div class="wf-name">⑥ 受け取りと再生の準備<small>画面</small></div>
+    <div class="wf-track"><i class="wf-bar c-client" style="--s:5.6;--d:0.42"></i></div>
+    <div class="wf-num">約 0.4 秒<small>差し引き</small></div>
+  </div>
+
+  <div class="wf-row">
+    <div class="wf-name">⑦ 音が鳴り始める<small>画面</small></div>
+    <div class="wf-track"><i class="wf-bar c-client" style="--s:6.02;--d:0.03"></i></div>
+    <div class="wf-num">0.03 秒<small>95% 点 1.21</small></div>
+  </div>
+
+  <div class="wf-row range first">
+    <div class="wf-name">話し終わりを決める<small>無音の判定〜③</small></div>
+    <div class="wf-track"><i class="wf-bar" style="--s:-1;--d:3.04"></i></div>
+    <div class="wf-num">約 2.0 秒<small>＋無音の判定</small></div>
+  </div>
+  <div class="wf-row range">
+    <div class="wf-name">返答を出す<small>④〜⑦</small></div>
+    <div class="wf-track"><i class="wf-bar" style="--s:2.04;--d:4.01"></i></div>
+    <div class="wf-num">約 4.0 秒</div>
+  </div>
+  <div class="wf-row range kpi">
+    <div class="wf-name">応答時間（KPI）<small>言い終わりから音が鳴るまで</small></div>
+    <div class="wf-track"><i class="wf-bar" style="--s:-1;--d:7.05"></i></div>
+    <div class="wf-num">約 6.0 秒<small>＋無音の判定</small></div>
+  </div>
+</div>
+
+<p class="src">2026/12/15 11〜13 時の、受験が集中した 1 社の面接の中央値。段ごとの中央値を順につないだ目安で、1 回ごとの合計の中央値とは一致しない。</p>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>受付期間終了 | harutaka</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --text01: #1f2121; --text02: #5c6366;
+    --link01: #177ee5; --link02: #a4a5a6;
+    --uiBorder01: #dedfe0;
+    --uiBackgroundWarning: #fffadc;
+    --uiBackground02Blue: #f1f7fd;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; font-size: 16px; line-height: 1.5; color: #000; }
+  p, ul, h1, h2, h3 { margin: 0; }
+
+  /* typography（component-ui） */
+  .typography-h2 { font-size: 24px; line-height: 1.33; font-weight: 700; }
+  .typography-h3 { font-size: 20px; line-height: 1.6; font-weight: 700; }
+  .typography-h4 { font-size: 16px; line-height: 1.5; font-weight: 700; }
+  .typography-h5 { font-size: 14px; line-height: 1.71; font-weight: 700; }
+  .typography-body16regular { font-size: 16px; line-height: 1.53; font-weight: 400; }
+  .typography-body16bold { font-size: 16px; line-height: 1.53; font-weight: 700; }
+  .typography-body14regular { font-size: 14px; line-height: 1.71; font-weight: 400; }
+  .typography-body12regular { font-size: 12px; line-height: 1.33; font-weight: 400; }
+  .typography-body13bold { font-size: 13px; line-height: 1.53; font-weight: 700; }
+  .typography-label14regular { font-size: 14px; line-height: 1; font-weight: 400; }
+
+  /* AuthTwoColumnLayout */
+  .screen { min-height: 100vh; width: 100%; background: var(--uiBackground02Blue); }
+  .layout { margin: 0 auto; display: grid; min-height: 100vh; width: 100%; max-width: 944px; grid-template-rows: 1fr auto; padding: 40px 24px 16px; }
+  .columns { display: flex; width: 100%; flex-direction: column; gap: 24px; }
+  .job { display: flex; width: 100%; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+  .job-names { display: flex; width: 100%; flex-direction: column; }
+  .job-names > * { overflow-wrap: break-word; }
+  .company-name { color: var(--text02); }
+  .job-title { color: var(--text01); }
+  .period { display: flex; flex-direction: column; align-items: center; }
+  .period-label { flex-shrink: 0; padding: 2px 0; color: var(--text02); }
+  .period-value { text-align: center; color: var(--text02); }
+  .form { width: 100%; }
+
+  /* LoginFooter / HelpLink */
+  .footer { display: flex; width: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px 0; }
+  .powered { display: inline-flex; align-items: center; justify-content: center; gap: 12px; color: var(--text02); }
+  .harutaka-logo { display: block; width: 96px; height: auto; }
+  .help-link { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; line-height: 1.25; color: var(--link02); text-decoration: underline; }
+  .external-link { width: 16px; height: 16px; fill: currentColor; flex-shrink: 0; }
+
+  @media (min-width: 768px) {
+    .layout { gap: 40px; padding: 40px 40px 40px; }
+    .columns { flex-direction: row; align-items: center; gap: 64px; }
+    .job { flex: 1; align-items: flex-start; text-align: left; }
+    .job-names { gap: 8px; }
+    .company-name { font-size: 20px; line-height: 1.6; }
+    .job-title { font-size: 24px; line-height: 1.33; }
+    .job-meta { margin-top: 16px; }
+    .period { flex-direction: row; align-items: baseline; gap: 8px; }
+    .period-value { text-align: left; line-height: 1.8; }
+    .form { width: 434px; flex-shrink: 0; }
+    .footer { gap: 8px; }
+    .help-link { color: var(--text02); }
+  }
+
+  /* 右カラム: NotificationInline（state=warning・size=medium） */
+  .notification-inline { display: flex; flex-direction: column; gap: 15px; padding: 14px 12px; border-radius: 4px; background: var(--uiBackgroundWarning); color: var(--text01); }
+  .notification-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <main class="layout">
+    <div class="columns">
+      <div class="job">
+        <div class="job-names">
+          <p class="company-name typography-h5">株式会社リクルートホールディングス</p>
+          <h1 class="job-title typography-h4">AI面接</h1>
+        </div>
+        <div class="job-meta">
+          <div class="period">
+            <span class="period-label typography-body14regular">応募締切</span>
+            <span class="period-value typography-body16bold">2026年12月15日（火）13:00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="form">
+        <div class="notification-inline">
+          <p class="notification-title typography-body13bold">受付期間終了</p>
+          <p class="notification-body typography-body12regular">AI面接は、受付を終了しました。
+
+期限を過ぎているため、これ以降はAI面接の実施・提出はできません。
+
+期限までにAI面接を実施し「提出予定」として保存していた方
+・13:00時点で、自動的に提出済みとなっています。
+・追加のお手続きは不要です。ご安心ください。
+
+期限までにAI面接を一度も実施していなかった方
+AI面接の実施中に期限を迎えた方
+・実施内容は提出されておらず、選考の対象外となります。あらかじめご了承ください。
+
+お問い合わせにつきましては、以下までお願いいたします。
+-----
+株式会社リクルートホールディングス 受付担当
+recruit_nxg@r.recruit.co.jp
+※お問い合わせについては、5営業日以内にご返信いたします。
+-----</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="powered">
+        <span class="typography-label14regular">Powered by</span>
+        <svg class="harutaka-logo" role="img" aria-label="harutaka" viewBox="0 0 121 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M4.74614 14.4451C4.84241 12.7138 5.89524 11.369 7.68341 11.369C9.72762 11.369 10.5879 12.7467 10.5879 14.5109V23.7085H14.834V13.7727C14.834 10.3121 12.9824 7.5238 8.99228 7.5238C7.49087 7.5238 5.76824 8.03581 4.74614 9.25516V0.505859H0.5V23.7064H4.74614V14.4451Z" fill="#177EE5"/>
+<path d="M17.1875 19.4101C17.1875 21.8775 19.2317 24.1538 22.5827 24.1538C24.9137 24.1538 26.4131 23.064 27.2119 21.8138C27.2119 22.4224 27.2754 23.2881 27.3717 23.7055H31.2676C31.1713 23.1606 31.075 22.0379 31.075 21.2052V13.449C31.075 10.2762 29.2233 7.45508 24.2419 7.45508C20.0285 7.45508 17.761 10.1796 17.505 12.6471L21.2718 13.449C21.3988 12.0713 22.4209 10.8849 24.2726 10.8849C26.0608 10.8849 26.9231 11.8143 26.9231 12.937C26.9231 13.4819 26.6363 13.9302 25.7412 14.0597L21.8781 14.6375C19.2645 15.02 17.1875 16.591 17.1875 19.4101ZM23.4778 20.981C22.1055 20.981 21.4336 20.0845 21.4336 19.1551C21.4336 17.9378 22.296 17.3291 23.3816 17.1688L26.9251 16.6239V17.3291C26.9251 20.1153 25.266 20.981 23.4778 20.981Z" fill="#177EE5"/>
+<path d="M43.9363 7.87332C43.6168 7.84042 43.2972 7.80957 42.947 7.80957C41.6053 7.80957 39.4341 8.19409 38.4776 10.2771V7.93706H34.3584V23.7064H38.6045V16.4951C38.6045 13.0982 40.489 12.0393 42.6602 12.0393C43.0432 12.0393 43.459 12.0722 43.9363 12.1667V7.87332Z" fill="#177EE5"/>
+<path d="M56.1753 23.7057H60.231C60.1675 23.1608 60.0712 22.071 60.0712 20.8537V7.93848H55.8251V17.1052C55.8251 18.9311 54.7395 20.2142 52.855 20.2142C50.8764 20.2142 49.9813 18.8037 49.9813 17.0415V7.93848H45.7351V17.9051C45.7351 21.3349 47.9063 24.1231 51.7059 24.1231C53.3671 24.1231 55.186 23.4816 56.0483 22.0073C56.0483 22.6488 56.1118 23.385 56.1753 23.7057Z" fill="#177EE5"/>
+<path d="M68.8396 3.22754H65.0093V5.438C65.0093 6.84858 64.2432 7.93839 62.582 7.93839H61.7832V11.7198H64.6242V19.0606C64.6242 22.1059 66.5394 23.9318 69.6057 23.9318C70.8511 23.9318 71.6171 23.7077 72.0002 23.5473V20.0209C71.7769 20.0846 71.2013 20.1483 70.6913 20.1483C69.4787 20.1483 68.8396 19.7001 68.8396 18.3224V11.7198H72.0002V7.93839H68.8396V3.22754Z" fill="#177EE5"/>
+<path d="M73.7455 19.4101C73.7455 21.8775 75.7897 24.1538 79.1407 24.1538C81.4717 24.1538 82.9711 23.064 83.7699 21.8138C83.7699 22.4224 83.8334 23.2881 83.9297 23.7055H87.8256C87.7293 23.1606 87.633 22.0379 87.633 21.2052V13.449C87.633 10.2762 85.7813 7.45508 80.7999 7.45508C76.5865 7.45508 74.319 10.1796 74.063 12.6471L77.8298 13.449C77.9568 12.0713 78.9789 10.8849 80.8306 10.8849C82.6188 10.8849 83.4811 11.8143 83.4811 12.937C83.4811 13.4819 83.1943 13.9302 82.2992 14.0597L78.4382 14.6355C75.8204 15.02 73.7455 16.591 73.7455 19.4101ZM80.0358 20.981C78.6635 20.981 77.9916 20.0845 77.9916 19.1551C77.9916 17.9378 78.854 17.3291 79.9396 17.1688L83.4831 16.6239V17.3291C83.4831 20.1153 81.824 20.981 80.0358 20.981Z" fill="#177EE5"/>
+<path d="M106.146 7.93742H100.591L95.1625 13.8018V0.5H90.9164V23.7067H95.1625V19.5408L96.9179 17.6819L101.068 23.7067H106.273L99.8552 14.5729L106.146 7.93742Z" fill="#177EE5"/>
+<path d="M106.42 19.4101C106.42 21.8775 108.464 24.1538 111.815 24.1538C114.146 24.1538 115.646 23.064 116.444 21.8138C116.444 22.4224 116.508 23.2881 116.604 23.7055H120.5C120.404 23.1606 120.307 22.0379 120.307 21.2052V13.449C120.307 10.2762 118.456 7.45508 113.474 7.45508C109.261 7.45508 106.993 10.1796 106.737 12.6471L110.504 13.449C110.631 12.0713 111.653 10.8849 113.505 10.8849C115.293 10.8849 116.156 11.8143 116.156 12.937C116.156 13.4819 115.869 13.9302 114.974 14.0597L111.111 14.6375C108.497 15.02 106.42 16.591 106.42 19.4101ZM112.71 20.981C111.338 20.981 110.666 20.0845 110.666 19.1551C110.666 17.9378 111.528 17.3291 112.614 17.1688L116.158 16.6239V17.3291C116.158 20.1153 114.498 20.981 112.71 20.981Z" fill="#177EE5"/>
+</svg>
+      </div>
+      <a class="help-link" href="#" target="_blank" rel="noopener noreferrer">ヘルプ<svg class="external-link" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.48906 7.61824C4.37436 7.61824 4.27928 7.71332 4.27928 7.82802V19.5109C4.27928 19.6256 4.37436 19.7206 4.48906 19.7206H16.1719C16.2866 19.7206 16.3817 19.6256 16.3817 19.5109V11.7165C16.3817 11.3717 16.6612 11.0921 17.006 11.0921C17.3508 11.0921 17.6304 11.3717 17.6304 11.7165V19.5109C17.6304 20.3152 16.9762 20.9693 16.1719 20.9693H4.48906C3.68472 20.9693 3.03058 20.3152 3.03058 19.5109V7.82802C3.03058 7.02368 3.68472 6.36954 4.48906 6.36954H12.2834C12.6283 6.36954 12.9078 6.64907 12.9078 6.99389C12.9078 7.33871 12.6283 7.61824 12.2834 7.61824H4.48906Z"/><path d="M20.9235 3.4194C20.893 3.34444 20.8473 3.2742 20.7865 3.21339C20.6646 3.09147 20.5048 3.03052 20.345 3.03052H15.3378C14.9929 3.03052 14.7134 3.31005 14.7134 3.65487C14.7134 3.99969 14.9929 4.27922 15.3378 4.27922H18.8377L9.88899 13.228C9.64517 13.4718 9.64517 13.8671 9.88899 14.1109C10.1328 14.3547 10.5281 14.3547 10.772 14.1109L19.7207 5.16218V8.66215C19.7207 9.00697 20.0002 9.2865 20.345 9.2865C20.6899 9.2865 20.9694 9.00697 20.9694 8.66215V3.65487C20.9694 3.64936 20.9693 3.64386 20.9692 3.63838"/></svg></a>
+    </div>
+  </main>
+</div>
+</body>
+</html>

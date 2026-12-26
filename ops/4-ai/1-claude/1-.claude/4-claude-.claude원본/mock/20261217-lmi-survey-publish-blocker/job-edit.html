@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>募集編集</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+company-web の募集編集画面（app/(entry)/jobs/[jobCode]/edit → components/features/job-form/job-form.tsx）の静的な複製に、
+WEB適性検査ステップのサーベイIDが未設定のときの「公開できない理由」を 1 件出したもの。
+非公開の募集で公開モードを公開側に切り替えた状態。表示の部品は既存の AGENDA_PUBLISH_BLOCKER_NOTICES と同じ。
+寸法・色は origin/main の job-form.tsx の Tailwind クラスと jsontyper-component 2.0.0-rc.3 のトークンから写し、ローカルで起動した実画面の計測値で合わせた。
+公開モードのラジオは切り替えられる（「非公開にする」に戻すと通知が消え、保存ボタンが押せるようになる）。
+*/
+:root{
+  color-scheme:light;
+  --text01:#1f2121;--text02:#5c6366;--textPlaceholder:#a4a5a6;--textOnColor:#fff;
+  --border01:#dedfe0;--border02:#cacccd;--uiBorder04:#838789;
+  --bg01:#fff;--uiBackgroundError:#fceff3;
+  --interactive01:#177ee5;--interactive02:#5c6366;--hover02:#e9eaeb;--activeSelectedUi:#177ee5;
+  --disabled01:#dedfe0;
+  --supportError:#c6244d;
+  --link01:#177ee5;--hoverLink01:#1366b9;--activeLink01:#0f4d8a;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;font-family:"Noto Sans JP",system-ui,sans-serif;color:var(--text01);background:var(--bg01);font-size:16px;line-height:1.5}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+p,h1,h4{margin:0}
+svg{display:block}
+[hidden]{display:none!important}
+.ic{width:16px;height:16px;flex:none;fill:currentColor}
+.ic.m{width:24px;height:24px}
+
+/* typography（jsontyper-component rc.3 のプリセット） */
+.h1{font-size:32px;font-weight:700;line-height:40px}
+.h4{font-size:16px;font-weight:700;line-height:24px}
+.b14b{font-size:14px;font-weight:700;line-height:1.71}
+.b14{font-size:14px;font-weight:400;line-height:1.71}
+.b13{font-size:13px;font-weight:400;line-height:1.53}
+.b13b{font-size:13px;font-weight:700;line-height:1.53}
+.b16{font-size:16px;font-weight:400;line-height:1.5}
+.b12{font-size:12px;font-weight:400;line-height:1.33}
+.l16{font-size:16px;line-height:1}
+.l14{font-size:14px;line-height:1}
+.l13{font-size:13px;line-height:1}
+.l11{font-size:11px;line-height:1}
+.c1{color:var(--text01)}.c2{color:var(--text02)}.cph{color:var(--textPlaceholder)}
+
+/* ナビゲーションヘッダー */
+.nav{height:48px;display:flex;align-items:center;gap:16px;padding:0 32px;background:var(--bg01);border-bottom:1px solid var(--border01)}
+.logo{width:104px;height:21px;flex:none}
+.home{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--border02);border-radius:4px;background:var(--bg01);color:var(--interactive02)}
+.home:hover{background:var(--hover02)}
+.company{font-size:12px;font-weight:700;line-height:1;color:var(--text02)}
+
+/* 募集フォーム（job-form.tsx の外枠: py-10 / gap-16、上段 gap-12、項目 gap-10。フォーム幅は実装の 600px を上限に画面幅へ追従） */
+.page{display:flex;flex-direction:column;align-items:center;gap:64px;padding:40px 16px}
+.upper{display:flex;flex-direction:column;align-items:center;gap:48px;width:100%}
+.col600{width:100%;max-width:600px;display:flex;flex-direction:column}
+.fields{gap:40px}
+.field{display:flex;flex-direction:column;gap:8px}
+.field.g4{gap:16px}
+.field.g1{gap:4px}
+.head{display:flex;flex-direction:column;gap:4px}
+.h-with-tag{display:flex;align-items:center;gap:4px}
+.tag-req{display:inline-flex;align-items:center;height:14px;padding:0 4px;border-radius:4px;background:var(--supportError);color:var(--textOnColor)}
+
+/* 入力（TextInput / TextArea / Select / DatePicker の large） */
+.input{display:flex;align-items:center;height:42px;border:1px solid var(--border02);border-radius:4px;background:var(--bg01)}
+.input input{width:100%;height:40px;border:0;outline:0;background:none;padding:0 12px;font-size:16px;line-height:1;color:var(--text01)}
+.input input::placeholder,.textarea textarea::placeholder{color:var(--textPlaceholder)}
+.textarea{border:1px solid var(--border02);border-radius:4px;overflow:hidden}
+.textarea textarea{display:block;width:100%;height:118px;border:0;outline:0;resize:none;padding:8px 12px;font-size:16px;line-height:1.53;background:var(--bg01)}
+.combo{display:flex;align-items:center;height:34px;padding-right:8px;border:1px solid var(--border02);border-radius:4px;background:var(--bg01)}
+.combo input{flex:1;border:0;outline:0;background:none;padding:0 8px;font-size:14px;line-height:1}
+.combo input::placeholder{color:var(--textPlaceholder)}
+.combo .ib{width:24px;height:24px;display:grid;place-items:center;color:var(--interactive02);border-radius:4px}
+.select{display:flex;align-items:center;gap:4px;height:40px;padding:0 16px;border:1px solid var(--border02);border-radius:4px;background:var(--bg01);color:var(--interactive02);flex:none}
+.select .ic{margin-left:auto}
+.date{display:flex;align-items:center;gap:4px;width:100%;height:40px;padding:0 16px;border:1px solid var(--border02);border-radius:4px;background:var(--bg01);color:var(--interactive02)}
+.w21{width:84px;flex:none}
+
+/* Radio（large） / Checkbox（medium） */
+.radio{display:flex;align-items:center}
+.radio .hit{position:relative;width:32px;height:32px;display:flex;align-items:center;justify-content:center;flex:none}
+.radio input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;z-index:1}
+.radio .box{width:28px;height:28px;border:1px solid var(--uiBorder04);border-radius:9999px;background:var(--bg01);display:grid;place-items:center}
+.radio .dot{width:16px;height:16px;border-radius:9999px;background:var(--activeSelectedUi);transform:scale(0)}
+.radio input:checked + .box .dot{transform:scale(1)}
+.radio label{margin-left:8px;flex:1 0 0;cursor:pointer;font-size:16px;line-height:1;color:var(--text01)}
+.check{display:flex;align-items:center;gap:8px}
+.check .hit{position:relative;width:24px;height:24px;display:grid;place-items:center;flex:none}
+.check input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;z-index:1}
+.check .box{width:20px;height:20px;border-radius:2px;border:1px solid var(--uiBorder04);background:var(--bg01);display:grid;place-items:center}
+.check input:checked + .box{background:var(--interactive01);border-color:var(--interactive01)}
+.check .box svg{width:20px;height:20px;fill:#fff;visibility:hidden}
+.check input:checked + .box svg{visibility:visible}
+.check label{cursor:pointer;font-size:14px;line-height:1}
+
+.radiogroup{display:flex;flex-direction:column;gap:16px}
+.mode{display:flex;flex-direction:column;gap:4px}
+.period{display:flex;flex-direction:column;gap:16px;padding-left:36px}
+.period-dates{display:flex;flex-direction:column;gap:8px}
+.date-row{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.date-col{display:flex;flex-direction:column;gap:8px;width:240px;max-width:100%}
+.time{display:flex;align-items:center;gap:8px}
+.row{display:flex;align-items:center}
+.g2{gap:8px}.g4{gap:16px}
+.days-label{width:212px;flex:none}
+
+/* 送信エリア（公開できない理由の通知と保存ボタン） */
+.submit{width:100%;max-width:600px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.notice{align-self:stretch;display:flex;align-items:center;padding:12px;border-radius:4px;background:var(--uiBackgroundError)}
+.notice-in{flex:1;display:flex;align-items:flex-start;gap:4px;padding:2px 0}
+.notice-icon{height:20px;width:16px;display:flex;align-items:center;flex:none;color:var(--supportError)}
+.notice-body{flex:1;display:flex;flex-direction:column;gap:8px}
+.notice a{color:var(--link01);text-decoration:underline}
+.notice a:hover{color:var(--hoverLink01)}
+.notice a:active{color:var(--activeLink01)}
+.btn-fill{display:flex;align-items:center;height:40px;padding:0 16px;border:1px solid var(--interactive01);border-radius:4px;background:var(--interactive01);color:var(--textOnColor);font-size:16px;line-height:24px}
+.btn-fill:hover{background:#1366b9;border-color:#1366b9}
+.btn-fill[disabled]{background:var(--disabled01);border-color:var(--disabled01);cursor:default;pointer-events:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-angle-small-down" viewBox="0 0 24 24"><path d="M17.5263 9.22375C17.3825 9.08 17.19 9 16.9862 9C16.7825 9 16.59 9.08 16.4463 9.22375L11.875 13.795L7.30375 9.22375C7.16 9.08 6.9675 9 6.76375 9C6.56 9 6.3675 9.08 6.22375 9.22375C6.08 9.3675 6 9.56 6 9.76375C6 9.9675 6.08 10.16 6.22375 10.3038L11.335 15.415C11.4788 15.5588 11.6712 15.6388 11.875 15.6388C12.0788 15.6388 12.2712 15.5588 12.415 15.415L17.5263 10.3038C17.8238 10.0063 17.8238 9.52125 17.5263 9.22375ZM6.64125 9.13625C6.56125 9.15125 6.4825 9.1825 6.41125 9.23C6.4825 9.18375 6.56 9.1525 6.64125 9.13625ZM16.8638 9.13625C16.7838 9.15125 16.705 9.1825 16.6338 9.23C16.705 9.18375 16.7825 9.1525 16.8638 9.13625ZM17.3375 9.23C17.2662 9.18375 17.1888 9.1525 17.1075 9.13625C17.1875 9.15125 17.2662 9.1825 17.3375 9.23Z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M14.9297 21.3516C14.6172 21.3516 14.3672 21.1016 14.3672 20.7891V17.6875C14.3672 16.3828 13.3047 15.3203 12 15.3203C10.6953 15.3203 9.63281 16.3828 9.63281 17.6875V20.7891C9.63281 21.1016 9.38281 21.3516 9.07031 21.3516H5.22656C4.5 21.3516 3.90625 20.7578 3.89844 20.0234V10.2422C3.89844 10.2344 3.89844 10.2188 3.89844 10.2109C3.92187 9.82813 4.08594 9.46875 4.375 9.20313L4.38281 9.19531L11.6328 2.78906C11.8437 2.60156 12.1641 2.60156 12.375 2.78906L19.6172 9.19531L19.625 9.20313C19.9062 9.46875 20.0781 9.82031 20.1016 10.2109C20.1016 10.2188 20.1016 10.2344 20.1016 10.2422V20.0313C20.1016 20.7578 19.5078 21.3516 18.7734 21.3594H14.9297V21.3516ZM15.4922 20.2266H18.7734C18.8828 20.2266 18.9766 20.1328 18.9766 20.0234V10.2578C18.9687 10.1719 18.9297 10.0938 18.8672 10.0313L12.0078 3.96094L5.14062 10.0313C5.07812 10.0938 5.03906 10.1719 5.03125 10.2578V20.0234C5.03125 20.1328 5.125 20.2266 5.23437 20.2266H8.51562V17.6875C8.51562 15.7656 10.0859 14.1953 12.0078 14.1953C13.9297 14.1953 15.5 15.7656 15.5 17.6875V20.2266H15.4922Z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.6282 2.6499C7.4682 2.6499 6.5282 3.5899 6.5282 4.7499V5.1499H4.1282C3.2482 5.1499 2.5282 5.8699 2.5282 6.7499V11.7499V19.7499C2.5282 20.6299 3.2482 21.3499 4.1282 21.3499H20.1282C21.0082 21.3499 21.7282 20.6299 21.7282 19.7499V11.7499V6.7499C21.7282 5.8699 21.0082 5.1499 20.1282 5.1499H17.7282V4.7499C17.7282 3.5899 16.7882 2.6499 15.6282 2.6499C14.4682 2.6499 13.5282 3.5899 13.5282 4.7499V5.1499H10.7282V4.7499C10.7282 3.5899 9.7882 2.6499 8.6282 2.6499ZM10.7282 6.3499H13.5282V6.7499C13.5282 7.9099 14.4682 8.8499 15.6282 8.8499C16.7882 8.8499 17.7282 7.9099 17.7282 6.7499V6.3499H20.1282C20.3482 6.3499 20.5282 6.5299 20.5282 6.7499V11.1499H3.7282V6.7499C3.7282 6.5299 3.9082 6.3499 4.1282 6.3499H6.5282V6.7499C6.5282 7.9099 7.4682 8.8499 8.6282 8.8499C9.7882 8.8499 10.7282 7.9099 10.7282 6.7499V6.3499ZM16.5282 5.7499V4.7499C16.5282 4.2499 16.1282 3.8499 15.6282 3.8499C15.1282 3.8499 14.7282 4.2499 14.7282 4.7499V5.7499V6.7499C14.7282 7.2499 15.1282 7.6499 15.6282 7.6499C16.1282 7.6499 16.5282 7.2499 16.5282 6.7499V5.7499ZM9.5282 5.7499V4.7499C9.5282 4.2499 9.1282 3.8499 8.6282 3.8499C8.1282 3.8499 7.7282 4.2499 7.7282 4.7499V5.7499V6.7499C7.7282 7.2499 8.1282 7.6499 8.6282 7.6499C9.1282 7.6499 9.5282 7.2499 9.5282 6.7499V5.7499ZM3.7282 12.3499V19.7499C3.7282 19.9699 3.9082 20.1499 4.1282 20.1499H20.1282C20.3482 20.1499 20.5282 19.9699 20.5282 19.7499V12.3499H3.7282ZM6.6282 14.1499H5.6282C5.2982 14.1499 5.0282 14.4199 5.0282 14.7499C5.0282 15.0799 5.2982 15.3499 5.6282 15.3499H6.6282C6.9582 15.3499 7.2282 15.0799 7.2282 14.7499C7.2282 14.4199 6.9582 14.1499 6.6282 14.1499ZM9.6282 14.1499C9.2982 14.1499 9.0282 14.4199 9.0282 14.7499C9.0282 15.0799 9.2982 15.3499 9.6282 15.3499H10.6282C10.9582 15.3499 11.2282 15.0799 11.2282 14.7499C11.2282 14.4199 10.9582 14.1499 10.6282 14.1499H9.6282ZM14.6282 14.1499C14.9582 14.1499 15.2282 14.4199 15.2282 14.7499C15.2282 15.0799 14.9582 15.3499 14.6282 15.3499H13.6282C13.2982 15.3499 13.0282 15.0799 13.0282 14.7499C13.0282 14.4199 13.2982 14.1499 13.6282 14.1499H14.6282ZM17.6282 15.3499H18.6282C18.9582 15.3499 19.2282 15.0799 19.2282 14.7499C19.2282 14.4199 18.9582 14.1499 18.6282 14.1499H17.6282C17.2982 14.1499 17.0282 14.4199 17.0282 14.7499C17.0282 15.0799 17.2982 15.3499 17.6282 15.3499ZM6.6282 17.1499H5.6282C5.2982 17.1499 5.0282 17.4199 5.0282 17.7499C5.0282 18.0799 5.2982 18.3499 5.6282 18.3499H6.6282C6.9582 18.3499 7.2282 18.0799 7.2282 17.7499C7.2282 17.4199 6.9582 17.1499 6.6282 17.1499ZM9.6282 17.1499C9.2982 17.1499 9.0282 17.4199 9.0282 17.7499C9.0282 18.0799 9.2982 18.3499 9.6282 18.3499H10.6282C10.9582 18.3499 11.2282 18.0799 11.2282 17.7499C11.2282 17.4199 10.9582 17.1499 10.6282 17.1499H9.6282ZM14.6282 17.1499C14.9582 17.1499 15.2282 17.4199 15.2282 17.7499C15.2282 18.0799 14.9582 18.3499 14.6282 18.3499H13.6282C13.2982 18.3499 13.0282 18.0799 13.0282 17.7499C13.0282 17.4199 13.2982 17.1499 13.6282 17.1499H14.6282ZM18.6282 17.1499H17.6282C17.2982 17.1499 17.0282 17.4199 17.0282 17.7499C17.0282 18.0799 17.2982 18.3499 17.6282 18.3499H18.6282C18.9582 18.3499 19.2282 18.0799 19.2282 17.7499C19.2282 17.4199 18.9582 17.1499 18.6282 17.1499Z"/></symbol>
+  <symbol id="i-attention" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM12 14C11.45 14 11 13.55 11 13V8C11 7.45 11.45 7 12 7C12.55 7 13 7.45 13 8V13C13 13.55 12.55 14 12 14ZM12 15C12.5523 15 13 15.4477 13 16C13 16.5523 12.5523 17 12 17C11.4477 17 11 16.5523 11 16C11 15.4477 11.4477 15 12 15Z"/></symbol>
+  <symbol id="i-angle-down" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M3 7.82349C3 7.61501 3.0818 7.39263 3.24541 7.23975C3.55898 6.92008 4.07707 6.92008 4.40427 7.23975L11.9983 14.9812L19.6059 7.23975C19.9195 6.92008 20.4376 6.92008 20.7648 7.23975C21.0784 7.55942 21.0784 8.08756 20.7648 8.42112L12.5846 16.7603C12.271 17.0799 11.7529 17.0799 11.4257 16.7603L3.24541 8.42112C3.0818 8.25434 3 8.03196 3 7.82349Z"/></symbol>
+  <symbol id="i-checked" viewBox="0 0 20 20"><path fill-rule="evenodd" clip-rule="evenodd" d="M16.2887 5.38099C16.0069 5.09924 15.5518 5.09924 15.2701 5.38099L7.55461 13.0893L4.72993 10.2646C4.44818 9.98283 3.99305 9.98283 3.71131 10.2646C3.42956 10.5463 3.42956 11.0014 3.71131 11.2832L7.04891 14.6208C7.1934 14.7653 7.374 14.8303 7.56183 14.8303C7.74966 14.8303 7.93027 14.7581 8.07475 14.6208L16.2887 6.40683C16.5704 6.12508 16.5704 5.66273 16.2887 5.38099Z"/></symbol>
+</svg>
+
+<header class="nav">
+  <svg class="logo" width="104" height="21" role="img" aria-label="harutaka" viewBox="0 0 104 21" fill="none"><path d="M3.67999 12.3358C3.76342 10.8353 4.67588 9.66978 6.22562 9.66978C7.99727 9.66978 8.74286 10.8638 8.74286 12.3928V20.364H12.4228V11.753C12.4228 8.75379 10.8181 6.3373 7.35998 6.3373C6.05876 6.3373 4.56581 6.78103 3.67999 7.8378V0.255078H0V20.3622H3.67999V12.3358Z" fill="#177EE5"/><path d="M14.4625 16.6387C14.4625 18.7772 16.2341 20.75 19.1384 20.75C21.1585 20.75 22.458 19.8055 23.1503 18.722C23.1503 19.2495 23.2054 19.9997 23.2888 20.3615H26.6652C26.5818 19.8892 26.4983 18.9162 26.4983 18.1945V11.4725C26.4983 8.72274 24.8936 6.27773 20.5763 6.27773C16.9247 6.27773 14.9596 8.63898 14.7377 10.7775L18.0022 11.4725C18.1123 10.2785 18.9981 9.25023 20.6029 9.25023C22.1527 9.25023 22.9 10.0557 22.9 11.0287C22.9 11.501 22.6515 11.8895 21.8757 12.0018L18.5277 12.5025C16.2626 12.834 14.4625 14.1955 14.4625 16.6387ZM19.9141 18.0002C18.7247 18.0002 18.1425 17.2232 18.1425 16.4177C18.1425 15.3628 18.8898 14.8353 19.8307 14.6963L22.9018 14.224V14.8353C22.9018 17.25 21.4639 18.0002 19.9141 18.0002Z" fill="#177EE5"/><path d="M37.6448 6.64021C37.3679 6.61169 37.0909 6.58496 36.7874 6.58496C35.6246 6.58496 33.7429 6.91821 32.9139 8.72345V6.69545H29.3439V20.3622H33.0239V14.1124C33.0239 11.1685 34.6571 10.2507 36.5388 10.2507C36.8708 10.2507 37.2312 10.2792 37.6448 10.3612V6.64021Z" fill="#177EE5"/><path d="M48.2519 20.3616H51.7668C51.7118 19.8894 51.6284 18.9449 51.6284 17.8899V6.69668H47.9484V14.6412C47.9484 16.2237 47.0075 17.3357 45.3744 17.3357C43.6595 17.3357 42.8838 16.1132 42.8838 14.5859V6.69668H39.2038V15.3344C39.2038 18.3069 41.0855 20.7234 44.3785 20.7234C45.8181 20.7234 47.3945 20.1674 48.1419 18.8896C48.1419 19.4456 48.1969 20.0836 48.2519 20.3616Z" fill="#177EE5"/><path d="M59.2277 2.61387H55.9081V4.5296C55.9081 5.7521 55.2441 6.6966 53.8044 6.6966H53.1121V9.97384H55.5743V16.3358C55.5743 18.9751 57.2341 20.5576 59.8916 20.5576C60.9709 20.5576 61.6348 20.3633 61.9668 20.2243V17.1681C61.7733 17.2233 61.2745 17.2786 60.8325 17.2786C59.7815 17.2786 59.2277 16.8901 59.2277 15.6961V9.97384H61.9668V6.6966H59.2277V2.61387Z" fill="#177EE5"/><path d="M63.4794 16.6387C63.4794 18.7772 65.2511 20.75 68.1553 20.75C70.1755 20.75 71.4749 19.8055 72.1673 18.722C72.1673 19.2495 72.2223 19.9997 72.3057 20.3615H75.6821C75.5987 19.8892 75.5153 18.9162 75.5153 18.1945V11.4725C75.5153 8.72274 73.9105 6.27773 69.5932 6.27773C65.9416 6.27773 63.9765 8.63898 63.7546 10.7775L67.0192 11.4725C67.1292 10.2785 68.0151 9.25023 69.6198 9.25023C71.1696 9.25023 71.9169 10.0557 71.9169 11.0287C71.9169 11.501 71.6684 11.8895 70.8926 12.0018L67.5464 12.5007C65.2777 12.834 63.4794 14.1955 63.4794 16.6387ZM68.9311 18.0002C67.7417 18.0002 67.1594 17.2232 67.1594 16.4177C67.1594 15.3628 67.9068 14.8353 68.8476 14.6963L71.9187 14.224V14.8353C71.9187 17.25 70.4808 18.0002 68.9311 18.0002Z" fill="#177EE5"/><path d="M91.5595 6.69576H86.7451L82.0409 11.7782V0.25H78.3609V20.3625H82.0409V16.752L83.5622 15.141L87.1587 20.3625H91.6695L86.1078 12.4465L91.5595 6.69576Z" fill="#177EE5"/><path d="M91.7973 16.6387C91.7973 18.7772 93.5689 20.75 96.4732 20.75C98.4933 20.75 99.7928 19.8055 100.485 18.722C100.485 19.2495 100.54 19.9997 100.624 20.3615H104C103.917 19.8892 103.833 18.9162 103.833 18.1945V11.4725C103.833 8.72274 102.228 6.27773 97.9111 6.27773C94.2595 6.27773 92.2943 8.63898 92.0724 10.7775L95.337 11.4725C95.4471 10.2785 96.3329 9.25023 97.9377 9.25023C99.4874 9.25023 100.235 10.0557 100.235 11.0287C100.235 11.501 99.9863 11.8895 99.2105 12.0018L95.8625 12.5025C93.5973 12.834 91.7973 14.1955 91.7973 16.6387ZM97.2489 18.0002C96.0595 18.0002 95.4773 17.2232 95.4773 16.4177C95.4773 15.3628 96.2246 14.8353 97.1655 14.6963L100.237 14.224V14.8353C100.237 17.25 98.7987 18.0002 97.2489 18.0002Z" fill="#177EE5"/></svg>
+  <button class="home" aria-label="ホーム"><svg class="ic m"><use href="#i-home"/></svg></button>
+  <span class="company">株式会社サンプル</span>
+</header>
+
+<main class="page">
+  <div class="upper">
+    <div class="col600">
+      <h1 class="h1">募集編集</h1>
+    </div>
+
+    <div class="col600 fields">
+      <div class="field">
+        <h4 class="h4 h-with-tag">募集名<span class="tag-req l11">必須</span></h4>
+        <div class="input"><input type="text" value="2027年度 新卒採用（総合職）（コピー）" placeholder="入力してください"></div>
+      </div>
+
+      <div class="field">
+        <h4 class="h4">概要</h4>
+        <div>
+          <div class="textarea"><textarea placeholder="AI面接の概要"></textarea></div>
+          <div class="l13 c2" style="margin-top:8px">応募者には表示されません</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <h4 class="h4">募集ラベル</h4>
+        <div class="combo"><input type="text" placeholder="ラベルを検索・追加"><button class="ib" aria-label="候補を表示"><svg class="ic"><use href="#i-angle-down"/></svg></button></div>
+        <div class="l13 c2">応募者には表示されません</div>
+      </div>
+
+      <div class="field g4">
+        <div class="head">
+          <h4 class="h4">募集期間</h4>
+          <div class="b13 c2">AI面接が実施される期間を設定します。募集を非公開にすると、URLにアクセスした際に「このページは現在無効です」と表示され、サービス実施ができなくなります。</div>
+          <div class="b13 cph" id="publish-state">募集の公開状態：公開中</div>
+        </div>
+        <div class="radiogroup" role="radiogroup" aria-label="募集の公開状態">
+          <div class="mode">
+            <div class="radio"><span class="hit"><input type="radio" id="mode-private" name="mode" value="private"><span class="box"><span class="dot"></span></span></span><label for="mode-private">非公開にする</label></div>
+          </div>
+          <div class="mode">
+            <div class="radio"><span class="hit"><input type="radio" id="mode-with-period" name="mode" value="withPeriod" checked><span class="box"><span class="dot"></span></span></span><label for="mode-with-period">公開期間を指定</label></div>
+            <div class="period" id="period">
+              <div class="period-dates">
+                <div class="date-row">
+                  <div class="date-col">
+                    <span class="b14b c1">開始日</span>
+                    <button class="date"><svg class="ic m"><use href="#i-calendar"/></svg><span class="b16">2026年12月17日</span></button>
+                  </div>
+                  <div class="time">
+                    <div class="input w21"><input type="text" value="00" placeholder="00"></div>
+                    <span class="l16 c1">:</span>
+                    <div class="input w21"><input type="text" value="00" placeholder="00"></div>
+                  </div>
+                </div>
+                <div class="date-row">
+                  <div class="date-col">
+                    <span class="b14b c1">終了日</span>
+                    <button class="date"><svg class="ic m"><use href="#i-calendar"/></svg><span class="b16">2027年01月17日</span></button>
+                  </div>
+                  <div class="time">
+                    <div class="input w21"><input type="text" value="00" placeholder="23"></div>
+                    <span class="l16 c1">:</span>
+                    <div class="input w21"><input type="text" value="00" placeholder="59"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <div class="check"><span class="hit"><input type="checkbox" id="show-period" checked><span class="box"><svg><use href="#i-checked"/></svg></span></span><label for="show-period">募集期間を表示</label></div>
+                <div class="l13 c2">応募者の画面に募集期間を表示します。</div>
+              </div>
+            </div>
+          </div>
+          <div class="mode">
+            <div class="radio"><span class="hit"><input type="radio" id="mode-open-ended" name="mode" value="openEnded"><span class="box"><span class="dot"></span></span></span><label for="mode-open-ended">期間を指定せず公開</label></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field g1">
+        <h4 class="h4">実施回数の上限</h4>
+        <div class="row g4">
+          <span class="b14 c1">実施回数</span>
+          <div class="row g2">
+            <button class="select" style="width:120px"><span class="l16">1</span><svg class="ic m"><use href="#i-angle-small-down"/></svg></button>
+            <span class="b14 c1">回</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="field g1">
+        <h4 class="h4">自動提出設定</h4>
+        <div class="field g4">
+          <div class="row g4">
+            <span class="b14 c1 days-label">実施回数の上限到達時の提出日数</span>
+            <div class="row g2"><div class="input w21"><input type="text" value="1"></div><span class="b14 c1">日</span></div>
+          </div>
+          <div class="row g4">
+            <span class="b14 c1 days-label">通常時の提出日数</span>
+            <div class="row g2"><div class="input w21"><input type="text" value="7"></div><span class="b14 c1">日</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field g1">
+        <h4 class="h4">ATS連携</h4>
+        <div class="row g4">
+          <span class="b14 c1">連携するATS名を選択してください。</span>
+          <button class="select"><span class="l16">選択</span><svg class="ic m"><use href="#i-angle-small-down"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="submit">
+    <div class="notice" id="notice">
+      <div class="notice-in">
+        <div class="notice-icon"><svg class="ic"><use href="#i-attention"/></svg></div>
+        <div class="notice-body">
+          <p class="b13b c1">質問設定のWEB適性検査にサーベイIDが設定されていないため、募集を公開できません</p>
+          <a class="b12" href="recruitment-flow.html">［質問設定/WEB適性検査］の設定</a>
+        </div>
+      </div>
+    </div>
+    <button class="btn-fill" id="save" disabled>保存する</button>
+  </div>
+</main>
+
+<script>
+// 公開モードの切り替え（job-form.tsx と同じく、公開側を選ぶと通知を出して保存を止める）
+const period = document.getElementById('period');
+const notice = document.getElementById('notice');
+const save = document.getElementById('save');
+const publishState = document.getElementById('publish-state');
+const applyMode = (mode) => {
+  period.hidden = mode !== 'withPeriod';
+  const isPublishing = mode !== 'private';
+  notice.hidden = !isPublishing;
+  save.disabled = isPublishing;
+  publishState.textContent = `募集の公開状態：${isPublishing ? '公開中' : '非公開'}`;
+};
+document.querySelectorAll('input[name="mode"]').forEach((radio) => {
+  radio.addEventListener('change', () => applyMode(radio.value));
+});
+applyMode(document.querySelector('input[name="mode"]:checked').value);
+</script>
+</body>
+</html>

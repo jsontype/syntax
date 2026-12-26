@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>10〜20 秒のターンの原因の内訳（2 週で 495 件）</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --ink: #17212c;
+  --muted: #586574;
+  --line: #d5dce4;
+  --stt: #3f6fb0;
+  --client: #7b8794;
+  --llm: #c2571a;
+  --tts: #0d7a6f;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); }
+body {
+  width: 960px;
+  padding: 28px 32px 24px;
+  font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1 { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+h2 { font-size: 15px; font-weight: 700; margin: 22px 0 8px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+.c-stt { background: var(--stt); }
+.c-client { background: var(--client); }
+.c-llm { background: var(--llm); }
+.c-tts { background: var(--tts); }
+.c-unk { background: repeating-linear-gradient(135deg, var(--muted) 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 1px var(--muted); }
+.badge { font-style: normal; display: inline-block; font-size: 11.5px; font-weight: 700; line-height: 1; padding: 4px 7px; border-radius: 3px; white-space: nowrap; }
+.sure { background: var(--ink); color: #fff; }
+.guess { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.unknown { background: #fff; color: var(--muted); box-shadow: inset 0 0 0 1px var(--muted); border: none; outline: 1px dashed var(--muted); outline-offset: -1px; box-shadow: none; }
+
+.wf { display: flex; flex-direction: column; }
+.wf-row { display: grid; gap: 2px 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.wf-row.axis { padding: 0 0 4px; border-bottom: 1px solid var(--ink); align-items: end; }
+.wf-name { font-weight: 600; font-size: 14px; line-height: 1.5; }
+.wf-name small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+.wf-head { font-size: 12px; font-weight: 600; color: var(--ink); line-height: 1.5; }
+.wf-note { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.wf-note strong { display: block; font-size: 15px; color: var(--ink); }
+.wf-note b { color: var(--ink); font-weight: 600; }
+.src { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin-top: 14px; }
+
+.wf-row { grid-template-columns: 290px 1fr 206px; }
+.wf-track {
+  position: relative; height: 26px;
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
+  background-size: calc(100% / var(--ticks)) 100%;
+}
+.wf-row.axis .wf-track { height: 20px; background: none; }
+.wf-row.axis .wf-track span { position: absolute; bottom: 0; left: calc(var(--t) / var(--max) * 100%); transform: translateX(-50%); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.wf-row.axis .wf-track span:first-child { transform: none; }
+.wf-row.axis .wf-track span:last-child { transform: translateX(-100%); }
+.wf-bar { position: absolute; top: 2px; bottom: 2px; left: 0; width: calc(var(--n) / var(--max) * 100%); min-width: 3px; border-radius: 0 3px 3px 0; }
+.wf-bar.c-unk { background-color: #fff; }
+.wf-val { position: absolute; top: 0; bottom: 0; left: calc(var(--n) / var(--max) * 100% + 8px); display: flex; align-items: center; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.wf-val b { background: #fff; padding: 0 4px 0 0; font-weight: 700; }
+.wf-val small { font-weight: 400; color: var(--muted); font-size: 12px; background: #fff; padding-right: 4px; }
+.wf-row.total { border-bottom: none; }
+.wf-row.total .wf-track { background: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 3px; }
+</style>
+</head>
+<body>
+<h1>10〜20 秒のターンの原因の内訳（2 週で 495 件）</h1>
+<div class="legend"><span><i class="sw c-stt"></i>画面とサーバーの間（通信か画面の中）</span><span><i class="sw c-client"></i>画面（ブラウザ）の待ち</span><span><i class="sw c-llm"></i>バックエンドと Gemini</span><span><i class="sw c-unk"></i>不明・計測の都合・その他</span><span><i class="badge sure">確認済み</i>ログと実装の両方で確かめた</span><span><i class="badge guess">推定</i>ログと実装からの読み取り</span><span><i class="badge unknown">不明</i></span></div>
+<div class="wf" role="img" aria-label="10〜20 秒かかった 495 件の原因。画面とサーバーの間が遅い 153 件 30.9%、言い切っていないのあとの 4.85 秒の待ち 110 件 22.2%、セクション移動で LLM を直列に呼ぶ 78 件 15.8%、LLM の 1 回が遅い 62 件 12.5%、言い切り判定の 5 秒固定待ち 46 件 9.3%、突き合わせできず 23 件 4.6%、判定の往復が長いなど 15 件 3.0%、画面が裏に回っていた 8 件 1.6%" style="--max:240;--ticks:6">
+  <div class="wf-row axis">
+    <div class="wf-head">原因（1 ターン 1 分類）</div>
+    <div class="wf-track"><span style="--t:0">0</span><span style="--t:40">40</span><span style="--t:80">80</span><span style="--t:120">120</span><span style="--t:160">160</span><span style="--t:200">200</span><span style="--t:240">240 件</span></div>
+    <div class="wf-head">確度<br>12/07 の週 → 12/14 の週</div>
+  </div>
+  <div class="wf-row">
+    <div class="wf-name">A　画面とサーバーの間が遅い<small>生成以外（通信・音声合成・再生待ち）が 3 秒以上</small></div>
+    <div class="wf-track"><i class="wf-bar c-stt" style="--n:153"></i><span class="wf-val" style="--n:153"><b>153 件</b><small>30.9%</small></span></div>
+    <div class="wf-note"><div class="chips"><i class="badge sure">場所は確認済み</i><i class="badge guess">理由は推定</i></div>24 件 → 129 件</div>
+  </div>
+  <div class="wf-row">
+    <div class="wf-name">B　「言い切っていない」→ 4.85 秒待ち<small>待ったあと強制的に返答を始める。画面の固定の待ち</small></div>
+    <div class="wf-track"><i class="wf-bar c-client" style="--n:110"></i><span class="wf-val" style="--n:110"><b>110 件</b><small>22.2%</small></span></div>
+    <div class="wf-note"><div class="chips"><i class="badge sure">確認済み</i></div>17 件 → 93 件</div>
+  </div>
+  <div class="wf-row">
+    <div class="wf-name">C　セクション移動で LLM を直列に呼ぶ<small>生成が 8 秒以上</small></div>
+    <div class="wf-track"><i class="wf-bar c-llm" style="--n:78"></i><span class="wf-val" style="--n:78"><b>78 件</b><small>15.8%</small></span></div>
+    <div class="wf-note"><div class="chips"><i class="badge sure">確認済み</i><i class="badge guess">直列の回数は推定</i></div>28 件 → 50 件</div>
+  </div>
+  <div class="wf-row">
+    <div class="wf-name">D　LLM の 1 回が遅い<small>生成 8〜20 秒</small></div>
+    <div class="wf-track"><i class="wf-bar c-llm" style="--n:62"></i><span class="wf-val" style="--n:62"><b>62 件</b><small>12.5%</small></span></div>
+    <div class="wf-note"><div class="chips"><i class="badge sure">確認済み</i></div>34 件 → 28 件</div>
+  </div>
+  <div class="wf-row">
+    <div class="wf-name">E　言い切り判定の 5 秒固定待ち<small>画面の固定の待ち</small></div>
+    <div class="wf-track"><i class="wf-bar c-client" style="--n:46"></i><span class="wf-val" style="--n:46"><b>46 件</b><small>9.3%</small></span></div>
+    <div class="wf-note"><div class="chips"><i class="badge guess">推定</i></div>5 件 → 41 件</div>
+  </div>
+  <div class="wf-row">
+    <div class="wf-name">F　突き合わせできず<small>バックエンドのログに該当なし</small></div>
+    <div class="wf-track"><i class="wf-bar c-unk" style="--n:23"></i><span class="wf-val" style="--n:23"><b>23 件</b><small>4.6%</small></span></div>
+    <div class="wf-note"><div class="chips"><i class="badge unknown">不明</i></div>6 件 → 17 件</div>
+  </div>
+  <div class="wf-row">
+    <div class="wf-name">H　判定の往復が長い・各段が少しずつ長い<small></small></div>
+    <div class="wf-track"><i class="wf-bar c-unk" style="--n:15"></i><span class="wf-val" style="--n:15"><b>15 件</b><small>3.0%</small></span></div>
+    <div class="wf-note"><div class="chips"><i class="badge guess">推定</i></div>5 件 → 10 件</div>
+  </div>
+  <div class="wf-row">
+    <div class="wf-name">G　画面が裏に回っていた<small>返答の待ちではない（計測の都合）</small></div>
+    <div class="wf-track"><i class="wf-bar c-unk" style="--n:8"></i><span class="wf-val" style="--n:8"><b>8 件</b><small>1.6%</small></span></div>
+    <div class="wf-note"><div class="chips"><i class="badge sure">確認済み</i></div>2 件 → 6 件</div>
+  </div>
+  <div class="wf-row total">
+    <div class="wf-name">合計</div>
+    <div class="wf-track"><span class="wf-val" style="--n:0"><b>495 件</b><small>発話の 0.80%</small></span></div>
+    <div class="wf-note">121 件 → 374 件</div>
+  </div>
+</div>
+<p class="src">対象: 2026-12-07 の週と 2026-12-14 の週（12/20 途中まで）の v2/stt の画面。区間は <code>user_speech_end</code> → <code>vh_speaking_start</code>（③〜⑥）で 10 秒超・20 秒以下のターン。発話の 0.80%。<br>1 ターンを「判定」「生成」「生成以外」の時間に分け、いちばん効いているもので分けた（1 ターン 1 分類）。重なり: A のうち 31 件は判定も 4.5 秒以上（E と重なる）。B のうち 93 件はセクション移動のターン。<br>12/07 の週は C・D（LLM）が 51%、12/14 の週は A・B・E（画面側）が 70%。週によって主因が入れ替わる。</p>
+</body>
+</html>

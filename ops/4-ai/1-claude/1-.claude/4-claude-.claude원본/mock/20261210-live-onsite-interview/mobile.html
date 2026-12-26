@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>2028年度 新卒 二次面談 - 録音 | harutaka</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root {
+    --text01: #1f2121; --text02: #5c6366; --text03: #838789; --textOnColor: #fff;
+    --uiBorder01: #dedfe0; --uiBorder02: #cacccd;
+    --uiBackground01: #fff; --uiBackground02: #f3f4f5; --uiBackground02Blue: #f1f7fd;
+    --icon01: #5c6366;
+    --interactive01: #177ee5; --hover01: #1366b9; --hoverUi02: #f3f4f5; --link01: #177ee5;
+    --supportSuccess: #29b471; --supportSuccessLight: #d4f2e3;
+    --supportDanger: #c6244d; --hoverDanger: #a11d3f; --supportErrorLight: #fde8ec;
+    --supportWarningLight: #fff4ba; --supportWarning: #b38f00;
+    --speaker: #838789;
+    --page-max: 480px;
+  }
+  @media (min-width: 768px) { :root { --page-max: 560px; } }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--uiBackground02Blue); color: var(--text01); font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; }
+  button, select { font-family: inherit; }
+  .num { font-family: Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  svg { width: 16px; height: 16px; fill: currentColor; flex-shrink: 0; }
+
+  /* ページの枠（DeviceCheckLayout に合わせる） */
+  .shell { display: flex; flex-direction: column; width: 100%; max-width: var(--page-max); min-height: 100vh; min-height: 100dvh; margin: 0 auto;
+    padding: 0 max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+  .shell.fit { height: 100vh; height: 100dvh; }
+  .page-head { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 4px; background: var(--uiBackground02Blue); }
+  .head-row { display: flex; align-items: center; justify-content: space-between; height: 48px; }
+  .head-row.end { justify-content: flex-end; }
+  .text-btn { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 8px; margin-left: -8px; border: 0; border-radius: 4px; background: transparent; color: var(--text01); font-size: 16px; cursor: pointer; }
+  .text-btn:hover { background: var(--hoverUi02); }
+  .text-btn svg, .icon-btn svg { width: 24px; height: 24px; fill: var(--icon01); }
+  .icon-btn { width: 40px; height: 40px; margin-right: -8px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
+  .icon-btn:hover { background: var(--hoverUi02); }
+  .entry-head { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
+  .entry-head span { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 24px; }
+  .entry-head .company { font-size: 12px; color: var(--text02); }
+  .entry-head .job { font-size: 14px; font-weight: 700; }
+
+  .main { display: flex; flex: 1 0 auto; flex-direction: column; gap: 24px; padding-top: 16px; }
+  .shell.fit .main { flex: 1 1 auto; min-height: 0; }
+
+  .steps { display: flex; align-items: center; gap: 8px; }
+  .steps .item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text03); white-space: nowrap; }
+  .steps .dot { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--uiBorder02); background: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: var(--text02); }
+  .steps .item.cur { color: var(--text01); font-weight: 700; }
+  .steps .item.cur .dot, .steps .item.done .dot { background: var(--interactive01); border-color: var(--interactive01); color: #fff; }
+  .steps .item.done .dot svg { width: 14px; height: 14px; fill: #fff; }
+  .steps .line { flex: 1; min-width: 12px; height: 1px; background: var(--uiBorder02); }
+  .steps .line.done { background: var(--interactive01); }
+
+  .desc { margin: 0; font-size: 14px; line-height: 1.7; }
+  .box { border-radius: 4px; background: var(--uiBackground01); padding: 16px; }
+  .rows { display: flex; flex-direction: column; margin: 0; }
+  .rows > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--uiBorder01); }
+  .rows > div:first-child { padding-top: 0; }
+  .rows > div:last-child { padding-bottom: 0; border-bottom: 0; }
+  .rows dt { font-size: 12px; color: var(--text02); }
+  .rows dd { margin: 0; font-size: 14px; }
+  .code { font-size: 28px; font-weight: 700; letter-spacing: .2em; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 100%; height: 48px; padding: 0 16px; border-radius: 4px; font-size: 16px; line-height: 24px; cursor: pointer; }
+  .btn svg { width: 20px; height: 20px; }
+  .btn-fill { border: 1px solid var(--interactive01); background: var(--interactive01); color: var(--textOnColor); }
+  .btn-fill:hover { border-color: var(--hover01); background: var(--hover01); }
+  .btn-outline { border: 1px solid var(--uiBorder02); background: #fff; color: var(--text01); }
+  .btn-outline:hover { background: var(--hoverUi02); }
+  .btn-outline-danger { border: 1px solid var(--supportDanger); background: #fff; color: var(--supportDanger); }
+  .btn-outline-danger:hover { background: var(--supportErrorLight); }
+  .btn-danger { border: 1px solid var(--supportDanger); background: var(--supportDanger); color: var(--textOnColor); }
+  .btn-danger:hover { border-color: var(--hoverDanger); background: var(--hoverDanger); }
+  .actions { display: flex; flex-direction: column; gap: 12px; margin-top: auto; }
+  .trouble { margin: 0; font-size: 14px; line-height: 1.7; color: var(--text02); }
+  .trouble a { color: var(--link01); text-decoration: underline; white-space: nowrap; }
+
+  .notice { display: flex; align-items: flex-start; gap: 8px; padding: 12px; border-radius: 4px; font-size: 14px; line-height: 1.6; }
+  .notice svg { width: 20px; height: 20px; }
+  .notice.error { background: var(--supportErrorLight); } .notice.error svg { fill: var(--supportDanger); }
+  .notice.info { background: #fff; } .notice.info svg { fill: var(--interactive01); }
+  .notice.warning { background: var(--supportWarningLight); } .notice.warning svg { fill: var(--supportWarning); }
+
+  .select { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px; border-radius: 4px; background: #fff; }
+  .select svg { width: 20px; height: 20px; fill: var(--icon01); }
+  .select select { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--text01); font-size: 16px; }
+  .mic-visual { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 24px 16px; border-radius: 4px; background: #fff; outline: 3px solid transparent; outline-offset: -3px; }
+  .mic-visual.speaking { outline-color: var(--supportSuccess); }
+  .mic-circle { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--uiBackground02); }
+  .mic-circle svg { width: 36px; height: 36px; fill: var(--icon01); }
+  .mic-circle.ok { background: var(--supportSuccessLight); } .mic-circle.ok svg { fill: var(--supportSuccess); }
+  .mic-circle.off { background: var(--supportErrorLight); } .mic-circle.off svg { fill: var(--supportDanger); }
+  .meter { display: flex; align-items: center; gap: 3px; height: 32px; }
+  .meter i { width: 5px; height: 4px; border-radius: 2px; background: var(--supportSuccess); animation: lv 1s infinite ease-in-out; }
+  .meter i:nth-child(2n) { animation-delay: .2s; } .meter i:nth-child(3n) { animation-delay: .45s; } .meter i:nth-child(5n) { animation-delay: .7s; }
+  .meter.idle i { height: 4px; background: var(--uiBorder02); animation: none; }
+  .meter.sm { height: 20px; } .meter.sm i { width: 3px; }
+  @keyframes lv { 0%, 100% { height: 4px; } 50% { height: 28px; } }
+  .meter.sm i { animation-name: lvSm; } @keyframes lvSm { 0%, 100% { height: 3px; } 50% { height: 18px; } }
+  .caption { margin: 0; font-size: 12px; line-height: 1.6; color: var(--text02); text-align: center; }
+
+  .status-card { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 32px 16px; border-radius: 4px; background: #fff; text-align: center; }
+  .status-card h1 { margin: 0; font-size: 20px; line-height: 1.5; }
+  .status-card p { margin: 0; font-size: 14px; line-height: 1.7; color: var(--text02); }
+  .badge-ok { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--supportSuccessLight); }
+  .badge-ok svg { width: 36px; height: 36px; fill: var(--supportSuccess); }
+  .wait-line { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; color: var(--text02); }
+  .spinner { width: 18px; height: 18px; border: 2px solid var(--uiBorder02); border-top-color: var(--interactive01); border-radius: 50%; animation: spin 1s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .tips { margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.7; color: var(--text02); }
+
+  /* 録音中・停止中 */
+  .rec-bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 4px; background: #fff; }
+  .rec-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: var(--supportErrorLight); color: var(--supportDanger); font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .rec-pill::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--supportDanger); animation: blink 1.2s infinite; }
+  .rec-pill.paused { background: var(--uiBackground02); color: var(--text02); } .rec-pill.paused::before { background: var(--text03); animation: none; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .rec-bar .clock { font-size: 20px; font-weight: 700; }
+  .rec-bar .meter { margin-left: auto; }
+  .rec-state { margin: -12px 0 0; font-size: 13px; color: var(--text02); }
+
+  .feed { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 220px; border-radius: 4px; background: #fff; overflow: hidden; }
+  .feed-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--uiBorder01); font-size: 14px; font-weight: 700; }
+  .feed-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  .line { display: flex; gap: 10px; opacity: .72; }
+  .line.latest { opacity: 1; animation: lineIn .35s ease-out; }
+  @keyframes lineIn { from { opacity: 0; transform: translateY(6px); } }
+  .line-avatar { width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--speaker); color: #fff; font-size: 12px; font-weight: 700; }
+  .line-body { min-width: 0; }
+  .line-meta { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--text03); }
+  .line-meta b { color: var(--text01); font-size: 13px; }
+  .line p { margin: 2px 0 0; font-size: 15px; line-height: 1.7; overflow-wrap: anywhere; }
+  .typing { display: flex; align-items: center; gap: 4px; padding-left: 38px; font-size: 12px; color: var(--text03); }
+  .typing i { width: 5px; height: 5px; border-radius: 50%; background: var(--text03); animation: blink 1.2s infinite both; }
+  .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; margin-right: 6px; }
+  .feed-empty { margin: auto 0; text-align: center; font-size: 14px; color: var(--text03); }
+  .keep-open { margin: 0; font-size: 12px; line-height: 1.6; color: var(--text02); text-align: center; }
+
+  /* モーダル */
+  .modal-dim { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(31,33,33,.5); }
+  .modal { width: 100%; max-width: 320px; border-radius: 8px; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+  .modal-h { padding: 20px 24px 0; font-size: 16px; font-weight: 700; text-align: center; }
+  .modal-b { padding: 12px 24px 20px; font-size: 14px; line-height: 1.6; text-align: center; }
+  .modal-f { display: flex; gap: 8px; padding: 0 24px 24px; }
+  .modal-f .btn { height: 40px; font-size: 14px; }
+  .modal-f .btn-text { border: 1px solid transparent; background: transparent; color: var(--text01); }
+  .modal-f .btn-text:hover { background: var(--hoverUi02); }
+
+  /* 横向きの低い画面では見出しを詰める */
+  @media (max-height: 520px) and (orientation: landscape) {
+    .shell.fit { height: auto; min-height: 100dvh; }
+    .feed { min-height: 260px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell" id="shell"></div>
+<div id="modalRoot"></div>
+
+<script>
+const IC = {
+  back: '<svg viewBox="0 0 24 24"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>',
+  help: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2zm2.1-7.7-.9.9c-.7.7-1.2 1.3-1.2 2.8h-2v-.5c0-1.1.5-2.1 1.2-2.8l1.2-1.3A2 2 0 1 0 10 9H8a4 4 0 1 1 7.1 2.3z"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>',
+  mic: '<svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg>',
+  micOff: '<svg viewBox="0 0 24 24"><path d="M19 11h-2c0 .7-.1 1.3-.4 1.9l1.5 1.5A7 7 0 0 0 19 11zm-4 .2V5a3 3 0 0 0-5.9-.8zM4.3 3 3 4.3l6 6V11a3 3 0 0 0 4.5 2.6l1.6 1.6A5 5 0 0 1 7 11H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 3.5-1.4l3.2 3.2 1.3-1.3z"/></svg>',
+  stop: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+  warn: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2zm0-4h-2V7h2z"/></svg>',
+  info: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>',
+};
+const JOB = { company: 'ZKコーポレーション', title: '2028年度 新卒 二次面談', code: '4821' };
+const FLOW_STEPS = ['接続', 'マイク', '録音'];
+const SCREENS = ['connect', 'mic', 'mic-denied', 'mic-ready', 'waiting', 'recording', 'stopped'];
+
+// 話者分離の結果は「話者1・話者2…」として届く
+const TRANSCRIPT = [
+  ['1', 'それでは面談を始めます。本日はよろしくお願いします。まず自己紹介をお願いします。'],
+  ['2', '応募者Aと申します。大学では情報工学を専攻し、研究室で音声認識の研究に力を入れてきました。'],
+  ['1', 'ありがとうございます。では、当社を志望する理由を教えてください。'],
+  ['2', 'お客様の課題に長く向き合える仕事がしたいと考え、御社の伴走型の支援に惹かれました。'],
+  ['1', 'チームで意見が分かれたときの進め方を、具体的に教えてください。'],
+  ['2', '研究室で実験方針が割れたとき、まず全員の前提をホワイトボードに書き出して、どこが本当の対立点かを確認しました。'],
+  ['1', 'ありがとうございます。そのとき、ご自身はどんな役割でしたか？'],
+  ['2', '論点を整理して、次に試す順番を決める進行役でした。'],
+];
+
+const state = { screen: 'connect', seconds: 0, lines: 0, timers: [], fromApp: false };
+const p2 = (n) => String(n).padStart(2, '0');
+const fmtClock = (s) => `${p2(Math.floor(s / 3600))}:${p2(Math.floor(s / 60) % 60)}:${p2(s % 60)}`;
+const fmtShort = (s) => `${p2(Math.floor(s / 60))}:${p2(s % 60)}`;
+
+const go = (screen) => { state.fromApp = true; location.hash = screen; };
+function clearTimers() { state.timers.forEach((t) => { clearInterval(t); clearTimeout(t); }); state.timers = []; }
+
+function stepsHtml(cur) {
+  return `<div class="steps">${FLOW_STEPS.map((label, i) => `${i ? `<span class="line ${i <= cur ? 'done' : ''}"></span>` : ''}<span class="item ${i === cur ? 'cur' : i < cur ? 'done' : ''}"><span class="dot">${i < cur ? IC.check : i + 1}</span>${label}</span>`).join('')}</div>`;
+}
+function headHtml(back) {
+  return `<header class="page-head">
+    <div class="head-row ${back ? '' : 'end'}">${back ? `<button class="text-btn" data-go="${back}">${IC.back}戻る</button>` : ''}<button class="icon-btn" aria-label="ヘルプ">${IC.help}</button></div>
+    <div class="entry-head"><span class="company">${JOB.company}</span><span class="job">${JOB.title}</span></div>
+  </header>`;
+}
+const meter = (idle, sm) => `<span class="meter ${idle ? 'idle' : ''} ${sm ? 'sm' : ''}">${'<i></i>'.repeat(sm ? 8 : 14)}</span>`;
+const trouble = '<p class="trouble">マイクに関する問題のトラブルシューティングは<a href="#">こちら</a></p>';
+const MIC_DESC = '<p class="desc">マイクの使用を許可してください。声に合わせて緑のバーが動けば準備完了です。</p>';
+
+function feedLinesHtml() {
+  const shown = TRANSCRIPT.slice(0, state.lines);
+  return shown.map(([speaker, text], i) => `<div class="line ${i === shown.length - 1 ? 'latest' : ''}">
+    <span class="line-avatar">${speaker}</span>
+    <div class="line-body"><div class="line-meta"><b>話者${speaker}</b><span class="num">${fmtShort(i * 14)}</span></div><p>${text}</p></div>
+  </div>`).join('');
+}
+
+function render() {
+  clearTimers();
+  closeModal();
+  const s = state.screen;
+  const shell = document.getElementById('shell');
+  shell.classList.toggle('fit', s === 'recording' || s === 'stopped');
+  let html = '';
+
+  if (s === 'connect') {
+    html = `${headHtml()}<main class="main">${stepsHtml(0)}
+      <p class="desc">このスマートフォンを、対面面談の録音に使います。管理画面に表示されている接続コードと同じことを確かめてから、「接続する」を押してください。</p>
+      <div class="box"><dl class="rows">
+        <div><dt>募集名</dt><dd>${JOB.title}</dd></div>
+        <div><dt>接続コード</dt><dd class="code num">${JOB.code}</dd></div>
+      </dl></div>
+      <div class="notice info">${IC.info}<span>録音した音声はAIで文字起こし・要約され、面談担当者が面談結果で確認します。</span></div>
+      <div class="actions"><button class="btn btn-fill" data-go="mic">接続する</button></div>
+    </main>`;
+  } else if (s === 'mic') {
+    html = `${headHtml('connect')}<main class="main">${stepsHtml(1)}${MIC_DESC}
+      <div class="mic-visual"><span class="mic-circle">${IC.mic}</span>${meter(true)}<p class="caption">「マイクの使用を許可する」を押すと、ブラウザの確認が表示されます</p></div>
+      <div class="actions"><button class="btn btn-fill" data-go="mic-ready">マイクの使用を許可する</button></div>
+      ${trouble}
+    </main>`;
+  } else if (s === 'mic-denied') {
+    html = `${headHtml('connect')}<main class="main">${stepsHtml(1)}${MIC_DESC}
+      <div class="notice error">${IC.warn}<span>マイクの使用が許可されていません。<br>ブラウザの設定からアクセスを許可してください。</span></div>
+      <div class="mic-visual"><span class="mic-circle off">${IC.micOff}</span>${meter(true)}</div>
+      <div class="actions"><button class="btn btn-fill" data-go="mic-ready">もう一度許可する</button></div>
+      ${trouble}
+    </main>`;
+  } else if (s === 'mic-ready') {
+    html = `${headHtml('connect')}<main class="main">${stepsHtml(1)}${MIC_DESC}
+      <div class="select">${IC.mic}<select aria-label="マイク"><option>iPhone のマイク</option><option>ヘッドセットのマイク</option></select></div>
+      <div class="mic-visual speaking"><span class="mic-circle ok">${IC.mic}</span>${meter(false)}<p class="caption">声に合わせて緑のバーが動けば準備完了です</p></div>
+      <div class="actions"><button class="btn btn-fill" data-go="waiting">確認して次へ</button></div>
+      ${trouble}
+    </main>`;
+  } else if (s === 'waiting') {
+    html = `${headHtml()}<main class="main">${stepsHtml(2)}
+      <div class="status-card"><span class="badge-ok">${IC.check}</span><h1>管理画面と接続しました</h1>
+        <p>面談担当者が管理画面で録音を開始すると、このスマートフォンで録音が始まります。</p>
+        <div class="wait-line"><span class="spinner"></span>録音の開始を待っています</div></div>
+      <div class="box"><ul class="tips">
+        <li>スマートフォンを机の中央、全員の声が届く位置に置いてください。</li>
+        <li>面談が終わるまで、この画面を開いたままにしてください。画面を閉じたりスリープにしたりすると録音が止まります。</li>
+      </ul></div>
+    </main>`;
+  } else if (s === 'recording' || s === 'stopped') {
+    const rec = s === 'recording';
+    html = `${headHtml()}<main class="main">
+      <div class="rec-bar">
+        <span class="rec-pill ${rec ? '' : 'paused'}">${rec ? '録音中' : '一時停止'}</span>
+        <span class="clock num" id="clock">${fmtClock(state.seconds)}</span>
+        ${meter(!rec, true)}
+      </div>
+      ${rec ? '' : '<p class="rec-state">録音を停止しています</p>'}
+      <section class="feed" aria-label="文字起こし">
+        <div class="feed-head">文字起こし</div>
+        <div class="feed-body" id="feed">${state.lines ? feedLinesHtml() : '<p class="feed-empty">話し始めると、ここに文字起こしが表示されます</p>'}${rec && state.lines ? '<div class="typing" id="typing"><i></i><i></i><i></i>文字起こし中</div>' : ''}</div>
+      </section>
+      <div class="actions" style="margin-top:0">
+        ${rec ? `<button class="btn btn-outline-danger" data-action="stop">${IC.stop}録音を停止</button>` : `<button class="btn btn-fill" data-action="resume">${IC.play}録音を再開する</button>`}
+        ${rec ? '<p class="keep-open">面談が終わるまで、この画面を開いたままにしてください。<br>画面を閉じたりスリープにしたりすると録音が止まります。</p>' : ''}
+      </div>
+    </main>`;
+  }
+  shell.innerHTML = html;
+  window.scrollTo(0, 0);
+  startTimers();
+}
+
+function scrollFeed() { const f = document.getElementById('feed'); if (f) f.scrollTop = f.scrollHeight; }
+function renderFeed() {
+  const f = document.getElementById('feed');
+  if (!f) return;
+  f.innerHTML = `${feedLinesHtml()}<div class="typing"><i></i><i></i><i></i>文字起こし中</div>`;
+  scrollFeed();
+}
+
+// 管理画面での録音開始はサーバーからの通知で届く。モックでは数秒後に進める。
+function startTimers() {
+  const s = state.screen;
+  if (s === 'waiting') state.timers.push(setTimeout(() => { state.seconds = 0; state.lines = 0; go('recording'); }, 4000));
+  if (s === 'recording') {
+    scrollFeed();
+    state.timers.push(setInterval(() => { state.seconds++; const c = document.getElementById('clock'); if (c) c.textContent = fmtClock(state.seconds); }, 1000));
+    state.timers.push(setInterval(() => { if (state.lines < TRANSCRIPT.length) { state.lines++; renderFeed(); } }, 2500));
+    if (state.lines === 0) state.timers.push(setTimeout(() => { state.lines = 1; renderFeed(); }, 800));
+  }
+  if (s === 'stopped') scrollFeed();
+}
+
+function openStopModal() {
+  document.getElementById('modalRoot').innerHTML = `<div class="modal-dim" data-close-modal><div class="modal" role="dialog" aria-modal="true" aria-labelledby="stopTitle">
+    <div class="modal-h" id="stopTitle">録音を停止</div>
+    <div class="modal-b">録音を停止します。よろしいですか？</div>
+    <div class="modal-f"><button class="btn btn-text" data-close-modal>キャンセル</button><button class="btn btn-danger" data-action="confirm-stop">停止する</button></div>
+  </div></div>`;
+}
+function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
+
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (t.classList.contains('modal-dim') || t.closest('button[data-close-modal]')) return closeModal();
+  if (t.closest('.modal') && !t.closest('[data-action]')) return;
+  const goBtn = t.closest('[data-go]');
+  if (goBtn) return go(goBtn.dataset.go);
+  const act = t.closest('[data-action]');
+  if (!act) return;
+  if (act.dataset.action === 'stop') return openStopModal();
+  if (act.dataset.action === 'confirm-stop') return go('stopped');
+  if (act.dataset.action === 'resume') return go('recording');
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+// URL ハッシュで画面を切り替える（#connect / #mic / #mic-denied / #mic-ready / #waiting / #recording / #stopped）
+function applyHash() {
+  const id = location.hash.slice(1);
+  const screen = SCREENS.includes(id) ? id : 'connect';
+  // URL を直接開いたときは、録音が途中まで進んだ状態から見せる
+  if (!state.fromApp && ['recording', 'stopped'].includes(screen)) { state.seconds = 754; state.lines = 5; }
+  state.fromApp = false;
+  state.screen = screen;
+  render();
+}
+window.addEventListener('hashchange', applyHash);
+applyHash();
+</script>
+</body>
+</html>

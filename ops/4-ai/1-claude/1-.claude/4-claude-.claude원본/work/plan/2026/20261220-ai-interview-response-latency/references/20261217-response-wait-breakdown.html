@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 面接の応答待ちの内訳</title>
+<meta name="claude:search" content="AI 面接で、応募者が話し終えてから面接官のアバターが話し始めるまでの待ち時間を、段ごとに分けて本番のログで測った内訳のページ。音声認識（STT v2・chirp_3）の発話終了の検知と確定、画面側の待ち、返答テキストの生成（Gemini）、音声合成（Azure）、再生開始までを時間軸の図と表で示す。12/15 の締切前ピークの数字で、前の週との比較、進み方が変わるターン、縮める余地の見立て、確かめていない点を載せている。レイテンシの内訳、応答時間の分解にあたる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 負荷検証のページと同じ配色。段の色は「誰が働いているか」で分ける */
+  --bg: #f2f4f7;
+  --surface: #ffffff;
+  --ink: #17212c;
+  --muted: #586574;
+  --line: #d5dce4;
+  --accent: #1d4f91;
+  --stt: #3f6fb0;
+  --client: #7b8794;
+  --llm: #c2571a;
+  --tts: #0d7a6f;
+  --ok: #1b7a4b;
+  --warn: #9a6200;
+  --tint: rgba(29, 79, 145, 0.07);
+  --font-display: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --font-body: "IBM Plex Sans JP", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #10151b;
+    --surface: #18202a;
+    --ink: #e5eaf0;
+    --muted: #98a5b3;
+    --line: #2b3643;
+    --accent: #8fb6ee;
+    --stt: #7ba3dc;
+    --client: #8b98a6;
+    --llm: #f0935a;
+    --tts: #4fc3b5;
+    --ok: #58c08a;
+    --warn: #e0a94a;
+    --tint: rgba(143, 182, 238, 0.09);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #10151b;
+  --surface: #18202a;
+  --ink: #e5eaf0;
+  --muted: #98a5b3;
+  --line: #2b3643;
+  --accent: #8fb6ee;
+  --stt: #7ba3dc;
+  --client: #8b98a6;
+  --llm: #f0935a;
+  --tts: #4fc3b5;
+  --ok: #58c08a;
+  --warn: #e0a94a;
+  --tint: rgba(143, 182, 238, 0.09);
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15.5px;
+  line-height: 1.85;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+}
+.wrap { max-width: 980px; margin: 0 auto; padding: 36px 20px 96px; display: flex; flex-direction: column; gap: 44px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.35; }
+h1 { font-size: clamp(26px, 4.6vw, 38px); font-weight: 900; letter-spacing: 0.01em; }
+h2 { font-size: 22px; font-weight: 700; }
+h3 { font-size: 15px; font-weight: 700; }
+p { margin: 0; max-width: 43em; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.88em; background: var(--tint); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+
+header { display: flex; flex-direction: column; gap: 12px; }
+.meta { color: var(--muted); font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+
+.verdict {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--accent);
+  border-radius: 6px;
+  padding: 20px 22px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.verdict strong.head { font-family: var(--font-display); font-size: clamp(18px, 2.8vw, 22px); line-height: 1.5; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.tile .k { font-size: 12.5px; color: var(--muted); }
+.tile .v { font-family: var(--font-display); font-weight: 900; font-size: 30px; line-height: 1.25; }
+.tile .v small { font-size: 14px; font-weight: 700; margin-left: 3px; }
+.tile .n { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 8px; font-size: 13.5px; }
+nav.toc a { text-decoration: none; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+nav.toc a:hover { border-color: var(--accent); }
+
+section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 12px; }
+section > h2 { padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.src { font-size: 12.5px; color: var(--muted); line-height: 1.6; max-width: none; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+.c-stt { background: var(--stt); }
+.c-client { background: var(--client); }
+.c-llm { background: var(--llm); }
+.c-tts { background: var(--tts); }
+.c-unk { background: repeating-linear-gradient(135deg, var(--muted) 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 1px var(--muted); }
+.c-range { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); }
+
+/* 時間軸の図。軸は −1 秒から 6.5 秒まで（幅 7.5 秒）。0 は「発話終了の検知」 */
+.wf { display: flex; flex-direction: column; }
+.wf-row { display: grid; grid-template-columns: minmax(10em, 14.5em) 1fr 7.2em; gap: 2px 14px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.wf-row.axis { padding: 0 0 4px; border-bottom: 1px solid var(--ink); align-items: end; }
+.wf-row.range { border-bottom: none; padding: 9px 0 3px; }
+.wf-row.range + .wf-row.range { padding-top: 3px; }
+.wf-name { font-weight: 600; font-size: 14px; line-height: 1.5; }
+.wf-name small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+.wf-track {
+  position: relative; height: 24px;
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
+  background-size: calc(100% / 7.5) 100%;
+}
+.wf-track::before { content: ""; position: absolute; top: -11px; bottom: -11px; left: calc(1 / 7.5 * 100%); border-left: 1.5px solid var(--ink); opacity: 0.55; }
+.wf-row.axis .wf-track { height: 22px; background: none; }
+.wf-row.axis .wf-track::before { display: none; }
+.wf-row.axis .wf-track span { position: absolute; bottom: 0; left: calc((var(--t) + 1) / 7.5 * 100%); transform: translateX(-50%); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.wf-row.axis .wf-track span.zero { color: var(--ink); font-weight: 600; }
+.wf-bar { position: absolute; top: 4px; bottom: 4px; left: calc((var(--s) + 1) / 7.5 * 100%); width: calc(var(--d) / 7.5 * 100%); min-width: 4px; border-radius: 3px; }
+.wf-row.range .wf-track { height: 16px; background: none; }
+.wf-row.range .wf-track::before { display: none; }
+.wf-row.range .wf-bar { top: 2px; bottom: 2px; background: transparent; border: 2px solid var(--ink); border-top: none; border-radius: 0 0 4px 4px; }
+.wf-row.range.soft .wf-bar { border-color: var(--muted); border-style: dashed; border-top: none; }
+.wf-num { text-align: right; font-size: 14px; font-weight: 600; white-space: nowrap; line-height: 1.5; }
+.wf-num small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+.wf-desc { grid-column: 2 / -1; font-size: 12.5px; color: var(--muted); line-height: 1.65; max-width: 46em; }
+
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; line-height: 1.6; }
+th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+td.t, th.t { text-align: left; white-space: normal; min-width: 15em; }
+thead th { font-weight: 600; color: var(--muted); font-size: 12.5px; border-bottom: 1px solid var(--ink); }
+tr.sum td { font-weight: 600; border-top: 1px solid var(--ink); }
+td .sub { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+
+ul.find { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+ul.find li { display: grid; grid-template-columns: 4.6em 1fr; gap: 10px; align-items: baseline; max-width: 50em; }
+.tag { font-size: 12px; font-weight: 600; text-align: center; padding: 2px 0; border-radius: 3px; line-height: 1.5; }
+.tag.fact { background: var(--tint); color: var(--accent); }
+.tag.est { color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn); }
+.tag.unk { color: var(--muted); box-shadow: inset 0 0 0 1px var(--muted); }
+.keyrow { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--muted); align-items: center; }
+.keyrow .tag { padding: 2px 8px; }
+ul.plain { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; max-width: 48em; }
+footer { color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 14px; }
+
+@media (max-width: 640px) {
+  body { font-size: 15px; }
+  .wrap { padding: 24px 16px 72px; gap: 36px; }
+  .wf-row { grid-template-columns: 1fr auto; }
+  .wf-row .wf-track { grid-column: 1 / -1; order: 3; }
+  .wf-row .wf-desc { grid-column: 1 / -1; order: 4; }
+  .wf-row.axis .wf-name, .wf-row.axis .wf-num { display: none; }
+  .wf-track::before { top: -4px; bottom: -4px; }
+  ul.find li { grid-template-columns: 1fr; gap: 2px; }
+  ul.find li .tag { justify-self: start; padding: 2px 10px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>AI 面接の応答待ちの内訳</h1>
+  <div class="meta">
+    <span>対象 A 社の面接</span>
+    <span>数字は 2026 年 12 月 15 日 11〜13 時（締切前のピーク）</span>
+    <span>調査日 12/17</span>
+  </div>
+  <p>応募者が話し終えてから面接官が話し始めるまでに、どの処理に何秒かかっているかを、本番のログと実装から段ごとに分けました。負荷検証のページで「応答待ち 4.0 秒」としていた数字が、全体のどの部分にあたるかも示します。</p>
+</header>
+
+<div class="verdict">
+  <strong class="head">応募者が待つのは中央値でおよそ 6 秒です。そのうち約 3 秒が返答テキストの生成、約 2 秒が「話し終えた」と確定させるための待ちで、音声合成は 0.5 秒でした。</strong>
+  <p>負荷検証で測っていた 4.0 秒は、返答の生成を始めてから面接官が話し始めるまでの後半だけでした。その前に、音声認識の確定結果を待つ 0.8 秒と、話し直しがないかを待つ固定の 1.0 秒があります。音声認識はこの環境では STT v2（Google の chirp_3）です。</p>
+</div>
+
+<div class="tiles">
+  <div class="tile"><span class="k">発話終了の検知から音が鳴るまで</span><span class="v">約 6.0<small>秒</small></span><span class="n">段ごとの中央値の合計。この前に無音の判定が入ります</span></div>
+  <div class="tile"><span class="k">話し終えたと確定させる待ち</span><span class="v">1.8<small>秒</small></span><span class="n">確定結果を待つ 0.8 秒と、固定の 1.0 秒</span></div>
+  <div class="tile"><span class="k">返答テキストの生成</span><span class="v">3.1<small>秒</small></span><span class="n">LLM の呼び出し 1 回が 2.8 秒。95% 点は 5.9 秒</span></div>
+  <div class="tile"><span class="k">音声合成</span><span class="v">0.5<small>秒</small></span><span class="n">返答の全文を 1 回で合成。95% 点は 0.7 秒</span></div>
+</div>
+
+<nav class="toc" aria-label="目次">
+  <a href="#flow">時間軸の図</a>
+  <a href="#numbers">段ごとの数字</a>
+  <a href="#findings">読み取り</a>
+  <a href="#variants">進み方が変わるターン</a>
+  <a href="#room">縮める余地</a>
+  <a href="#unverified">確かめていない点</a>
+  <a href="#method">測り方</a>
+</nav>
+
+<div class="keyrow" aria-label="印の読み方">
+  <span><span class="tag fact">確定</span>　ログか実装で確かめた事実</span>
+  <span><span class="tag est">推定</span>　数字や実装からの読み取り</span>
+  <span><span class="tag unk">未確認</span>　まだ見ていないもの</span>
+</div>
+
+<section id="flow">
+  <h2>話し終えてから音が鳴るまで</h2>
+  <p>横軸は時間で、0 は Google の音声認識が「発話が終わった」と検知した時点です。棒の長さは 12/15 11〜13 時の中央値で、色は、その間に働いているのがどこかを表します。応募者が「〜です」と言い終えるのは 0 より少し前で、そこから 0 までの長さだけはログから測れていません。</p>
+  <div class="card">
+    <h3>1 回の発話に対する処理の順番と所要時間（中央値）</h3>
+    <div class="legend">
+      <span><i class="sw c-stt"></i>Google の音声認識</span>
+      <span><i class="sw c-client"></i>画面（ブラウザ）</span>
+      <span><i class="sw c-llm"></i>バックエンドと Gemini</span>
+      <span><i class="sw c-tts"></i>バックエンドと音声合成</span>
+      <span><i class="sw c-unk"></i>長さが測れていない</span>
+    </div>
+    <div class="wf" role="img" aria-label="発話終了の検知を 0 秒として、確定結果待ち 0.8 秒、話し直しの確認 1.0 秒、発話が十分かの判定 0.2 秒、返答テキストの生成 3.1 秒、音声合成 0.5 秒、受け取りと再生の準備 0.4 秒が順に並び、およそ 6.0 秒で音が鳴り始める図">
+      <div class="wf-row axis">
+        <div class="wf-name"></div>
+        <div class="wf-track">
+          <span class="zero" style="--t:0">0</span><span style="--t:1">1</span><span style="--t:2">2</span><span style="--t:3">3</span><span style="--t:4">4</span><span style="--t:5">5</span><span style="--t:6">6 秒</span>
+        </div>
+        <div class="wf-num"><small>中央値</small></div>
+      </div>
+
+      <div class="wf-row">
+        <div class="wf-name">無音の判定<small>Google の音声認識</small></div>
+        <div class="wf-track"><i class="wf-bar c-unk" style="--s:-1;--d:1"></i></div>
+        <div class="wf-num">未計測</div>
+        <div class="wf-desc">言い終えたあとの無音を見て、発話が終わったと判定するまでです。無音の長さはこちらで指定しておらず、Google の既定に任せています。</div>
+      </div>
+
+      <div class="wf-row">
+        <div class="wf-name">① 確定した文字起こしを待つ<small>Google の音声認識</small></div>
+        <div class="wf-track"><i class="wf-bar c-stt" style="--s:0;--d:0.84"></i></div>
+        <div class="wf-num">0.8 秒<small>95% 点 2.5</small></div>
+        <div class="wf-desc">発話終了の検知が届いてから、最後の文の確定結果が届くまでです。この間、画面には途中経過の文字起こしが出ています。</div>
+      </div>
+
+      <div class="wf-row">
+        <div class="wf-name">② 話し直しがないか待つ<small>画面</small></div>
+        <div class="wf-track"><i class="wf-bar c-client" style="--s:0.84;--d:1"></i></div>
+        <div class="wf-num">1.0 秒<small>固定の値</small></div>
+        <div class="wf-desc">確定結果を受けてから 1.0 秒、応募者が続けて話し出さないかを待ちます。話し出せば、発話終了の判定は取り消されます。処理は何も走っていません。</div>
+      </div>
+
+      <div class="wf-row">
+        <div class="wf-name">③ 発話が十分かの判定<small>画面と API</small></div>
+        <div class="wf-track"><i class="wf-bar c-client" style="--s:1.84;--d:0.2"></i></div>
+        <div class="wf-num">0.2 秒<small>95% 点 0.4</small></div>
+        <div class="wf-desc">文末の形を調べて、言い切っているかを判定します。形態素解析の API を 1 往復します。面接官のうなづきはここで始まります。</div>
+      </div>
+
+      <div class="wf-row">
+        <div class="wf-name">④ 返答テキストの生成<small>バックエンドと Gemini</small></div>
+        <div class="wf-track"><i class="wf-bar c-llm" style="--s:2.04;--d:3.1"></i></div>
+        <div class="wf-num">3.1 秒<small>95% 点 5.9</small></div>
+        <div class="wf-desc">面接の状態を読み込み、回答の評価と次の質問を LLM の 1 回の呼び出しで作ります。この呼び出しが 2.8 秒です。並行して「要素に答えたか」の判定も呼び、両方が終わって全文がそろってから返します。</div>
+      </div>
+
+      <div class="wf-row">
+        <div class="wf-name">⑤ 音声合成<small>バックエンドと Azure</small></div>
+        <div class="wf-track"><i class="wf-bar c-tts" style="--s:5.14;--d:0.46"></i></div>
+        <div class="wf-num">0.5 秒<small>95% 点 0.7</small></div>
+        <div class="wf-desc">画面が返答のテキストを受け取ってから、別のリクエストで全文を 1 回で音声にします。約 120KB の音声が返ります。</div>
+      </div>
+
+      <div class="wf-row">
+        <div class="wf-name">⑥ 受け取りと再生の準備<small>画面</small></div>
+        <div class="wf-track"><i class="wf-bar c-client" style="--s:5.6;--d:0.42"></i></div>
+        <div class="wf-num">約 0.4 秒<small>差し引きの値</small></div>
+        <div class="wf-desc">通信の往復、音声のデコード、再生の順番待ちの確認（50 ミリ秒おき）です。</div>
+      </div>
+
+      <div class="wf-row">
+        <div class="wf-name">⑦ 音が鳴り始める<small>画面</small></div>
+        <div class="wf-track"><i class="wf-bar c-client" style="--s:6.02;--d:0.03"></i></div>
+        <div class="wf-num">0.03 秒<small>95% 点 1.2</small></div>
+        <div class="wf-desc">うなづきの動きが残っていると、終わるまで待ってから鳴らします。そのため 90% 点は 0.8 秒です。</div>
+      </div>
+
+      <div class="wf-row range">
+        <div class="wf-name">負荷検証で測っていた範囲<small>「応答待ち」④〜⑥</small></div>
+        <div class="wf-track"><i class="wf-bar" style="--s:2.04;--d:3.98"></i></div>
+        <div class="wf-num">4.0 秒<small>95% 点 7.0</small></div>
+      </div>
+      <div class="wf-row range soft">
+        <div class="wf-name">応募者が待つ時間<small>言い終わりから音まで</small></div>
+        <div class="wf-track"><i class="wf-bar" style="--s:-1;--d:7.05"></i></div>
+        <div class="wf-num">約 6.0 秒<small>＋無音の判定</small></div>
+      </div>
+    </div>
+    <p class="src">棒は段ごとの中央値を順につないだもので、合計は 1 回ごとの合計の中央値とは一致しません。目安として読んでください。</p>
+  </div>
+</section>
+
+<section id="numbers">
+  <h2>段ごとの数字</h2>
+  <p>図の各段を、90% 点・95% 点と、集中の前の週（12/8〜12/13）の値と並べます。前の週の値を出せた段は、どれもピークと差がありませんでした。</p>
+  <div class="card">
+    <div class="scroll">
+      <table>
+        <thead><tr><th>段</th><th>中央値</th><th>90% 点</th><th>95% 点</th><th>前の週の中央値</th><th class="t">出どころ</th></tr></thead>
+        <tbody>
+          <tr><td>① 確定した文字起こしを待つ</td><td>0.84 秒</td><td>1.99</td><td>2.52</td><td>0.77</td><td class="t">バックエンドの音声認識のログ。発話終了の検知 38,480 回（STT v2 の全接続）</td></tr>
+          <tr><td>② 話し直しがないか待つ</td><td>1.00 秒</td><td>—</td><td>—</td><td>同じ</td><td class="t">画面の実装の固定値。本番のデプロイ元のブランチで確認</td></tr>
+          <tr><td>③ 発話が十分かの判定</td><td>0.19 秒</td><td>0.31</td><td>0.42</td><td>0.22</td><td class="t">操作ログ。A 社の通常のターン 12,343 回</td></tr>
+          <tr><td>④ 返答テキストの生成</td><td>3.10 秒</td><td>4.87</td><td>5.87</td><td>—</td><td class="t">リクエストログ（12 時台、10,952 回）。バックエンドの中だけなら 3.02 秒、LLM の呼び出しは 2.83 秒</td></tr>
+          <tr><td>⑤ 音声合成</td><td>0.46 秒</td><td>0.66</td><td>0.71</td><td>—</td><td class="t">リクエストログ（12 時台、10,216 回）。バックエンドの中だけなら 0.39 秒</td></tr>
+          <tr><td>⑥ 受け取りと再生の準備</td><td>約 0.4 秒</td><td>—</td><td>—</td><td>—</td><td class="t">④〜⑥の実測から④と⑤を引いた値</td></tr>
+          <tr class="sum"><td>④〜⑥ の実測<span class="sub">負荷検証の「応答待ち」</span></td><td>3.98 秒</td><td>6.21</td><td>6.96</td><td>3.93</td><td class="t">操作ログ。返答の生成開始から発話開始の記録まで</td></tr>
+          <tr><td>⑦ 音が鳴り始める</td><td>0.03 秒</td><td>0.78</td><td>1.21</td><td>—</td><td class="t">操作ログの到着時刻の差。9,117 回</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="src">④と⑤は 12 時台の全リクエストの値で、A 社のチュートリアルとほかの企業の分を含みます。そのほかは 11〜13 時の値です。</p>
+  </div>
+</section>
+
+<section id="findings">
+  <h2>読み取り</h2>
+  <ul class="find">
+    <li><span class="tag fact">確定</span><span>音声認識は STT v2 です。12/8〜12/15 のA 社の接続はすべて v2 で（12/14 は 2,763 接続、12/15 は 2,238 接続）、モデルは chirp_3、認識の接続先は us のリージョンでした。</span></li>
+    <li><span class="tag fact">確定</span><span>待ち時間のおよそ半分は④の返答テキストの生成です。LLM は gemini-3.5-flash-lite で、1 回の呼び出しが中央値 2.8 秒、95% 点 3.6 秒でした。返答は全文ができてからまとめて返す形で、途中の文を先に返す仕組みはありません。</span></li>
+    <li><span class="tag fact">確定</span><span>音声合成は返答の全文を 1 回で合成する形で、中央値 0.5 秒です。全体に占める割合は 1 割に届きません。</span></li>
+    <li><span class="tag fact">確定</span><span>①と②を合わせた 1.8 秒は、処理の重さではなく「話し終えたと確定させる」ための待ちです。②の 1.0 秒は固定値で、①は音声認識の確定の速さで決まります。</span></li>
+    <li><span class="tag fact">確定</span><span>①〜③の間、応募者に見えるのは文字起こしの表示だけです。面接官のうなづき（1〜3 回）は③で始まるので、言い終えてから最初の反応が見えるまでに 2 秒ほどあります。</span></li>
+    <li><span class="tag fact">確定</span><span>負荷による差は見当たりません。前の週とピークを比べると、①は 0.77 秒と 0.84 秒、③は 0.22 秒と 0.19 秒、④〜⑥は 3.93 秒と 3.98 秒でした。</span></li>
+    <li><span class="tag est">推定</span><span>④の 90% 点が 4.9 秒まで伸びるのは、LLM を直列で 2 回呼ぶターンがあるためとみています。次の節の 1 つ目にあたります。</span></li>
+  </ul>
+</section>
+
+<section id="variants">
+  <h2>進み方が変わるターン</h2>
+  <p>図は、質問を続ける通常のターンの流れです。次の 3 つでは④か③の進み方が変わり、待ち時間も変わります。</p>
+  <div class="card">
+    <div class="scroll">
+      <table>
+        <thead><tr><th>ターンの種類</th><th>回数</th><th class="t">何が変わるか</th></tr></thead>
+        <tbody>
+          <tr><td>次のセクションへ移る</td><td>1,657 回<span class="sub">12 時台。返答の 15%</span></td><td class="t">移った先の最初の質問を、別の呼び出しで作ります（中央値 1.2 秒）。回答の評価の呼び出しに続くときは、直列で 2 回になります。</td></tr>
+          <tr><td>言い切っていないと判定された</td><td>429 回<span class="sub">11〜13 時。ターンの 3.4%</span></td><td class="t">③で「不十分」となり、続きを待ちます。4.85 秒たっても続きがなければ、そこから④へ進みます（判定から④の開始まで中央値 4.9 秒）。</td></tr>
+          <tr><td>聞き返し・無言への返答</td><td>260 回<span class="sub">12 時台</span></td><td class="t">通常の質問の代わりに、専用の返答を LLM で作ります（無言への返答は中央値 2.4 秒、聞き返しは 1.5 秒）。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="room">
+  <h2>縮める余地の見立て</h2>
+  <p>内訳から読み取れる範囲の見立てで、試してはいません。</p>
+  <ul class="find">
+    <li><span class="tag est">推定</span><span>いちばん大きいのは④と⑤のつなぎ方です。いまは返答の全文を待ってから音声にしています。最初の文ができた時点で音声にして流す形にできれば、④の後半が待ち時間から外れます。音声を流しながら返す経路は実装にありますが、この環境では使っておらず、返答テキストの側は全文待ちのままです。</span></li>
+    <li><span class="tag est">推定</span><span>①と②の 1.8 秒は、短くすると言いよどみの途中で面接官が割り込むおそれが増えます。縮めるなら、割り込みや棄却の率と合わせて見る必要があります。</span></li>
+    <li><span class="tag est">推定</span><span>③・⑥・⑦は合わせて 0.6 秒ほどで、手を入れても体感はほとんど変わりません。</span></li>
+  </ul>
+</section>
+
+<section id="unverified">
+  <h2>確かめていない点</h2>
+  <ul class="plain">
+    <li>言い終えてから発話終了の検知までの無音の長さ。1 つの接続の 5 回を見たかぎり、検知の通知は検知した音声の位置から 0.3〜0.5 秒遅れて届いていましたが、その位置が言い終わりの何秒後かはログからは分かりません。</li>
+    <li>④と⑤の数字をA 社の本番の面接だけに絞った値。バックエンドのログには面接の ID が付かないため、同じ時間帯の全体の値を使っています。gpt-4o-mini を使う面接のターンも 2 割ほど含まれていて、どの面接のものかは見ていません。</li>
+    <li>音声認識の接続先が us のリージョンであることが、①の長さにどれだけ効いているか。</li>
+    <li>スマートフォン用の画面での内訳。実装が別で、今回は見ていません。</li>
+  </ul>
+</section>
+
+<section id="method">
+  <h2>測り方</h2>
+  <ul class="plain">
+    <li>③と④〜⑥の実測は、受験画面が送る操作ログの経過時間の差です。A 社の本番の面接（チュートリアルを除く）のうち、発話終了・判定・生成開始・発話開始の順にそろった通常のターンだけを数えました。</li>
+    <li>①は、バックエンドの音声認識のログで、発話終了の検知から次の確定結果までの時刻の差です。</li>
+    <li>④と⑤は、受験側のサーバーを通るリクエストの所要時間です。バックエンドの中の時間と LLM の呼び出しの時間は、バックエンドが出している所要時間のログから取りました。</li>
+    <li>②の値と、各段で何をしているかは、受験画面とバックエンドの実装を読んで確かめました。</li>
+    <li>③と④〜⑥の実測に使った操作ログは、1/7 のリリース向けの変更で送信が止まる予定です。止まると、同じ測り方は①・④・⑤だけになります。</li>
+  </ul>
+</section>
+
+<footer>集計に使ったクエリと結果は、作業フォルダ <code>operations/20261216-kikai-load-review/data</code> に残しています（<code>turn-breakdown</code>、<code>stt-end-to-final</code>、<code>server-stages</code>、<code>speak-to-playback</code>）。数字は 12/17 時点の読み取りです。</footer>
+
+</div>
+</body>
+</html>

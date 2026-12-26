@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ステップごとの見込みと、理想形との差（確定結果から音が鳴るまで）</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --ink: #17212c;
+  --muted: #586574;
+  --line: #d5dce4;
+  --stt: #3f6fb0;
+  --client: #7b8794;
+  --llm: #c2571a;
+  --tts: #0d7a6f;
+  /* 軸は 0 秒から 5.5 秒まで。0 は「確定結果が届いた時点（① の終わり）」 */
+  --span: 5.5;
+  --fix: 1.19; /* ②③ の終わり＝話し終わりが確定 */
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); }
+body {
+  width: 960px;
+  padding: 28px 32px 24px;
+  font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1 { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+.c-client { background: var(--client); }
+.c-llm { background: var(--llm); }
+.c-tts { background: var(--tts); }
+.c-unk { background: repeating-linear-gradient(135deg, var(--muted) 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 1px var(--muted); }
+.sw-play { width: 0; height: 14px; border-left: 3px solid var(--ink); display: inline-block; }
+
+.wf { display: flex; flex-direction: column; }
+.wf-row { display: grid; grid-template-columns: 172px 1fr 318px; gap: 2px 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.wf-row.axis { padding: 0 0 4px; border-bottom: 1px solid var(--ink); align-items: end; }
+.wf-row.goal { background: #f3f7f6; }
+.wf-name { font-weight: 600; font-size: 14px; line-height: 1.5; }
+.wf-name small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+.wf-name em { font-style: normal; display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; }
+.wf-track {
+  position: relative; height: 60px;
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
+  background-size: calc(100% / var(--span)) 100%;
+}
+/* ②③ の終わり（話し終わりが確定）の線 */
+.wf-track::after { content: ""; position: absolute; top: -12px; bottom: -12px; left: calc(var(--fix) / var(--span) * 100%); border-left: 1.5px dashed var(--ink); opacity: 0.7; }
+.wf-row.axis .wf-track { height: 44px; background: none; }
+.wf-row.axis .wf-track::after { display: none; }
+.wf-row.axis .wf-track span { position: absolute; bottom: 0; left: calc(var(--t) / var(--span) * 100%); transform: translateX(-50%); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.wf-row.axis .wf-track span.zero { color: var(--ink); font-weight: 600; transform: none; }
+.wf-row.axis .wf-track span.mark { bottom: 22px; font-weight: 600; color: var(--ink); transform: translateX(-4px); }
+
+.lane { z-index: 1; position: absolute; left: 0; right: 0; height: 22px; }
+.lane.top { top: 4px; }
+.lane.bot { top: 34px; }
+.lane.mid { top: 19px; }
+.wf-bar { position: absolute; top: 0; bottom: 0; left: calc(var(--s) / var(--span) * 100%); width: calc(var(--d) / var(--span) * 100%); border-radius: 3px; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; box-shadow: inset -1px 0 0 #fff; font-style: normal; }
+.wf-bar.c-unk { background-color: #fff; }
+.lane-label { position: absolute; top: 0; bottom: 0; left: calc(var(--s) / var(--span) * 100% + 8px); display: flex; align-items: center; font-size: 11.5px; color: var(--muted); white-space: nowrap; font-style: normal; background: #fff; padding: 0 4px; }
+.goal .lane-label { background: #f3f7f6; }
+.play { z-index: 2; position: absolute; top: -3px; bottom: -3px; left: calc(var(--s) / var(--span) * 100%); width: calc(var(--d, 0) / var(--span) * 100%); border-left: 3px solid var(--ink); }
+.play.band { border-right: 3px solid var(--ink); background: rgba(23, 33, 44, 0.08); }
+.wf-note { font-size: 12px; color: var(--muted); line-height: 1.55; }
+.wf-note strong { display: block; font-size: 15px; color: var(--ink); }
+.wf-note b { color: var(--ink); font-weight: 600; }
+
+.src { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin-top: 14px; }
+</style>
+</head>
+<body>
+<h1>ステップごとの見込みと、理想形との差（確定結果から音が鳴るまで）</h1>
+
+<div class="legend">
+  <span><i class="sw c-client"></i>画面（②③ の待ち・⑥）</span>
+  <span><i class="sw c-llm"></i>④ 返答テキストの生成</span>
+  <span><i class="sw c-tts"></i>⑤ 音声合成</span>
+  <span><i class="sw c-unk"></i>仮定の幅・設定しだい</span>
+  <span><i class="sw-play"></i>音が鳴り始める</span>
+</div>
+
+<div class="wf" role="img" aria-label="確定結果が届いた時点を 0 秒として、いまは約 5.2 秒。ステップ 1 で待ちと重ねて約 4.0 秒。話し終わりが確定した時点で鳴る理想形には、ステップを進めても届かない。いずれも見込み">
+  <div class="wf-row axis">
+    <div class="wf-name"><small>0 秒 ＝ 確定結果が届く<br>（① の終わり）</small></div>
+    <div class="wf-track">
+      <span class="mark" style="--t:1.19">話し終わりが確定（②③ の終わり）</span>
+      <span class="zero" style="--t:0">0</span><span style="--t:1">1</span><span style="--t:2">2</span><span style="--t:3">3</span><span style="--t:4">4</span><span style="--t:5">5 秒</span>
+    </div>
+    <div class="wf-note"><b>確定結果から音まで（中央値の見込み）</b><br>入れるもの</div>
+  </div>
+
+  <div class="wf-row">
+    <div class="wf-name">いま<small>すべて直列</small></div>
+    <div class="wf-track">
+      <div class="lane mid">
+        <i class="wf-bar c-client" style="--s:0;--d:1">②</i>
+        <i class="wf-bar c-client" style="--s:1;--d:0.19"></i>
+        <i class="wf-bar c-llm" style="--s:1.19;--d:3.1">④ 3.10 秒</i>
+        <i class="wf-bar c-tts" style="--s:4.29;--d:0.46">⑤</i>
+        <i class="wf-bar c-client" style="--s:4.75;--d:0.4">⑥</i>
+      </div>
+      <i class="play" style="--s:5.18"></i>
+    </div>
+    <div class="wf-note"><strong>約 5.2 秒</strong>段の中央値の足し算。④〜⑥ の 3.98 秒は実測</div>
+  </div>
+
+  <div class="wf-row">
+    <div class="wf-name"><em>ステップ 1</em>待ちと重ねる<small>手段 A・L（案 1）</small></div>
+    <div class="wf-track">
+      <div class="lane top">
+        <i class="wf-bar c-client" style="--s:0;--d:1">②</i>
+        <i class="wf-bar c-client" style="--s:1;--d:0.19"></i>
+      </div>
+      <div class="lane bot">
+        <i class="wf-bar c-llm" style="--s:0;--d:3.1">④ 3.10 秒</i>
+        <i class="wf-bar c-tts" style="--s:3.1;--d:0.46">⑤</i>
+        <i class="wf-bar c-client" style="--s:3.56;--d:0.4">⑥</i>
+      </div>
+      <i class="play" style="--s:3.99"></i>
+    </div>
+    <div class="wf-note"><strong>約 4.0 秒（計算）</strong>確定結果が届いたら返答を作り始める。話し直しが来たら、いまのリセットで取り消して作り直す（遅れて届いた古い保存を弾く仕組みを足す）。用意できた音声を画面で持つ</div>
+  </div>
+
+  <div class="wf-row goal">
+    <div class="wf-name">理想形<small>ステップを進めても届かない</small></div>
+    <div class="wf-track">
+      <div class="lane mid">
+        <i class="wf-bar c-unk" style="--s:0;--d:1.19"></i>
+        <i class="lane-label" style="--s:1.19">確定した時点で鳴る</i>
+      </div>
+      <i class="play" style="--s:1.19"></i>
+    </div>
+    <div class="wf-note"><strong>届かない（差は約 2.8 秒・計算）</strong>先へ縮めるには、④ そのものを短くする手段（手段 M）か、対応しない案（音声認識の見直しを含む）が要る</div>
+  </div>
+</div>
+
+<p class="src">秒数はすべて、段ごとの中央値（2026/12/15 の本番ログ）から計算した見込みで、実測ではない（「いま」の ④〜⑥ 3.98 秒だけ実測）。<br>KPI の区間（言い終わりから音まで）は、この値に ① 0.84 秒と無音の判定（未計測）を足した値になる。<br>つなぎの音声（手段 K）は段の時間を変えないので、この図には入れていない。ステップ 1 の後なら、いつでも足せる。<br>「途中の文字起こしで作り、使い回す」（手段 B・C・D）・「最初の文から鳴らす」（手段 E・F）・「決まっている発言を先に用意する」（手段 G・H・I・J）は対応しない案で、この図には入れていない。④⑤ の処理を短くする（手段 M）は効果が未計測で、この図には入れていない。</p>
+</body>
+</html>

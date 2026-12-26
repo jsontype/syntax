@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>「言い切っていない」と判定され、余計に待ったターン</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --ink: #17212c;
+  --muted: #586574;
+  --line: #d5dce4;
+  --done: #7b8794;
+  --notyet: #3f6fb0;
+  --cont: #0d7a6f;
+  --mark: #c2571a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); }
+body {
+  width: 960px;
+  padding: 28px 32px 24px;
+  font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1 { font-size: 20px; font-weight: 700; line-height: 1.5; margin-bottom: 16px; }
+.src { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin-top: 14px; }
+
+.step { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+.step small { font-size: 13px; font-weight: 400; color: var(--muted); }
+.m { font-style: normal; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--mark); color: #fff; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+
+.bar { display: flex; height: 40px; width: 896px; }
+.bar i { font-style: normal; display: flex; align-items: center; padding: 0 12px; font-size: 13.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; }
+.bar .c-done { background: var(--done); }
+.bar .c-notyet { background: var(--notyet); padding: 0; }
+.bar .c-cont { background: var(--cont); }
+.bar .c-over { background: var(--mark); justify-content: center; padding: 0; }
+.bar .c-etc { background: repeating-linear-gradient(135deg, var(--muted) 0 2px, #fff 2px 6px); box-shadow: inset 0 0 0 1px var(--muted); padding: 0; }
+.under { display: flex; justify-content: space-between; align-items: flex-start; width: 896px; font-size: 13px; line-height: 1.6; margin-top: 6px; }
+.under .l { color: var(--muted); }
+.under .r { text-align: right; }
+.under b { font-weight: 700; }
+.under .hot { color: var(--mark); font-weight: 700; }
+.zoom { display: block; width: 896px; height: 30px; }
+.gap { height: 22px; }
+
+svg.tl { display: block; width: 896px; height: 204px; font-family: inherit; }
+svg text { fill: var(--ink); }
+.case { font-size: 13px; font-weight: 700; }
+.case-sub { font-size: 12px; fill: var(--muted); }
+.grid { stroke: var(--line); stroke-width: 1; }
+.axis { stroke: var(--ink); stroke-width: 1; }
+.tick { font-size: 11.5px; fill: var(--muted); text-anchor: middle; }
+.in { font-size: 12.5px; font-weight: 700; fill: #fff; }
+.out { font-size: 13px; font-weight: 700; }
+.out-sub { font-size: 12px; fill: var(--muted); }
+.brace { fill: none; stroke: var(--mark); stroke-width: 2; }
+.call { font-size: 14px; font-weight: 700; fill: var(--mark); text-anchor: middle; }
+.limit { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 4 3; }
+
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 896px; }
+.tile { border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; }
+.tile strong { display: block; font-size: 20px; font-weight: 700; line-height: 1.3; }
+.tile span { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.6; margin-top: 2px; }
+.tile.other { border-style: dashed; border-color: var(--muted); }
+
+.desc { margin-top: 18px; border-top: 1px solid var(--line); }
+.desc li { list-style: none; display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 0 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; line-height: 1.6; }
+.desc b { font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>「言い切っていない」と判定されたあと、続きが来ないまま待ったのは 904 回。<br>このターンは返答が 4.6 秒遅い（2 週の実測）</h1>
+
+<div role="img" aria-label="2 週の判定 75,558 回のうち、言い切ったは 70,065 回（92.7%）、言い切っていないは 5,493 回（7.3%）。言い切っていないのうち、続きが来たのは 4,505 回（82.0%）、続きが来ないまま AI が話し始めたのは 904 回（16.5%）、その他が 84 回（1.5%）。続きが来なかったターンは、話し終わりの確定から 4.85 秒待ってから返答を作り始めるので、AI が話し始めるまでの中央値が 8.7 秒（通常は 4.1 秒）。AI が話し始めたターンの 1.5%、10 秒超 584 件のうち 129 件。">
+
+<div class="step"><i class="m">A</i>判定の結果<small>2 週で 75,558 回。話し終わりが確定するたびに 1 回</small></div>
+<div class="bar"><i class="c-done" style="width:92.73%">「言い切った」 70,065 回（92.7%）</i><i class="c-notyet" style="width:7.27%"></i></div>
+<div class="under"><span class="l">すぐに返答を作り始める</span><span class="r"><b>「言い切っていない」 5,493 回（7.3%）</b></span></div>
+<svg class="zoom" viewBox="0 0 896 30" aria-hidden="true"><polygon points="831,0 896,0 896,30 0,30" fill="#e6edf6"/></svg>
+
+<div class="step" style="margin-top:10px"><i class="m">B</i>「言い切っていない」の 5,493 回のあと、応募者は続きを話したか</div>
+<div class="bar"><i class="c-cont" style="width:82.01%">続きを話した 4,505 回（82.0%）　待ったのは正しかった</i><i class="c-over" style="width:16.46%">904 回（16.5%）</i><i class="c-etc" style="width:1.53%"></i></div>
+<div class="under"><span class="l">AI が話し始める前に、応募者が続きを話し出した</span><span class="r"><span class="hot">続きが来ないまま AI が話し始めた ＝ 余計に待った</span><br><span class="l">右端の斜線はその他 84 回（1.5%。離脱など）</span></span></div>
+
+<div class="gap"></div>
+<div class="step"><i class="m">C</i>余計に待ったターンは、AI が話し始めるまでが 4.6 秒長い<small>話し終わりの確定からの秒数（中央値）</small></div>
+<svg class="tl" viewBox="0 0 896 204" aria-hidden="true">
+  <defs>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill="#c2571a"/>
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#fff" stroke-width="1.5" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <!-- 横軸: 確定 = x190、1 秒 = 64px -->
+  <line class="grid" x1="318" x2="318" y1="14" y2="164"/>
+  <line class="grid" x1="446" x2="446" y1="14" y2="164"/>
+  <line class="grid" x1="574" x2="574" y1="14" y2="164"/>
+  <line class="grid" x1="702" x2="702" y1="14" y2="164"/>
+  <line class="limit" x1="830" x2="830" y1="14" y2="164"/>
+
+  <text class="case" x="0" y="38">通常のターン</text>
+  <text class="case-sub" x="0" y="55">「言い切った」60,188 件</text>
+  <rect x="190" y="26" width="13" height="30" fill="#3f6fb0"/>
+  <rect x="204" y="26" width="247" height="30" fill="#7b8794"/>
+  <text class="in" x="214" y="46">返答を作る 3.9 秒</text>
+  <text class="out" x="459" y="40">AI が話し始める 4.1 秒</text>
+  <text class="out-sub" x="459" y="56">左端の青は判定（約 0.2 秒）</text>
+
+  <text class="case" x="0" y="122">余計に待ったターン</text>
+  <text class="case-sub" x="0" y="139">続きが来なかった 902 件</text>
+  <rect x="190" y="110" width="310" height="30" fill="url(#hatch)"/>
+  <rect x="501" y="110" width="247" height="30" fill="#7b8794"/>
+  <text class="in" x="200" y="130">返答を作らずに待つ 4.85 秒（固定）</text>
+  <text class="in" x="511" y="130">返答を作る 3.9 秒</text>
+  <text class="out" x="756" y="130">8.7 秒</text>
+
+  <path class="brace" d="M451 66 V88 H748 V104"/>
+  <text class="call" x="690" y="81">＋4.6 秒</text>
+
+  <line class="axis" x1="190" x2="850" y1="164" y2="164"/>
+  <line class="axis" x1="190" x2="190" y1="14" y2="168"/>
+  <text class="tick" x="190" y="182">0</text>
+  <text class="tick" x="318" y="182">2 秒</text>
+  <text class="tick" x="446" y="182">4 秒</text>
+  <text class="tick" x="574" y="182">6 秒</text>
+  <text class="tick" x="702" y="182">8 秒</text>
+  <text class="tick" x="830" y="182">10 秒</text>
+  <text class="case-sub" x="0" y="182">話し終わりの確定から</text>
+</svg>
+
+<div class="step" style="margin-top:6px"><i class="m">D</i>応答時間への影響<small>AI が話し始めた 62,076 ターンに対して</small></div>
+<div class="tiles">
+  <div class="tile"><strong>1.5%</strong><span>全ターンに占める割合<br>（902 / 62,076 ターン）</span></div>
+  <div class="tile"><strong>129 件（22%）</strong><span>10 秒超 584 件のうち、<br>この待ちが原因のターン</span></div>
+  <div class="tile"><strong>約 73 分</strong><span>足された待ちの合計<br>（902 × 4.85 秒。2 週）</span></div>
+  <div class="tile other"><strong>別に 84 件（14%）</strong><span>10 秒超のうち、5 秒固定待ち<br>（判定は「言い切った」）</span></div>
+</div>
+</div>
+
+<ul class="desc">
+  <li><i class="m">A</i><span><b>「言い切っていない」は判定の 7.3%。</b>残りの 92.7% は「言い切った」で、すぐに返答を作り始める。</span></li>
+  <li><i class="m">B</i><span><b>そのうち 82.0% は続きを話した。16.5%（904 回）は続きが来ないまま AI が話し始めた。</b>この 904 回が「余計に待った」ターン。</span></li>
+  <li><i class="m">C</i><span><b>余計に待ったターンは、確定から 4.85 秒のあいだ返答を作らない。</b>通常の 4.1 秒が 8.7 秒になる（＋4.6 秒）。</span></li>
+  <li><i class="m">D</i><span><b>全ターンの 1.5% だが、10 秒超の 22% を占める。</b>同じ種類の待ち（5 秒固定待ち）を足すと 36%。</span></li>
+</ul>
+<p class="src">対象: 2026-12-07 の週と 2026-12-14 の週（12/20 途中まで）の v2/stt の画面。A・B は操作ログの <code>user_speech_check_complete</code> 1 回を 1 件とし、そのあとに <code>user_speech_start</code>（続き）と <code>vh_speaking_start</code>（AI の話し始め）のどちらが先に来たかで分けた。発話の本文は見ていない。<br>C・D は <code>user_speech_end</code> → <code>vh_speaking_start</code> の実測（120 秒以下のターン。904 回のうち 902 件。90% 点は 10.9 秒）。帯の長さは秒数に合わせている。「返答を作る 3.9 秒」は、作り始めてから AI が話し始めるまでの中央値。<br>904 回は「余計に待った」の上限。AI が話し始めると録音を止めるので、言い終わっていた人と、黙って考えていた人を分けられない。</p>
+</body>
+</html>

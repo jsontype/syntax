@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>いまの話し終わりの待ちの分布（発話終了の検知からターン確定まで）</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --ink: #17212c;
+  --muted: #586574;
+  --line: #d5dce4;
+  --stt: #3f6fb0;
+  --client: #7b8794;
+  --llm: #c2571a;
+  --tts: #0d7a6f;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); }
+body {
+  width: 960px;
+  padding: 28px 32px 24px;
+  font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1 { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+h2 { font-size: 15px; font-weight: 700; margin: 22px 0 8px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+.c-stt { background: var(--stt); }
+.c-client { background: var(--client); }
+.c-llm { background: var(--llm); }
+.c-tts { background: var(--tts); }
+.c-unk { background: repeating-linear-gradient(135deg, var(--muted) 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 1px var(--muted); }
+.badge { font-style: normal; display: inline-block; font-size: 11.5px; font-weight: 700; line-height: 1; padding: 4px 7px; border-radius: 3px; white-space: nowrap; }
+.sure { background: var(--ink); color: #fff; }
+.guess { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.unknown { background: #fff; color: var(--muted); box-shadow: inset 0 0 0 1px var(--muted); border: none; outline: 1px dashed var(--muted); outline-offset: -1px; box-shadow: none; }
+
+.wf { display: flex; flex-direction: column; }
+.wf-row { display: grid; gap: 2px 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.wf-row.axis { padding: 0 0 4px; border-bottom: 1px solid var(--ink); align-items: end; }
+.wf-name { font-weight: 600; font-size: 14px; line-height: 1.5; }
+.wf-name small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+.wf-head { font-size: 12px; font-weight: 600; color: var(--ink); line-height: 1.5; }
+.wf-note { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.wf-note strong { display: block; font-size: 15px; color: var(--ink); }
+.wf-note b { color: var(--ink); font-weight: 600; }
+.src { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin-top: 14px; }
+
+:root { --span: 5.5; }
+.wf-row { grid-template-columns: 200px 1fr 196px; padding: 14px 0; }
+.wf-track {
+  position: relative; height: 58px;
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px);
+  background-size: calc(100% / var(--span)) 100%;
+}
+.wf-row.axis .wf-track { height: 20px; background: none; }
+.wf-row.axis .wf-track span { position: absolute; bottom: 0; left: calc(var(--t) / var(--span) * 100%); transform: translateX(-50%); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.wf-row.axis .wf-track span:first-child { transform: none; }
+.wf-bar { position: absolute; top: 34px; height: 20px; left: calc(var(--s) / var(--span) * 100%); width: calc((var(--e) - var(--s)) / var(--span) * 100%); }
+.q { position: absolute; top: 0; left: calc(var(--t) / var(--span) * 100%); transform: translateX(-50%); font-size: 11.5px; line-height: 1.2; white-space: nowrap; color: var(--muted); text-align: center; }
+.q b { color: var(--ink); font-weight: 700; }
+.q b { display: block; font-size: 12.5px; }
+.q::after { content: ""; position: absolute; left: 50%; top: 30px; height: 28px; border-left: 2px solid var(--ink); }
+.b1 { opacity: 1; } .b2 { opacity: 0.6; } .b3 { opacity: 0.35; } .b4 { opacity: 0.18; }
+.stack { display: flex; height: 26px; border-radius: 3px; overflow: hidden; }
+.stack i { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; font-style: normal; white-space: nowrap; min-width: 3px; box-shadow: inset -1px 0 0 #fff; }
+.keys { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 24px; font-size: 12.5px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+.keys b { color: var(--ink); }
+.keys i.sw { margin-right: 6px; }
+</style>
+</head>
+<body>
+<h1>いまの話し終わりの待ちの分布（発話終了の検知からターン確定まで）</h1>
+<div class="legend"><span><i class="sw c-stt"></i>① 確定した文字起こしを待つ（Google の音声認識）</span><span><i class="sw c-client"></i>① ＋ ② 話し直しがないか待つ（画面のタイマー）</span><span>濃い部分が中央値まで。薄くなるほど遅い側（90%・95%・99% 点）</span></div>
+<div class="wf" role="img" aria-label="END から確定結果までの ① は中央値 0.79 秒、90% 点 1.71 秒、95% 点 2.37 秒、99% 点 3.21 秒。END からターン確定までは中央値 1.79 秒、90% 点 2.75 秒、95% 点 3.42 秒、99% 点 4.90 秒">
+  <div class="wf-row axis">
+    <div class="wf-name"><small>0 秒 ＝ 発話終了の検知（END）</small></div>
+    <div class="wf-track"><span style="--t:0">0</span><span style="--t:1">1</span><span style="--t:2">2</span><span style="--t:3">3</span><span style="--t:4">4</span><span style="--t:5">5 秒</span></div>
+    <div class="wf-head">実測（バックエンドの時計）</div>
+  </div>
+  <div class="wf-row">
+    <div class="wf-name">① END → 確定結果<small>確定した文字起こしが届くまで</small></div>
+    <div class="wf-track"><i class="wf-bar c-stt b1" style="--s:0;--e:0.79"></i><i class="wf-bar c-stt b2" style="--s:0.79;--e:1.71"></i><i class="wf-bar c-stt b3" style="--s:1.71;--e:2.37"></i><i class="wf-bar c-stt b4" style="--s:2.37;--e:3.21"></i><span class="q" style="--t:0.79">中央値<b>0.79</b></span><span class="q" style="--t:1.71">90%<b>1.71</b></span><span class="q" style="--t:2.37">95%<b>2.37</b></span><span class="q" style="--t:3.21">99%<b>3.21</b></span></div>
+    <div class="wf-note"><strong>中央値 0.79 秒</strong>90% 点 1.71・95% 点 2.37・99% 点 3.21<br>23,147 件</div>
+  </div>
+  <div class="wf-row">
+    <div class="wf-name">END → ターン確定<small>① ＋ ②（確定結果のあと 1.0 秒）</small></div>
+    <div class="wf-track"><i class="wf-bar c-client b1" style="--s:0;--e:1.79"></i><i class="wf-bar c-client b2" style="--s:1.79;--e:2.75"></i><i class="wf-bar c-client b3" style="--s:2.75;--e:3.42"></i><i class="wf-bar c-client b4" style="--s:3.42;--e:4.9"></i><span class="q" style="--t:1.79">中央値<b>1.79</b></span><span class="q" style="--t:2.75">90%<b>2.75</b></span><span class="q" style="--t:3.42">95%<b>3.42</b></span><span class="q" style="--t:4.9">99%<b>4.90</b></span></div>
+    <div class="wf-note"><strong>中央値 1.79 秒</strong>90% 点 2.75・95% 点 3.42・99% 点 4.90<br>23,273 件</div>
+  </div>
+</div>
+<h2>ターン確定までの道筋（分岐）の割合</h2>
+<div class="stack" role="img" aria-label="分岐 a が 91.8%、分岐 c が 7.7%、分岐 d が 0.5%、分岐 b が 0.04%"><i class="c-client" style="flex:91.8">a　91.8%</i><i class="c-stt" style="flex:7.7">c 7.7%</i><i class="c-llm" style="flex:0.5"></i><i style="flex:0.04;background:var(--ink)"></i></div>
+<div class="keys"><span><i class="sw c-client"></i><b>a　91.8%（21,364 件）</b>　確定結果が END のあと 2.0 秒以内に届く。待ちは ① ＋ 1.0 秒</span><span><i class="sw c-stt"></i><b>c　7.7%（1,783 件）</b>　確定結果が 2.0 秒より遅い。待ちは ① ＋ 1.0 秒（① が 2 秒超）</span><span><i class="sw c-llm"></i><b>d　0.5%（116 件）</b>　END から 10 秒たっても確定結果なし。待ちは 10 秒</span><span><i class="sw" style="background:var(--ink)"></i><b>b　0.04%（10 件）</b>　確定結果が END より先に届いていた。待ちは 2.0 秒</span></div>
+<p class="src">2026/12/15 9〜21 時（日本時間）の本番の音声認識のログ（STT v2 の全接続。2,377 接続・25,358 ターン・END 52,588 回）。接続ごとに時刻順に並べ、画面の hook と同じ規則でタイマーを再現して数えた。<br>時刻はバックエンドの時計で、画面に届くまでの通信の遅れは入っていない。PC とスマホは分けられていない。<br>言い終わりから END まで（無音の判定）の長さは測れておらず、この図には入っていない。</p>
+</body>
+</html>

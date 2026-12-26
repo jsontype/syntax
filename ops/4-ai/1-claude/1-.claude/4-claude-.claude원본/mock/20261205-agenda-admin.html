@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>アジェンダ v2 再現</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 管理画面そのもの。装飾を足さず、company-web の実装（origin/main）の寸法と色をそのまま写す
+IDEA: 本番の「アジェンダ」画面（採用フロー v2）の静的な複製
+PICTURE: 画面そのもの。上部ナビ 48px／募集サイドバー 240px／ステップ一覧 280px／右ペイン（本文最大 640px）
+COLOUR and TYPE: jsontyper-component のトークン（text01 #1f2121, interactive01 #177ee5, uiBackground02Blue #f1f7fd 等）と Noto Sans JP
+LAYOUT: 実画面と同じ 4 段のフレックス。右下に「CS 表示」切替だけ足す（再現範囲外の補助）
+*/
+:root{
+  color-scheme:light;
+  --text01:#1f2121;--text02:#5c6366;--text03:#838789;
+  --border01:#dedfe0;--border02:#cacccd;
+  --bg01:#fff;--bg02:#f3f4f5;--bgBlue:#f1f7fd;--bgError:#fceff3;
+  --icon01:#5c6366;--icon02:#a4a5a6;
+  --interactive01:#177ee5;--interactive02:#5c6366;--activeUi:#d9eafb;--hoverUi:#e9eaeb;
+  --supportError:#d93a63;--supportSuccess:#1cb371;--supportSuccessLight:#d9f6e9;
+  --uBlue:#d8effc;--uRed:#fddada;--uRoyal:#dfe8fb;--uAqua:#d7f9f4;--uAquaDark:#79ebda;--blueGreen40:#5fc4c4;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;font-family:"Noto Sans JP",system-ui,sans-serif;color:var(--text01);background:var(--bgBlue);display:flex;flex-direction:column;overflow:hidden;font-size:14px;line-height:1.5}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+svg{display:block}
+[hidden]{display:none!important}
+.ic{width:16px;height:16px;fill:var(--icon01);flex:none}
+.ic.m{width:20px;height:20px}
+
+/* 上部ナビゲーション */
+.nav{height:48px;flex:none;display:flex;align-items:center;gap:16px;padding:0 32px;background:var(--bg01);border-bottom:1px solid var(--border01)}
+.logo{font-weight:700;font-size:17px;letter-spacing:.02em;color:var(--interactive01)}
+.home{width:32px;height:32px;display:grid;place-items:center;border-radius:4px}
+.company{font-size:13px;color:var(--text01)}
+
+.frame{flex:1;display:flex;min-height:0;overflow:hidden}
+
+/* 募集サイドバー */
+.side{width:240px;flex:none;display:flex;flex-direction:column;gap:16px;padding:16px 0;background:var(--bg01);border-right:1px solid var(--border01)}
+.side-top{display:flex;flex-direction:column;gap:24px;padding:0 16px 16px;border-bottom:1px solid var(--border01)}
+.btn-text-s{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 6px;border-radius:4px;font-size:12px;color:var(--interactive02)}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:2px;font-size:12px;line-height:1;white-space:nowrap}
+.tag.md{height:24px;font-size:14px;padding:0 8px}
+.tag.s{font-size:12px;height:20px}
+.t-aqua{background:var(--uAquaDark);color:#fff}
+.t-success{background:var(--supportSuccessLight);color:var(--text01)}
+.t-blue{background:var(--uBlue)}.t-pink{background:#fbdef5}.t-red{background:var(--uRed)}.t-royal{background:var(--uRoyal)}.t-gray{background:var(--bg02);color:var(--text01)}
+.jobtitle{display:flex;align-items:center;gap:8px}
+.jobtitle i{width:24px;height:24px;border-radius:4px;background:var(--blueGreen40);flex:none}
+.jobtitle h2{margin:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desc{margin:0;font-size:12px;color:var(--text02);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.urlrow{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text02)}
+.urlrow .v{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ibtn-o{width:24px;height:24px;display:grid;place-items:center;border:1px solid var(--border02);border-radius:4px;background:var(--bg01)}
+.btn-o{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--border02);background:var(--bg01);border-radius:4px;color:var(--interactive02);font-weight:700;white-space:nowrap}
+.btn-o.s{height:24px;padding:0 8px;font-size:12px}
+.btn-o.m{height:32px;padding:0 12px;font-size:14px}
+.btn-o.l{height:40px;padding:0 16px;font-size:14px}
+.btn-fill{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 12px;border-radius:4px;background:var(--interactive01);color:#fff;font-size:14px;font-weight:700;white-space:nowrap}
+.btn-fill .ic{fill:#fff}
+.menu{display:flex;flex-direction:column;gap:4px;padding:0 16px}
+.menu button{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:4px;font-size:14px;color:var(--interactive02);text-align:left}
+.menu button.on{background:var(--activeUi);color:var(--interactive01);font-weight:700}
+.menu button.on .ic{fill:var(--interactive01)}
+
+/* アジェンダ本体 */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.head{background:var(--bg01);border-bottom:1px solid var(--border01);padding:24px 40px 20px}
+.head-row{height:40px;display:flex;align-items:center;gap:16px}
+.head h1{margin:0;font-size:24px;font-weight:700;line-height:1.3}
+.head p{margin:0;font-size:14px;color:var(--text02);flex:1}
+.body{flex:1;display:flex;min-height:0;overflow:hidden}
+
+.steps{width:280px;flex:none;background:var(--bg01);border-right:1px solid var(--border01);overflow-y:auto;padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:24px}
+.steplist{display:flex;flex-direction:column;gap:16px;align-self:stretch}
+.step{display:flex;align-items:flex-start;gap:8px;padding:12px;border:1px solid var(--border01);border-radius:8px;cursor:pointer;text-align:left;width:100%}
+.step.sel{background:var(--activeUi);border-color:var(--interactive01)}
+.num{width:24px;height:24px;flex:none;border:1px solid var(--border01);border-radius:50%;background:var(--bg01);display:grid;place-items:center;font-size:12px}
+.step .tx{flex:1;display:flex;flex-direction:column;gap:4px}
+.step .tt{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.step b{font-size:14px;font-weight:700}
+.step small{font-size:12px;color:var(--text02)}
+.mv{display:flex;gap:8px;align-self:center}
+.ibtn{width:24px;height:24px;display:grid;place-items:center;border-radius:4px}
+.ibtn[disabled] .ic{fill:var(--border02)}
+
+.pane{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable}
+.sticky{position:sticky;top:0;z-index:2;background:var(--bgBlue);padding:40px 40px 16px}
+.wrap{max-width:640px;margin:0 auto;width:100%}
+.shead{display:flex;align-items:center;gap:8px}
+.shead .num{width:32px;height:32px;border-width:2px;font-size:16px}
+.shead .name{display:flex;align-items:center;gap:8px;flex:1}
+.shead .name b{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border:1px dashed var(--border02);border-radius:999px;background:var(--bg01);font-size:12px;color:var(--text02)}
+.chip span.av{width:24px;height:24px;border-radius:50%;background:var(--bg02);display:grid;place-items:center}
+.tabs{display:flex;gap:16px;border-bottom:1px solid var(--border01);margin-top:16px}
+.tabs button{padding:8px 0;font-size:14px;color:var(--text02);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--text01);font-weight:700;border-color:var(--text01)}
+.content{padding:16px 40px 40px}
+.col{display:flex;flex-direction:column;gap:28px}
+
+.card{background:var(--bg01);border:1px solid var(--border01);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.card.greet{gap:12px}
+.ghead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.ghead h3{margin:0;font-size:14px;font-weight:700}
+.ghead p{margin:4px 0 0;font-size:12px;line-height:20px;color:var(--text02)}
+.ctext{margin:0;font-size:16px;line-height:1.75;white-space:pre-wrap}
+.ph{background:var(--bgBlue);color:var(--interactive01);margin:0 2px;border-radius:4px;padding:0 4px;font-size:14px;font-weight:700}
+.ihead{display:flex;align-items:center;justify-content:space-between}
+.ihead .l{display:flex;align-items:center;gap:8px}
+.ihead .l b{font-size:16px;font-weight:700}
+.acts{display:flex;align-items:center;gap:8px}
+.add{display:flex;flex-direction:column;align-items:center;gap:8px}
+.cs-only{display:none}
+body.cs .cs-only{display:revert}
+body.cs .chip.cs-only,body.cs .tabs.cs-only{display:flex}
+
+/* 再現の補助（実画面には無い） */
+.demo{position:fixed;right:16px;bottom:16px;z-index:9;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;background:#1f2121;color:#fff;font-size:12px;box-shadow:0 4px 16px #0003}
+.demo input{width:16px;height:16px}
+.col6{display:flex;flex-direction:column;gap:24px}
+.fld{display:flex;flex-direction:column;gap:8px}
+.lbl{font-size:14px;font-weight:700}
+.note{margin:0;font-size:12px;line-height:20px;color:var(--text02)}
+.card.row{flex-direction:row;align-items:flex-start}
+.empty{margin:0;flex:1;font-size:14px;color:var(--text02)}
+.sec{display:flex;flex-direction:column;gap:8px}
+.sec-h{display:flex;flex-direction:column;gap:4px}
+.sec-t{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px}
+.sec-h .note{margin:0}
+.attr{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--border01)}
+.attr:first-of-type{border-top:0;padding-top:0}
+.attr b{font-size:14px}
+.attr .kind{display:block;font-size:12px;color:var(--text02);margin-top:2px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:4px;background:var(--bg02);font-size:12px;white-space:nowrap}
+.opt small{color:var(--text02);margin-left:4px;font-size:11px}
+.file{display:flex;align-items:center;gap:12px}
+.file .fi{width:40px;height:40px;border-radius:6px;background:var(--bgBlue);display:grid;place-items:center;flex:none}
+.file .fi .ic{fill:var(--interactive01);width:20px;height:20px}
+.file .fn{flex:1}
+.file .fn b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file .fn span{font-size:12px;color:var(--text02)}
+.ok-bar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:4px;background:#ecfbf4;font-size:13px}
+.ok-bar.warn{background:#fffadc}
+.ok-bar.err{background:var(--bgError)}
+.drop{border:1px dashed var(--border02);border-radius:8px;background:var(--bg01);padding:28px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;font-size:13px;color:var(--text02)}
+.drop.over{border-color:var(--interactive01);background:var(--bgBlue)}
+.drop .ic{width:28px;height:28px;fill:var(--icon02)}
+.tblw{overflow-x:auto;border:1px solid var(--border01);border-radius:8px;background:var(--bg01)}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+.tbl th{position:sticky;top:0;background:var(--bg02);text-align:left;font-weight:700;padding:8px 12px;border-bottom:1px solid var(--border01)}
+.tbl th.at{background:#fbdef5}
+.tbl td{padding:7px 12px;border-bottom:1px solid var(--border01)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.r{text-align:right}
+.tbl td.blank{color:var(--text03)}
+.tbl tr.bad td{background:var(--bgError)}
+.more{align-self:center;font-size:13px;color:var(--interactive01);font-weight:700;padding:4px 8px}
+.code{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:4px;background:var(--bg02);font:12px/1.5 ui-monospace,Menlo,monospace}
+.code code{flex:1;overflow-x:auto;white-space:nowrap}
+.rules{margin:0;padding-left:18px;font-size:12px;line-height:20px;color:var(--text02)}
+.hl{color:var(--text01);font-weight:700}
+.inline{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+.mini{height:32px;width:72px;border:1px solid var(--border02);border-radius:4px;padding:0 8px;font:inherit;font-size:14px;background:var(--bg01)}
+.btn-fill{text-decoration:none}
+.attr.editing{display:block;padding:12px 0}
+.attr.editing:first-of-type{padding-top:0}
+.ibtn[disabled]{cursor:default}
+.ibtn[disabled] .ic{fill:var(--border02)}
+.warn{margin:8px 0 0;padding:8px 12px;border-radius:4px;background:#fffadc;font-size:12px;line-height:1.6}
+.aform{display:flex;flex-direction:column;gap:16px;border:1px solid var(--interactive01);border-radius:8px;padding:16px;background:var(--bg01)}
+.aform-t{font-size:16px}
+.frow{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center}
+.frow.top{align-items:start}
+.frow.top>.flb{padding-top:6px}
+.flb{font-size:14px;font-weight:700}
+.tin{width:100%;height:32px;border:1px solid var(--border02);border-radius:4px;padding:0 8px;font:inherit;font-size:14px;background:var(--bg01)}
+.tin:focus{outline:2px solid var(--interactive01);outline-offset:-1px;border-color:transparent}
+.tin.sm{width:140px;flex:none}
+.frow .note{margin-top:4px}
+.tgl{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.tgl input{position:absolute;opacity:0;pointer-events:none}
+.sw{width:32px;height:18px;border-radius:999px;background:var(--border02);position:relative;flex:none;transition:background .15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.tgl input:checked+.sw{background:var(--interactive01)}
+.tgl input:checked+.sw::after{transform:translateX(14px)}
+.tgl input:focus-visible+.sw{outline:2px solid var(--interactive01);outline-offset:2px}
+.olist{display:flex;flex-direction:column;gap:6px}
+.ohead,.orow{display:grid;grid-template-columns:56px minmax(0,0.8fr) minmax(0,1.4fr) 44px 24px;gap:8px;align-items:center}
+.ohead{font-size:12px;color:var(--text02)}
+.mv2{display:flex;gap:4px}
+.cnt{font-size:12px;color:var(--text02);text-align:right;white-space:nowrap}
+.r{text-align:right}
+.addlink{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;padding:4px 0;font-size:14px;font-weight:700;color:var(--interactive01)}
+.addlink .ic{fill:var(--interactive01)}
+.ferr{margin:0;font-size:12px;color:var(--supportError)}
+.fbtns{display:flex;justify-content:flex-end;gap:8px}
+.rgs{display:flex;flex-direction:column;gap:6px}
+.rg{border:1px solid var(--border01);border-radius:6px}
+.rg.open{border-color:var(--border02)}
+.rg-h{display:flex;align-items:center;gap:8px;padding:6px 8px}
+.rg-t{flex:1;display:flex;align-items:center;gap:8px;text-align:left;min-height:32px}
+.rg-t b{font-size:14px;white-space:nowrap}
+.rg-t small{font-size:12px;color:var(--text02);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chev{transform:rotate(-90deg);transition:transform .15s}
+.rg.open .chev{transform:none}
+.rg-b{border-top:1px solid var(--border01);padding:12px;display:flex;flex-direction:column;gap:10px}
+.blk{display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px}
+.blk-n{font-size:12px;font-weight:700;color:var(--text02);padding-top:4px}
+.pfs{display:flex;flex-wrap:wrap;gap:4px 12px}
+.pf{display:inline-flex;align-items:center;gap:4px;font-size:13px;min-height:28px;cursor:pointer}
+.pf input{width:16px;height:16px;margin:0;accent-color:var(--interactive01)}
+.pf.dis{color:var(--text03);cursor:default}
+.pf small{font-size:11px}
+@media(prefers-reduced-motion:reduce){.sw,.sw::after,.chev{transition:none}}
+.placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:80px 0;color:var(--text02);font-size:14px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 4l7 7-1.4 1.4L13 7.8V20h-2V7.8l-4.6 4.6L5 11z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 20l-7-7 1.4-1.4 4.6 4.6V4h2v12.2l4.6-4.6L19 13z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 17.2V20h2.8l9.9-9.9-2.8-2.8zM19.7 7.1a1 1 0 000-1.4l-1.4-1.4a1 1 0 00-1.4 0l-1.2 1.2 2.8 2.8z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15.4 6.4L14 5l-7 7 7 7 1.4-1.4L9.8 12z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M8 3h11v13h-2V5H8zM5 7h10v14H5zm2 2v10h6V9z"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6zm8 1.5V8h4.5M9 12h8v1.5H9zm0 3.5h8V17H9z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 5h2v2H4zm4 0h12v2H8zM4 11h2v2H4zm4 0h12v2H8zm-4 6h2v2H4zm4 0h12v2H8z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 19h18v2H3zM4 15l5-5 4 4 7-7 1.4 1.4L13 16.8l-4-4-3.6 3.6z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M11 16V7.8L8.4 10.4 7 9l5-5 5 5-1.4 1.4L13 7.8V16zM5 18h14v2H5z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6zm8 1.5V8h4.5M8 12h3v2H8zm5 0h3v2h-3zm-5 4h3v2H8zm5 0h3v2h-3z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.2l-4.2-4.2-1.4 1.4L9 19 21 7l-1.4-1.4z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7zm4 2v8h1.5v-8zm2.5 0v8H14v-8z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M11 4h2v8.2l2.6-2.6L17 11l-5 5-5-5 1.4-1.4 2.6 2.6zM5 18h14v2H5z"/></symbol>
+  <symbol id="i-angle" viewBox="0 0 24 24"><path d="M7.4 9L12 13.6 16.6 9 18 10.4l-6 6-6-6z"/></symbol>
+</svg>
+
+<header class="nav">
+  <span class="logo">harutaka</span>
+  <button class="home" aria-label="ホーム"><svg class="ic m"><use href="#i-home"/></svg></button>
+  <span class="company">株式会社サンプル</span>
+</header>
+
+<div class="frame">
+  <aside class="side">
+    <div class="side-top">
+      <button class="btn-text-s"><svg class="ic"><use href="#i-left"/></svg>募集一覧に戻る</button>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;gap:8px"><span class="tag md t-aqua">AI面接</span><span class="tag md t-success">公開中</span></div>
+          <div class="jobtitle"><i></i><h2>2027年度 新卒採用（総合職）</h2></div>
+          <p class="desc">総合職の一次選考です。AI面接官との対話で、学生時代の経験や強みをお聞きします。</p>
+          <div class="urlrow"><span>募集URL</span><span class="v">https://app.harutaka.ai/entry/sample-2027</span><span class="ibtn-o"><svg class="ic"><use href="#i-copy"/></svg></span></div>
+        </div>
+        <button class="btn-o s" style="width:fit-content">募集設定</button>
+      </div>
+    </div>
+    <nav class="menu">
+      <button><svg class="ic m"><use href="#i-doc"/></svg>面接結果</button>
+      <button><svg class="ic m"><use href="#i-user"/></svg>応募者一覧</button>
+      <button class="on"><svg class="ic m"><use href="#i-list"/></svg>アジェンダ</button>
+    </nav>
+  </aside>
+
+  <section class="main">
+    <div class="head">
+      <div class="head-row">
+        <h1>アジェンダ</h1>
+        <p>応募事項などを記載するためのステップを作成します。</p>
+        <button class="btn-o m cs-only">アジェンダ設定</button>
+      </div>
+    </div>
+
+    <div class="body">
+      <div class="steps">
+        <div class="steplist" id="steplist"></div>
+        <button class="btn-o m"><svg class="ic"><use href="#i-add"/></svg>ステップを追加<svg class="ic"><use href="#i-angle"/></svg></button>
+      </div>
+
+      <div class="pane">
+        <div class="sticky">
+          <div class="wrap">
+            <div class="shead">
+              <span class="num" id="h-num">1</span>
+              <div class="name"><b id="h-title">日程調整</b><span class="tag s t-pink" id="h-tag">日程調整</span></div>
+              <span id="h-acts" style="display:flex;gap:8px;align-items:center">
+                <button class="chip cs-only"><span class="av"><svg class="ic"><use href="#i-user"/></svg></span>担当者：未設定<svg class="ic" style="fill:var(--icon02)"><use href="#i-angle"/></svg></button>
+                <button class="btn-fill"><svg class="ic"><use href="#i-play"/></svg>面接をプレビュー</button>
+              </span>
+              <a class="btn-fill" id="h-sched" href="20261205-schedule-applicant.html" target="_blank" rel="noopener"><svg class="ic"><use href="#i-play"/></svg>応募者画面をプレビュー</a>
+              <button class="ibtn" aria-label="メニュー"><svg class="ic"><use href="#i-more"/></svg></button>
+            </div>
+            <div class="tabs cs-only" id="h-tabs"><button class="on">アジェンダ</button><button>事前情報</button></div>
+          </div>
+        </div>
+        <div class="content"><div class="wrap col" id="body"></div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<label class="demo"><input type="checkbox" id="cs"> CS（access_code あり）で見る</label>
+
+<script>
+{
+  const steps=[
+    {title:'日程調整',tag:'日程調整',cls:'t-pink',desc:'',empty:true},
+    {title:'終わりに',tag:'終わりに',cls:'t-royal',desc:'面接後のスケジュールについてご連絡します。（約1分）',ending:true},
+  ];
+  const items=[
+    {title:'ガクチカ',depth:'3~5分',q:'学生時代に最も力を入れたことについてお聞かせいただけますか'},
+    {title:'強み',depth:'3~5分',q:'強みについて教えていただけますでしょうか'},
+    {title:'挫折した経験',depth:'3~5分',q:'これまでに経験した挫折や失敗について教えていただけますでしょうか、その中でどのように克服されたかもお聞かせください'},
+  ];
+  const ic=(id,dis)=>`<button class="ibtn"${dis?' disabled':''}><svg class="ic"><use href="#i-${id}"/></svg></button>`;
+  const ph=t=>`<span class="ph">${t}</span>`;
+  let sel=0;
+
+  const greet=(label,desc,text)=>`<div class="card greet"><div class="ghead"><div><h3>${label}</h3><p>${desc}</p></div><span class="cs-only">${ic('edit')}</span></div><p class="ctext">${text}</p></div>`;
+
+  function renderSteps(){
+    document.getElementById('steplist').innerHTML=steps.map((s,i)=>`
+      <div class="step${i===sel?' sel':''}" data-i="${i}">
+        <span class="num">${i+1}</span>
+        <div class="tx"><div class="tt"><b>${s.title}</b><span class="tag s ${s.cls}">${s.tag}</span></div>${s.desc?`<small>${s.desc}</small>`:''}</div>
+        <div class="mv">${ic('up',i===0||i===steps.length-1)}${ic('down',i>=steps.length-2)}</div>
+      </div>`).join('');
+  }
+  function renderBody(){
+    const s=steps[sel];
+    document.getElementById('h-num').textContent=sel+1;
+    document.getElementById('h-title').textContent=s.title;
+    const tag=document.getElementById('h-tag');tag.textContent=s.tag;tag.className='tag s '+s.cls;
+    document.getElementById('h-acts').style.display=s.ai?'flex':'none';
+    document.getElementById('h-tabs').hidden=!s.ai;
+    document.getElementById('h-sched').hidden=!s.empty;
+    const body=document.getElementById('body');
+    if(s.empty){body.innerHTML=scheduleHtml();return}
+    if(s.ending){
+      body.innerHTML=`<div class="col6"><div class="fld"><span class="lbl">本文</span><div class="card row"><p class="empty">未入力（着地画面ごとの既定の案内文が表示されます）</p>${ic('edit')}</div></div></div>`;
+      return;
+    }
+    if(!s.ai){body.innerHTML=`<div class="placeholder"><svg class="ic m" style="width:32px;height:32px;fill:var(--icon02)"><use href="#i-doc"/></svg>このステップの右ペインは未再現です（AI面接ステップのみ再現）</div>`;return}
+    body.innerHTML=
+      greet('開始の挨拶','面接の最初に AI 面接官が話します。',`${ph('時間帯の挨拶')}。本日、面接を担当する${ph('面接官名')}です。緊張せず、リラックスして話していただければと思います。よろしくお願いします。それでは、まず最初に大学名を教えていただけますでしょうか。`)+
+      items.map((it,i)=>`<div class="card"><div class="ihead"><div class="l"><b>${it.title}</b><span class="tag md t-gray">${it.depth}</span></div><div class="acts">${ic('up',i===0)}${ic('down',i===items.length-1)}${ic('edit')}${ic('more')}</div></div><p class="ctext">${it.q}</p></div>`).join('')+
+      `<div class="add"><button class="btn-o l"><svg class="ic"><use href="#i-add"/></svg>質問を追加<svg class="ic"><use href="#i-angle"/></svg></button></div>`+
+      greet('締めのあいさつ','面接の最後に AI 面接官が話します。応募者の画面に文章としては表示されません。','本日は以上となります。お忙しい中お時間いただき、感謝申し上げます。');
+  }
+
+  // ---- 日程調整（管理画面）----
+  const BLOCKS=[
+    ['北海道・東北','北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県'],
+    ['関東','茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県'],
+    ['中部','新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県'],
+    ['近畿','三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県'],
+    ['中国','鳥取県 島根県 岡山県 広島県 山口県'],
+    ['四国','徳島県 香川県 愛媛県 高知県'],
+    ['九州・沖縄','福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県'],
+  ].map(([n,p])=>[n,p.split(' ')]);
+  const ALL_PREFS=BLOCKS.flatMap(b=>b[1]);
+  // 属性。列の並び（日程ファイルの 6 列目以降）はこの順
+  let ATTRS=[
+    {id:'course',type:'select',name:'応募区分',required:true,help:'',opts:[{name:'Aコース',desc:'総合職（全国転勤あり）'},{name:'Bコース',desc:'エリア職（転居を伴う異動なし）'}]},
+    {id:'region',type:'region',name:'地域',regions:[{name:'関東',prefs:['茨城県','栃木県','群馬県','埼玉県','千葉県','東京都','神奈川県']},{name:'関西',prefs:['滋賀県','京都府','大阪府','兵庫県','奈良県','和歌山県']}],other:'その他'},
+  ];
+  // 日程ファイルの列。属性の列名はアップロードしたファイルのまま（属性名を変えても書き換わらない）
+  const HEAD=['日付','開始時刻','所要時間（分）','実施方法','定員','応募区分','地域'];
+  const attrEdit={id:null,draft:null,open:-1,error:''};
+  const clone=v=>JSON.parse(JSON.stringify(v));
+  const splitVals=v=>String(v||'').split('／').map(x=>x.trim()).filter(Boolean);
+  const colOf=i=>5+i;
+  const fileRows=()=>sched.file?sched.file.rows.filter((r,i)=>!sched.file.bad.includes(i+2)):[];
+  const countOf=(i,val)=>fileRows().filter(r=>splitVals(r[colOf(i)]).includes(val)).length;
+  const blankOf=i=>fileRows().filter(r=>!splitVals(r[colOf(i)]).length).length;
+  const valuesOf=a=>a.type==='select'?a.opts.map(o=>o.name):[...a.regions.map(r=>r.name),a.other];
+  const unknownOf=(i,a)=>{
+    const known=new Set(valuesOf(a)),m=new Map();
+    for(const r of fileRows())for(const v of splitVals(r[colOf(i)]))if(!known.has(v))m.set(v,(m.get(v)||0)+1);
+    return [...m];
+  };
+  const otherPrefs=a=>ALL_PREFS.filter(p=>!a.regions.some(r=>r.prefs.includes(p)));
+  const prefSummary=list=>list.length?(list.length>3?`${list.slice(0,3).join('・')} ほか ${list.length - 3}`:list.join('・')):'未設定';
+
+  function attrView(a,i){
+    const editingOther=attrEdit.id!==null;
+    const chips=a.type==='select'
+      ?a.opts.map(o=>`<span class="opt">${escH(o.name)}<small>${countOf(i,o.name)}件</small></span>`).join('')
+      :[...a.regions.map(r=>`<span class="opt">${escH(r.name)}<small>${escH(prefSummary(r.prefs))}・${countOf(i,r.name)}件</small></span>`),`<span class="opt">${escH(a.other)}<small>上記以外・${countOf(i,a.other)}件</small></span>`].join('');
+    const blank=blankOf(i);
+    const unk=unknownOf(i,a);
+    return `<div class="attr"><div><b>${escH(a.name)}</b><span class="kind">${a.type==='select'?'選択式':'都道府県から判定'}</span></div>
+      <div><div class="opts">${chips}${blank?`<span class="opt" style="background:none;border:1px dashed var(--border02)">空欄（全員）<small>${blank}件</small></span>`:''}</div>
+      ${unk.length?`<p class="warn">日程ファイルに、選択肢にない値があります：${unk.map(([v,n])=>`「${escH(v)}」${n}件`).join('、')}</p>`:''}</div>
+      <div class="acts"><button class="ibtn" data-edit="${a.id}" aria-label="${escH(a.name)}を編集"${editingOther?' disabled':''}><svg class="ic"><use href="#i-edit"/></svg></button>${ic('more')}</div></div>`;
+  }
+
+  function warnHtml(i,d){
+    const zero=valuesOf(d).filter(v=>countOf(i,v)===0&&blankOf(i)===0);
+    const unk=unknownOf(i,d);
+    const out=[];
+    if(zero.length)out.push(`日程ファイルに枠が 1 件も無い${d.type==='select'?'選択肢':'地域'}があります：${zero.map(v=>`「${escH(v)}」`).join('')}。選んだ応募者には「選べる日程がありません」と表示されます。`);
+    if(unk.length)out.push(`日程ファイルに、${d.type==='select'?'選択肢':'地域'}にない値があります：${unk.map(([v,n])=>`「${escH(v)}」${n}件`).join('、')}。名前を変えた場合は、日程ファイルも同じ名前にして差し替えてください。`);
+    return out.map(t=>`<p class="warn">${t}</p>`).join('');
+  }
+
+  function selectForm(d,i){
+    return `<div class="aform" data-form="${d.id}">
+      <b class="aform-t">${escH(ATTRS[i].name)}を編集</b>
+      <div class="frow"><label class="flb" for="af-name">項目名</label><div><input class="tin" id="af-name" data-f="name" value="${escH(d.name)}" maxlength="20"><p class="note">日程ファイルの列名と同じにします。応募者画面の項目名にもなります。</p></div></div>
+      <div class="frow"><span class="flb">必須</span><label class="tgl"><input type="checkbox" data-f="required"${d.required?' checked':''}><span class="sw"></span>応募者に必ず選んでもらう</label></div>
+      <div class="frow"><label class="flb" for="af-help">補足説明</label><div><input class="tin" id="af-help" data-f="help" value="${escH(d.help)}" placeholder="例：選考コースをお選びください" maxlength="80"><p class="note">応募者画面で項目名の下に表示します。</p></div></div>
+      <div class="frow top"><span class="flb">選択肢</span><div class="olist">
+        <div class="ohead"><span></span><span>表示名</span><span>説明（応募者画面に表示）</span><span class="r">枠</span><span></span></div>
+        ${d.opts.map((o,k)=>`<div class="orow">
+          <span class="mv2">${`<button class="ibtn" data-mv="${k}:-1"${k===0?' disabled':''} aria-label="上へ"><svg class="ic"><use href="#i-up"/></svg></button><button class="ibtn" data-mv="${k}:1"${k===d.opts.length-1?' disabled':''} aria-label="下へ"><svg class="ic"><use href="#i-down"/></svg></button>`}</span>
+          <input class="tin" data-o="${k}" data-k="name" value="${escH(o.name)}" aria-label="選択肢${k+1}の表示名" maxlength="20">
+          <input class="tin" data-o="${k}" data-k="desc" value="${escH(o.desc)}" placeholder="任意" aria-label="選択肢${k+1}の説明" maxlength="40">
+          <span class="r cnt" data-cnt="${k}">${countOf(i,o.name)}件</span>
+          <button class="ibtn" data-del="${k}" aria-label="選択肢${k+1}を削除"${d.opts.length<=1?' disabled':''}><svg class="ic"><use href="#i-trash"/></svg></button>
+        </div>`).join('')}
+        <button class="addlink" data-add="opt"><svg class="ic"><use href="#i-add"/></svg>選択肢を追加</button>
+      </div></div>
+      <div id="af-warn">${warnHtml(i,d)}</div>
+      ${attrEdit.error?`<p class="ferr">${escH(attrEdit.error)}</p>`:''}
+      <div class="fbtns"><button class="btn-o m" data-cancel>キャンセル</button><button class="btn-fill" data-save>保存</button></div>
+    </div>`;
+  }
+
+  function regionForm(d,i){
+    const owner=p=>d.regions.findIndex(r=>r.prefs.includes(p));
+    const rows=d.regions.map((r,k)=>{
+      const open=attrEdit.open===k;
+      return `<div class="rg${open?' open':''}">
+        <div class="rg-h"><button class="rg-t" data-open="${k}" aria-expanded="${open}"><svg class="ic chev"><use href="#i-angle"/></svg><b>${escH(r.name||'（名前なし）')}</b><small>${r.prefs.length} 都道府県・${escH(prefSummary(r.prefs))}</small></button><span class="r cnt">${countOf(i,r.name)}件</span><button class="ibtn" data-del="${k}" aria-label="${escH(r.name)}を削除"><svg class="ic"><use href="#i-trash"/></svg></button></div>
+        ${open?`<div class="rg-b">
+          <div class="frow"><label class="flb" for="rg-name-${k}">地域名</label><input class="tin" id="rg-name-${k}" data-r="${k}" value="${escH(r.name)}" maxlength="20"></div>
+          ${BLOCKS.map(([bn,ps])=>`<div class="blk"><span class="blk-n">${bn}</span><div class="pfs">${ps.map(p=>{const o=owner(p),mine=o===k,other=o>=0&&!mine;
+            return `<label class="pf${other?' dis':''}"><input type="checkbox" data-pref="${p}" data-rk="${k}"${mine?' checked':''}${other?' disabled':''}>${p}${other?`<small>（${escH(d.regions[o].name)}）</small>`:''}</label>`}).join('')}</div></div>`).join('')}
+        </div>`:''}
+      </div>`;
+    }).join('');
+    const rest=otherPrefs(d);
+    return `<div class="aform" data-form="${d.id}">
+      <b class="aform-t">${escH(ATTRS[i].name)}を編集</b>
+      <div class="frow"><label class="flb" for="af-name">項目名</label><div><input class="tin" id="af-name" data-f="name" value="${escH(d.name)}" maxlength="20"><p class="note">日程ファイルの列名と同じにします。応募者画面には出しません。</p></div></div>
+      <div class="frow"><span class="flb">応募者に聞く内容</span><span style="font-size:14px">都道府県（47 都道府県から 1 つ選ぶ）</span></div>
+      <div class="frow top"><span class="flb">地域の割り当て</span><div class="rgs">
+        ${rows}
+        <div class="rg"><div class="rg-h"><div class="rg-t" style="cursor:default"><span style="width:16px"></span><input class="tin sm" data-f="other" value="${escH(d.other)}" aria-label="どこにも入らない都道府県の地域名" maxlength="20"><small>上記以外の ${rest.length} 都道府県（自動）</small></div><span class="r cnt">${countOf(i,d.other)}件</span><span style="width:24px"></span></div></div>
+        <button class="addlink" data-add="region"><svg class="ic"><use href="#i-add"/></svg>地域を追加</button>
+      </div></div>
+      <div id="af-warn">${warnHtml(i,d)}</div>
+      ${attrEdit.error?`<p class="ferr">${escH(attrEdit.error)}</p>`:''}
+      <div class="fbtns"><button class="btn-o m" data-cancel>キャンセル</button><button class="btn-fill" data-save>保存</button></div>
+    </div>`;
+  }
+
+  function attrHtml(a,i){
+    if(attrEdit.id!==a.id)return attrView(a,i);
+    return `<div class="attr editing">${a.type==='select'?selectForm(attrEdit.draft,i):regionForm(attrEdit.draft,i)}</div>`;
+  }
+  function validate(d){
+    if(!d.name.trim())return '項目名を入力してください。';
+    const names=valuesOf(d).map(v=>v.trim());
+    if(names.some(v=>!v))return d.type==='select'?'選択肢の表示名を入力してください。':'地域名を入力してください。';
+    if(new Set(names).size!==names.length)return '同じ名前が 2 つあります。名前を変えてください。';
+    if(d.type==='region'&&d.regions.some(r=>!r.prefs.length))return '都道府県が 1 つも入っていない地域があります。';
+    return '';
+  }
+  const PATTERNS=[
+    {days:[1,2,3,4,5],times:['10:00','13:00','14:00','16:00'],place:'東京本社（対面）',cap:3,attrs:['Aコース','関東']},
+    {days:[2,4],times:['10:00','13:00','15:00'],place:'大阪支社（対面）',cap:2,attrs:['Aコース','関西']},
+    {days:[3,5],times:['11:00','14:00','17:00'],place:'Web会議',cap:5,attrs:['Aコース','その他']},
+    {days:[1,3,5],times:['10:00','14:00','18:00'],place:'Web会議',cap:1,attrs:['Bコース','']},
+  ];
+  const CLOSED=['2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03'];
+  const fmt=d=>`${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+  const sampleRows=()=>{
+    const out=[];
+    for(let d=new Date(2026,11,7);d<=new Date(2027,0,19);d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)){
+      if(CLOSED.includes(fmt(d).replaceAll('/','-')))continue;
+      for(const p of PATTERNS)if(p.days.includes(d.getDay()))for(const t of p.times)out.push([fmt(d),t,'30',p.place,String(p.cap),...p.attrs]);
+    }
+    return out.sort((a,b)=>(a[0]+a[1]).localeCompare(b[0]+b[1]));
+  };
+  const sched={file:{name:'一次面接_日程_202612.csv',at:'12/5 12:40',rows:sampleRows(),bad:[]},showAll:false,copied:false};
+  const escH=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function parseCsv(text){
+    const lines=text.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());
+    const head=(lines.shift()||'').split(',').map(x=>x.trim());
+    const idx=HEAD.map(h=>head.indexOf(h));
+    const rows=[],bad=[];
+    lines.forEach((l,i)=>{
+      const c=l.split(',').map(x=>x.trim());
+      const row=idx.map(j=>j<0?'':(c[j]??''));
+      if(!/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(row[0])||!/^\d{1,2}:\d{2}$/.test(row[1]))bad.push(i+2);
+      rows.push(row);
+    });
+    return {rows,bad,missing:HEAD.filter((h,k)=>idx[k]<0)};
+  }
+
+  function scheduleHtml(){
+    const f=sched.file;
+    const attrRows=ATTRS.map(attrHtml).join('');
+    let fileHtml;
+    if(!f){
+      fileHtml=`<div class="drop" id="drop"><svg class="ic"><use href="#i-upload"/></svg><span>CSV ファイルをここにドラッグ＆ドロップ</span><span>または</span><button class="btn-o m" id="pick">ファイルを選択</button></div>`;
+    }else{
+      const shown=sched.showAll?f.rows:f.rows.slice(0,8);
+      const status=f.missing&&f.missing.length
+        ?`<div class="ok-bar err"><svg class="ic" style="fill:var(--supportError)"><use href="#i-file"/></svg>列が足りません：${f.missing.map(escH).join('、')}</div>`
+        :f.bad.length
+          ?`<div class="ok-bar warn">${f.rows.length - f.bad.length} 件を読み込みました。${f.bad.length} 件は日付か時刻の形が正しくないため使われません（${f.bad.slice(0,5).map(n=>n+'行目').join('、')}${f.bad.length>5?' ほか':''}）</div>`
+          :`<div class="ok-bar"><svg class="ic" style="fill:var(--supportSuccess)"><use href="#i-check"/></svg>${f.rows.length} 件の枠を読み込みました</div>`;
+      fileHtml=`<div class="card"><div class="file"><span class="fi"><svg class="ic"><use href="#i-file"/></svg></span><div class="fn"><b>${escH(f.name)}</b><span>${f.rows.length} 件 · ${escH(f.at)} にアップロード</span></div><button class="btn-o m" id="pick">差し替え</button>${ic('more')}</div>${status}</div>
+      <div class="tblw"><table class="tbl"><thead><tr>${HEAD.map((h,k)=>`<th class="${k>=5?'at':''}">${h}</th>`).join('')}</tr></thead><tbody>${shown.map((r,i)=>`<tr class="${f.bad.includes(i+2)?'bad':''}">${r.map((c,k)=>`<td class="${k===2||k===4?'r':''}${k>=5&&!c?' blank':''}">${c?escH(c):(k>=5?'空欄（全員）':'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      ${f.rows.length>8?`<button class="more" id="more">${sched.showAll?'先頭の 8 件だけ表示':`すべて表示（${f.rows.length} 件）`}</button>`:''}`;
+    }
+    return `<div class="col6">
+      <div class="sec">
+        <span class="lbl">案内文</span>
+        <div class="card row"><p class="empty" style="color:var(--text01)">ご都合のよい日時を 1 つお選びください。日程の変更は、確定メールに記載のリンクから行えます。</p>${ic('edit')}</div>
+      </div>
+      <div class="sec">
+        <span class="lbl">予約の受付期間</span>
+        <div class="card"><div class="inline">面接日の<input class="mini" value="2" aria-label="何日前まで">日前まで予約を受け付ける</div><p class="note">例：2 日前までなら、12 月 10 日の枠は 12 月 8 日まで予約できます。受付を締め切った枠は応募者に表示しません。</p></div>
+      </div>
+      <div class="sec">
+        <div class="sec-h"><div class="sec-t"><span class="lbl">属性</span><button class="btn-o m"${attrEdit.id?' disabled':''}><svg class="ic"><use href="#i-add"/></svg>属性を追加</button></div><p class="note">応募者に答えてもらう項目です。日程ファイルの同じ名前の列と照らし合わせ、答えと合う枠だけを応募者に見せます。</p></div>
+        <div class="card">${attrRows}</div>
+      </div>
+      <div class="sec">
+        <div class="sec-h"><div class="sec-t"><span class="lbl">日程ファイル</span><button class="btn-o m" id="dlsample"><svg class="ic"><use href="#i-download"/></svg>サンプルCSVをダウンロード</button></div><p class="note">面接の枠を 1 行 1 枠で書いた CSV をアップロードします。列は「${HEAD.join('・')}」です。差し替えると、まだ予約されていない枠だけが新しいファイルの内容に置き換わります。</p></div>
+        <ul class="rules">
+          <li>属性の列（<span class="hl">${ATTRS.map(a=>a.name).join('・')}</span>）が<span class="hl">空欄の枠は全員</span>に表示します。</li>
+          <li>1 つの枠を複数の値に出すときは「Aコース／Bコース」のように「／」で区切ります。</li>
+          <li>「地域」は応募者が入力した都道府県から、上の属性の対応表で決まります。</li>
+        </ul>
+        ${fileHtml}
+        <input type="file" id="fileinput" accept=".csv,text/csv" hidden>
+      </div>
+    </div>`;
+  }
+  function loadFile(file){
+    if(!file)return;
+    const r=new FileReader();
+    r.onload=()=>{
+      const p=parseCsv(String(r.result));
+      const n=new Date();
+      sched.file={name:file.name,at:`${n.getMonth()+1}/${n.getDate()} ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`,rows:p.rows,bad:p.bad,missing:p.missing};
+      sched.showAll=false;renderBody();
+    };
+    r.readAsText(file);
+  }
+  document.getElementById('body').addEventListener('click',e=>{
+    if(e.target.closest('#pick'))document.getElementById('fileinput').click();
+    if(e.target.closest('#more')){sched.showAll=!sched.showAll;renderBody()}
+    if(e.target.closest('#dlsample')){
+      // 属性の列は、今の選択肢・地域の名前で例を入れる（空欄＝全員の行も含める）
+      const rows=sampleRows().slice(0,12);
+      const csv='\uFEFF'+[HEAD,...rows].map(r=>r.join(',')).join('\r\n')+'\r\n';
+      const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+      const a=document.createElement('a');a.href=url;a.download='日程ファイル_サンプル.csv';document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }
+  });
+  document.getElementById('body').addEventListener('change',e=>{if(e.target.id==='fileinput')loadFile(e.target.files[0])});
+  const keepScroll=fn=>{const pane=document.querySelector('.pane'),y=pane.scrollTop;fn();renderBody();pane.scrollTop=y};
+  document.getElementById('body').addEventListener('click',e=>{
+    const t=e.target,d=attrEdit.draft;
+    const b=t.closest('[data-edit]');
+    if(b&&!b.disabled){keepScroll(()=>{attrEdit.id=b.dataset.edit;attrEdit.draft=clone(ATTRS.find(a=>a.id===b.dataset.edit));attrEdit.open=-1;attrEdit.error=''});return}
+    if(!d||!t.closest('.aform'))return;
+    if(t.closest('[data-cancel]')){keepScroll(()=>{attrEdit.id=null;attrEdit.draft=null;attrEdit.error=''});return}
+    if(t.closest('[data-save]')){
+      const err=validate(d);
+      keepScroll(()=>{attrEdit.error=err;if(!err){ATTRS=ATTRS.map(a=>a.id===d.id?d:a);attrEdit.id=null;attrEdit.draft=null}});
+      return;
+    }
+    const mv=t.closest('[data-mv]');
+    if(mv&&!mv.disabled){const[k,dir]=mv.dataset.mv.split(':').map(Number);keepScroll(()=>{const o=d.opts;[o[k],o[k+dir]]=[o[k+dir],o[k]]});return}
+    const del=t.closest('[data-del]');
+    if(del&&!del.disabled){const k=Number(del.dataset.del);keepScroll(()=>{if(d.type==='select')d.opts.splice(k,1);else{d.regions.splice(k,1);attrEdit.open=-1}});return}
+    const add=t.closest('[data-add]');
+    if(add){keepScroll(()=>{if(d.type==='select')d.opts.push({name:`新しい選択肢${d.opts.length+1}`,desc:''});else{d.regions.push({name:`新しい地域${d.regions.length+1}`,prefs:[]});attrEdit.open=d.regions.length-1}});return}
+    const op=t.closest('[data-open]');
+    if(op){const k=Number(op.dataset.open);keepScroll(()=>{attrEdit.open=attrEdit.open===k?-1:k});return}
+  });
+  document.getElementById('body').addEventListener('input',e=>{
+    const t=e.target,d=attrEdit.draft;if(!d||!t.closest('.aform'))return;
+    const i=ATTRS.findIndex(a=>a.id===d.id);
+    if(t.dataset.f==='name'||t.dataset.f==='help'||t.dataset.f==='other')d[t.dataset.f]=t.value;
+    if(t.dataset.o!==undefined){d.opts[Number(t.dataset.o)][t.dataset.k]=t.value;
+      if(t.dataset.k==='name')document.querySelector(`[data-cnt="${t.dataset.o}"]`).textContent=`${countOf(i,t.value.trim())}件`}
+    if(t.dataset.r!==undefined){d.regions[Number(t.dataset.r)].name=t.value;
+      const h=t.closest('.rg').querySelector('.rg-t b');h.textContent=t.value||'（名前なし）';
+      t.closest('.rg').querySelector('.rg-h .cnt').textContent=`${countOf(i,t.value.trim())}件`}
+    document.getElementById('af-warn').innerHTML=warnHtml(i,d);
+  });
+  document.getElementById('body').addEventListener('change',e=>{
+    const t=e.target,d=attrEdit.draft;if(!d||!t.closest('.aform'))return;
+    if(t.dataset.f==='required'){d.required=t.checked;return}
+    if(t.dataset.pref){const r=d.regions[Number(t.dataset.rk)];
+      keepScroll(()=>{r.prefs=t.checked?[...r.prefs,t.dataset.pref]:r.prefs.filter(p=>p!==t.dataset.pref)})}
+  });
+  document.getElementById('body').addEventListener('dragover',e=>{const d=e.target.closest('#drop');if(d){e.preventDefault();d.classList.add('over')}});
+  document.getElementById('body').addEventListener('dragleave',e=>{const d=e.target.closest('#drop');if(d)d.classList.remove('over')});
+  document.getElementById('body').addEventListener('drop',e=>{if(e.target.closest('#drop')){e.preventDefault();loadFile(e.dataTransfer.files[0])}});
+  document.getElementById('steplist').addEventListener('click',e=>{
+    const c=e.target.closest('.step');if(!c||e.target.closest('.ibtn'))return;
+    sel=Number(c.dataset.i);renderSteps();renderBody();
+  });
+  document.getElementById('cs').addEventListener('change',e=>document.body.classList.toggle('cs',e.target.checked));
+  renderSteps();renderBody();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>「言い切っていない」のあとの待ちを変えたときの見込み</title>
+<style>
+:root { --bg:#ffffff; --ink:#17212c; --muted:#586574; --line:#d5dce4; --stt:#3f6fb0; --client:#7b8794; --llm:#c2571a; --tts:#0d7a6f; --tts2:#58a89f; --tts3:#b5d9d4; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); }
+body { width: 960px; padding: 28px 32px 24px; font-family: "Hiragino Sans", "Yu Gothic", sans-serif; -webkit-font-smoothing: antialiased; }
+h1 { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+h2 { font-size: 15px; font-weight: 700; margin: 22px 0 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+.c-a { background: var(--tts); } .c-b { background: var(--tts2); } .c-c { background: var(--tts3); } .c-d { background: var(--llm); }
+.c-s { background: var(--stt); } .c-g { background: var(--client); }
+.c-unk { background: repeating-linear-gradient(135deg, var(--muted) 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 1px var(--muted); }
+.badge { font-style: normal; display: inline-block; font-size: 11.5px; font-weight: 700; line-height: 1; padding: 4px 7px; border-radius: 3px; white-space: nowrap; }
+.sure { background: var(--ink); color: #fff; }
+.guess { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.row { display: grid; grid-template-columns: 250px 1fr 190px; gap: 2px 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.row.axis { padding: 0 0 4px; border-bottom: 1px solid var(--ink); align-items: end; }
+.row.sep { border-bottom: 1px solid var(--ink); }
+.name { font-weight: 600; font-size: 14px; line-height: 1.5; }
+.name small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+.head { font-size: 12px; font-weight: 600; line-height: 1.5; }
+.note { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.note strong { display: block; font-size: 15px; color: var(--ink); }
+.bar { display: flex; height: 28px; width: 100%; }
+.bar i { display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; font-weight: 700; color: #fff; overflow: hidden; white-space: nowrap; min-width: 1px; }
+.bar i.c-c { color: var(--ink); } .bar i.c-unk { color: transparent; }
+.ticks { position: relative; height: 18px; }
+.ticks span { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 11.5px; color: var(--muted); }
+.ticks span:first-child { transform: none; } .ticks span:last-child { transform: translateX(-100%); }
+.src { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin-top: 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th { font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--ink); vertical-align: bottom; line-height: 1.5; }
+th:first-child, td:first-child { text-align: left; }
+td.b { position: relative; text-align: left; padding-left: 0; }
+td.b .t { position: relative; height: 20px; background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: 25% 100%; }
+td.b .t i { position: absolute; left: 0; top: 2px; bottom: 2px; border-radius: 0 3px 3px 0; min-width: 2px; }
+td.b .t b { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; font-size: 12.5px; padding-left: 6px; background: transparent; }
+tr.now td { font-weight: 700; background: #f3f5f8; }
+</style>
+</head>
+<body>
+<h1>「言い切っていない」のあとの待ちを変えたときの見込み（シミュレーション）</h1>
+<div class="legend"><span><i class="sw c-g"></i>続きが来なかったターンの返答までの時間（中央値）</span><span><i class="sw c-s"></i>作り始めた返答を捨てる回数（続きが来たため）</span><span><i class="sw c-d"></i>新たに遮る回数（AI が話し始めたあとに続きが来る）</span><span><i class="badge guess">シミュレーション</i>実測のログに待ちの長さだけを変えて当てはめた値</span></div>
+<table role="img" aria-label="待ちを 4.85 秒から 3 秒にすると、続きが来なかった 902 ターンの返答までの中央値は 8.7 秒から 6.9 秒、10 秒超は 129 件から 38 件に減り、新たに遮るのは 61 回、捨てる返答は 433 回。">
+<tr><th>話し終わりの確定から<br>返答を作り始めるまで</th><th style="text-align:left;width:230px">続きが来なかった 902 ターン<br>返答までの中央値（秒）</th><th>うち<br>10 秒超</th><th style="text-align:left;width:200px">作り始めた返答を<br>捨てる回数</th><th style="text-align:left;width:170px">新たに遮る回数</th></tr>
+<tr class="now"><td>4.85 秒（いま）</td><td class="b"><div class="t"><i class="c-g" style="width:87.2%"></i><b style="left:87.2%">8.7</b></div></td><td>129 件</td><td class="b"><div class="t"><i class="c-s" style="width:3.3%"></i><b style="left:3.3%">207</b></div></td><td class="b"><div class="t"><i class="c-d" style="width:0.0%"></i><b style="left:0.0%">0（いまが基準）</b></div></td></tr>
+<tr><td>4 秒</td><td class="b"><div class="t"><i class="c-g" style="width:78.7%"></i><b style="left:78.7%">7.9</b></div></td><td>91 件</td><td class="b"><div class="t"><i class="c-s" style="width:4.3%"></i><b style="left:4.3%">264</b></div></td><td class="b"><div class="t"><i class="c-d" style="width:6.2%"></i><b style="left:6.2%">+32</b></div></td></tr>
+<tr><td>3 秒</td><td class="b"><div class="t"><i class="c-g" style="width:68.7%"></i><b style="left:68.7%">6.9</b></div></td><td>38 件</td><td class="b"><div class="t"><i class="c-s" style="width:7.0%"></i><b style="left:7.0%">433</b></div></td><td class="b"><div class="t"><i class="c-d" style="width:11.7%"></i><b style="left:11.7%">+61</b></div></td></tr>
+<tr><td>2.5 秒</td><td class="b"><div class="t"><i class="c-g" style="width:63.7%"></i><b style="left:63.7%">6.4</b></div></td><td>28 件</td><td class="b"><div class="t"><i class="c-s" style="width:8.9%"></i><b style="left:8.9%">553</b></div></td><td class="b"><div class="t"><i class="c-d" style="width:15.5%"></i><b style="left:15.5%">+81</b></div></td></tr>
+<tr><td>2 秒</td><td class="b"><div class="t"><i class="c-g" style="width:58.7%"></i><b style="left:58.7%">5.9</b></div></td><td>21 件</td><td class="b"><div class="t"><i class="c-s" style="width:12.5%"></i><b style="left:12.5%">775</b></div></td><td class="b"><div class="t"><i class="c-d" style="width:20.6%"></i><b style="left:20.6%">+107</b></div></td></tr>
+<tr><td>1.5 秒</td><td class="b"><div class="t"><i class="c-g" style="width:53.7%"></i><b style="left:53.7%">5.4</b></div></td><td>13 件</td><td class="b"><div class="t"><i class="c-s" style="width:18.1%"></i><b style="left:18.1%">1,124</b></div></td><td class="b"><div class="t"><i class="c-d" style="width:26.8%"></i><b style="left:26.8%">+139</b></div></td></tr>
+<tr><td>1 秒</td><td class="b"><div class="t"><i class="c-g" style="width:48.7%"></i><b style="left:48.7%">4.9</b></div></td><td>12 件</td><td class="b"><div class="t"><i class="c-s" style="width:27.0%"></i><b style="left:27.0%">1,676</b></div></td><td class="b"><div class="t"><i class="c-d" style="width:34.6%"></i><b style="left:34.6%">+180</b></div></td></tr>
+<tr><td>0.5 秒</td><td class="b"><div class="t"><i class="c-g" style="width:43.7%"></i><b style="left:43.7%">4.4</b></div></td><td>10 件</td><td class="b"><div class="t"><i class="c-s" style="width:40.6%"></i><b style="left:40.6%">2,518</b></div></td><td class="b"><div class="t"><i class="c-d" style="width:44.5%"></i><b style="left:44.5%">+231</b></div></td></tr>
+<tr><td>0 秒（判定をやめる）</td><td class="b"><div class="t"><i class="c-g" style="width:38.7%"></i><b style="left:38.7%">3.9</b></div></td><td>6 件</td><td class="b"><div class="t"><i class="c-s" style="width:67.1%"></i><b style="left:67.1%">4,162</b></div></td><td class="b"><div class="t"><i class="c-d" style="width:59.4%"></i><b style="left:59.4%">+309</b></div></td></tr>
+<tr><td>4.85 秒のまま、待つ間に<br>返答を先に作っておく</td><td class="b"><div class="t"><i class="c-g" style="width:49%"></i><b style="left:49%">4.9</b></div></td><td>10 件</td><td class="b"><div class="t"><i class="c-s" style="width:37.3%"></i><b style="left:37.3%">2,311</b></div></td><td class="b"><div class="t"><i class="c-d" style="width:0.0%"></i><b style="left:0.0%">0</b></div></td></tr>
+</table>
+<p class="src">対象: 2 週の「言い切っていない」の判定 5,483 回（判定が 4.85 秒より長かった 10 回を除く）。うち続きが来ないまま AI が話し始めたのは 902 ターン（返答までの中央値 8.7 秒、10 秒超 129 件）。<br>仮定: 返答を作り始めてから AI が話し始めるまでを 3.9 秒（実測の中央値）で固定。応募者の話し方は待ちを変えても同じ。続きが来た時刻は実測。<br>「新たに遮る」は、いまは AI が話す前に続きを拾えているが、待ちを短くすると AI が先に話し始めるターン。いまでも AI が話し始めたあとの応募者の声は記録が無く、その分は入っていない。<br>横棒の目盛りは 4 等分（左から 10 秒・6,200 回・520 回が右端）。最後の行は、続きが来た 2,104 回＋いま捨てている 207 回の返答を作って捨てる。</p>
+</body>
+</html>

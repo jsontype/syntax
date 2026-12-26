@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日程調整 応募者画面</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: ilink-frontend の応募者画面そのもの。新しい装飾は足さない
+IDEA: 実装（AuthTwoColumnLayout / entry-form の各ステップ画面）の寸法を写した、ログインから日程調整・終わりにまでの通し
+PICTURE: 画面そのもの。日程調整はステップ画面の中に区分・住所とカレンダーを縦に並べる
+COLOUR and TYPE: jsontyper-component のトークン（uiBackground02Blue #f1f7fd、interactive01 #177ee5 ほか）と Noto Sans JP
+LAYOUT: ログインは最大 944px の 2 カラム（右 434px）、ステップは最大 672px の 1 カラム。768px 未満は縦積み
+*/
+:root{color-scheme:light;
+  --text01:#1f2121;--text02:#5c6366;--text03:#838789;--ph:#a4a5a6;
+  --border01:#dedfe0;--border02:#cacccd;--bg01:#fff;--bgGray:#f3f4f5;--bgBlue:#f1f7fd;
+  --blue:#177ee5;--blueHover:#1366b9;--active:#d9eafb;--link:#177ee5;--error:#d93a63;--icon01:#5c6366;--icon02:#a4a5a6}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bgBlue);color:var(--text01);font:14px/1.6 "Noto Sans JP",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+svg{display:block}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+.ic{width:16px;height:16px;fill:var(--icon01);flex:none}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+.btn{display:flex;align-items:center;justify-content:center;width:100%;border-radius:4px;background:var(--blue);color:#fff;font-weight:700}
+.btn:hover{background:var(--blueHover)}
+.btn:disabled{background:var(--border02);cursor:default}
+.btn.l{height:40px;font-size:14px}
+.btn.xl{height:48px;font-size:16px}
+.btn-text{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 8px;border-radius:4px;color:var(--text02);font-weight:700}
+.btn-text:hover{background:#e9eaeb}
+.ibtn{width:32px;height:32px;border-radius:4px;display:grid;place-items:center}
+.ibtn:hover{background:#e9eaeb}
+.ibtn .ic{width:20px;height:20px}
+.inp{width:100%;height:40px;border:1px solid var(--border02);border-radius:4px;padding:0 12px;background:var(--bg01);font-size:16px}
+.inp::placeholder{color:var(--ph)}
+.inp:hover{border-color:#6f7476}
+.inp.err{border-color:var(--error)}
+.errtx{margin:4px 0 0;font-size:12px;line-height:1.33;color:var(--error)}
+
+/* ログイン（AuthTwoColumnLayout） */
+.auth{min-height:100vh;max-width:944px;margin:0 auto;display:grid;grid-template-rows:1fr auto;gap:40px;padding:40px 40px 40px}
+.auth-row{display:flex;align-items:center;gap:64px}
+.auth-left{flex:1;display:flex;flex-direction:column;gap:8px}
+.auth-left .co{margin:0;font-size:20px;font-weight:700;color:var(--text02);overflow-wrap:anywhere}
+.auth-left h1{margin:0;font-size:24px;line-height:1.4;overflow-wrap:anywhere}
+.period{margin-top:16px;display:flex;align-items:baseline;gap:8px;color:var(--text02)}
+.period b{font-size:16px}
+.auth-right{width:434px;flex:none}
+.auth-right h2{margin:0;font-size:16px}
+.guide{margin:16px 0;font-size:13px;line-height:1.53}
+.flbl{display:block;margin-bottom:8px;font-size:14px;font-weight:700;line-height:1.71}
+.agree{margin-top:24px;display:flex;align-items:flex-start;gap:4px}
+.cb{width:24px;height:24px;flex:none;display:grid;place-items:center}
+.cb input{appearance:none;width:16px;height:16px;margin:0;border:1px solid var(--border02);border-radius:2px;background:var(--bg01);cursor:pointer;display:grid;place-items:center}
+.cb input:checked{background:var(--blue);border-color:var(--blue)}
+.cb input:checked::after{content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.agree label{cursor:pointer;line-height:24px}
+.login-act{margin-top:24px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.foot{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 0}
+.powered{display:flex;align-items:center;gap:12px;color:var(--text02)}
+.logo{font-weight:700;font-size:18px;letter-spacing:.02em;color:var(--blue)}
+.help{display:inline-flex;align-items:center;gap:4px;font-size:13px}
+
+/* ステップ画面（entry-form と同じ枠） */
+.flow{max-width:672px;margin:0 auto;padding:0 16px 64px;display:flex;flex-direction:column;gap:24px}
+.fhead{position:sticky;top:0;z-index:5;background:var(--bgBlue);padding-top:24px;display:flex;flex-direction:column;gap:24px}
+.fnav{display:flex;align-items:center;justify-content:space-between}
+.fnav.r{justify-content:flex-end}
+.fttl{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+.fttl span{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fttl .co{font-size:20px;font-weight:700;color:var(--text02)}
+.fttl .jt{font-size:24px;font-weight:700}
+.prog{display:flex;flex-direction:column;gap:4px;padding-bottom:8px}
+.bar{height:8px;background:var(--bgGray);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);transition:width .3s}
+.cnt{display:flex;justify-content:flex-end;font-size:16px;color:var(--text02)}
+.sh{display:flex;flex-direction:column;align-items:center;gap:8px}
+.sh .circ{width:32px;height:32px;border-radius:50%;border:2px solid var(--border02);background:var(--bg01);display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--text02)}
+.sh b{font-size:14px}
+.secs{display:flex;flex-direction:column;gap:40px}
+.sec h2{margin:0;padding-bottom:16px;border-bottom:1px solid var(--border01);font-size:20px;line-height:1.4}
+.fld{padding:20px 0;border-bottom:1px solid var(--border01)}
+.fld:last-child{border-bottom:0}
+.req{display:inline-flex;align-items:center;height:20px;margin-left:8px;padding:0 6px;border-radius:2px;background:#fceff3;color:var(--error);font-size:12px;font-weight:700;vertical-align:1px}
+.radios{display:flex;flex-wrap:wrap;gap:8px 24px}
+.radio{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:16px;min-height:44px}
+.radio input{appearance:none;width:20px;height:20px;margin:0;border:1px solid var(--border02);border-radius:50%;background:var(--bg01);display:grid;place-items:center;cursor:pointer}
+.radio input:checked{border-color:var(--blue)}
+.radio input:checked::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--blue)}
+select.inp{appearance:none;background:var(--bg01) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%235c6366' d='M7.4 9L12 13.6 16.6 9 18 10.4l-6 6-6-6z'/%3E%3C/svg%3E") no-repeat right 8px center/20px;padding-right:36px}
+.hint{margin:12px 0 0;font-size:13px;color:var(--text02)}
+.cal{background:var(--bg01);border:1px solid var(--border01);border-radius:8px;padding:16px 16px 12px;margin-top:20px;position:relative}
+.mon{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mon b{font-size:16px}
+.nav:disabled .ic{fill:var(--border02)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:4px;text-align:center}
+.wd{font-size:12px;font-weight:700;color:var(--text02);padding:4px 0}
+.wd.sun{color:var(--error)}.wd.sat{color:var(--blue)}
+.d{justify-self:center;width:44px;height:44px;border-radius:50%;font-size:15px;color:var(--ph);display:grid;place-items:center}
+.d.av{background:var(--bgBlue);color:var(--blue);font-weight:700}
+.d.av:hover{background:var(--active)}
+.d.av.pick,.d.av.pick:hover{background:var(--blue);color:#fff}
+.lock .grid{opacity:.35;pointer-events:none}
+.lockmsg{position:absolute;inset:56px 16px 16px;display:grid;place-items:center;text-align:center;font-size:14px;font-weight:700;color:var(--text02)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin-top:12px}
+.slot{height:48px;border:1px solid var(--border02);border-radius:4px;background:var(--bg01);font-size:16px;font-weight:700}
+.slot:hover{border-color:var(--blue)}
+.slot[aria-pressed=true]{border:2px solid var(--blue);background:var(--bgBlue);color:var(--blue)}
+.picked{margin:0;font-size:16px;font-weight:700}
+.empty{margin:0;font-size:14px;color:var(--text02)}
+.summary{margin:0;padding:16px;border-radius:8px;background:var(--bg01);border:1px solid var(--border01);display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px}
+.summary dt{color:var(--text02)}.summary dd{margin:0;font-weight:700}
+.next{display:flex;flex-direction:column;gap:8px;padding-top:4px}
+.msg{font-size:14px}
+
+/* 確認モーダル */
+.ov{position:fixed;inset:0;z-index:20;background:#1f212180;display:grid;place-items:center;padding:16px}
+.modal{width:100%;max-width:400px;background:var(--bg01);border-radius:8px;box-shadow:0 8px 24px #0003;overflow:hidden}
+.modal h3{margin:0;padding:20px 24px 0;font-size:16px}
+.modal .mb{padding:16px 24px}
+.modal .mf{display:flex;gap:8px;justify-content:center;padding:0 24px 24px}
+.modal .mf button{width:140px;height:48px;border-radius:4px;font-weight:700}
+.btn-o{border:1px solid var(--border02);background:var(--bg01);color:var(--text02)}
+
+/* 終わりに */
+.end{max-width:672px;margin:0 auto;padding:64px 16px;display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center}
+.end .ok{width:64px;height:64px;border-radius:50%;background:var(--bg01);display:grid;place-items:center}
+.end .ok .ic{width:32px;height:32px;fill:var(--blue)}
+.end h2{margin:0;font-size:24px}
+.sample{position:fixed;left:12px;bottom:8px;font-size:11px;color:var(--text03)}
+
+@media(max-width:767px){
+  .auth{padding:40px 24px 16px;gap:0}
+  .auth-row{flex-direction:column;gap:24px}
+  .auth-left{align-items:center;text-align:center;width:100%}
+  .auth-left .co{font-size:16px}.auth-left h1{font-size:18px}
+  .period{flex-direction:column;align-items:center;gap:0;margin-top:0}
+  .auth-right{width:100%}
+  .fhead{gap:16px}
+  .fttl{gap:4px}.fttl .co{font-size:12px;font-weight:400}.fttl .jt{font-size:14px}
+  .d{width:38px;height:38px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15.4 6.4L14 5l-7 7 7 7 1.4-1.4L9.8 12z"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M8.6 17.6L10 19l7-7-7-7-1.4 1.4 5.6 5.6z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20 10 10 0 010-20zm0 2a8 8 0 100 16 8 8 0 000-16zm-1 11h2v2h-2zm1-9a3.5 3.5 0 011.7 6.6c-.5.3-.7.6-.7 1.1V14h-2v-.3c0-1.3.6-2.1 1.6-2.7A1.5 1.5 0 1010.5 9.5h-2A3.5 3.5 0 0112 6z"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 3h7v7h-2V6.4l-8.3 8.3-1.4-1.4L17.6 5H14zM5 5h6v2H5v12h12v-6h2v8H3V5z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.2l-4.2-4.2-1.4 1.4L9 19 21 7l-1.4-1.4z"/></symbol>
+</svg>
+
+<!-- ログイン -->
+<div id="v-login">
+  <main class="auth">
+    <div class="auth-row">
+      <div class="auth-left">
+        <p class="co">株式会社サンプル</p>
+        <h1>2027年度 新卒採用（総合職）</h1>
+        <div class="period"><span>期間</span><b>2026/12/01 10:00 〜 2027/01/31 23:59</b></div>
+      </div>
+      <section class="auth-right">
+        <h2>ログイン</h2>
+        <p class="guide">エントリー時に登録したメールアドレスを入力してください。</p>
+        <label class="flbl" for="email">メールアドレス</label>
+        <input class="inp" id="email" type="email" placeholder="example@example.com" autocomplete="email">
+        <p class="errtx" id="email-err" hidden>メールアドレスの形式が正しくありません。</p>
+        <div class="agree">
+          <span class="cb"><input type="checkbox" id="agree" checked></span>
+          <label for="agree"><a href="https://app.harutaka.jp/web/ja/tou_privacy.html" target="_blank" rel="noopener">harutaka利用規約・プライバシーポリシー</a>、<a href="https://jsontyper.co.jp/telecom_userinfo" target="_blank" rel="noopener">利用者情報の取扱いについて</a>に同意する</label>
+        </div>
+        <div class="login-act">
+          <p class="errtx" id="agree-err" hidden>同意いただけない場合はログインできません。</p>
+          <button class="btn l" id="login" disabled>ログイン</button>
+        </div>
+      </section>
+    </div>
+    <footer class="foot">
+      <div class="powered"><span>Powered by</span><span class="logo">harutaka</span></div>
+      <a class="help" href="#" onclick="return false">ヘルプ<svg class="ic" style="fill:var(--link);width:14px;height:14px"><use href="#i-ext"/></svg></a>
+    </footer>
+  </main>
+</div>
+
+<!-- ①日程調整 -->
+<div id="v-flow" hidden>
+  <div class="flow">
+    <div class="fhead">
+      <div class="fnav r"><button class="ibtn" aria-label="ヘルプ"><svg class="ic"><use href="#i-help"/></svg></button></div>
+      <div class="fttl"><span class="co">株式会社サンプル</span><span class="jt">2027年度 新卒採用（総合職）</span></div>
+      <div class="prog"><div class="bar"><i style="width:50%"></i></div><div class="cnt">1/2ページ</div></div>
+    </div>
+    <div class="sh"><span class="circ">1</span><b>日程調整</b></div>
+    <p class="msg" style="margin:0">ご都合のよい日時を 1 つお選びください。日程の変更は、確定メールに記載のリンクから行えます。</p>
+
+    <div class="secs">
+      <section class="sec">
+        <h2>あなたについて</h2>
+        <div class="fld">
+          <span class="flbl">応募区分<span class="req">必須</span></span>
+          <div class="radios" id="kind">
+            <label class="radio"><input type="radio" name="kind" value="Aコース">Aコース</label>
+            <label class="radio"><input type="radio" name="kind" value="Bコース">Bコース</label>
+          </div>
+        </div>
+        <div class="fld">
+          <label class="flbl" for="pref">都道府県<span class="req">必須</span></label>
+          <select class="inp" id="pref"><option value="">選択してください</option></select>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h2>面接の日時</h2>
+        <div class="fld">
+          <p class="hint" style="margin:0">「あなたについて」の内容に合わせて、選べる日付が変わります。面接は 30 分です。</p>
+          <div id="cal"></div>
+        </div>
+        <div class="fld" id="slotfld" hidden>
+          <span class="flbl" id="slotlbl"></span>
+          <div class="slots" id="slots"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="next">
+      <p class="errtx" id="flow-err" hidden></p>
+      <button class="btn xl" id="proceed">次へ進む</button>
+    </div>
+  </div>
+</div>
+
+<!-- ②終わりに -->
+<div id="v-end" hidden>
+  <div class="flow" style="padding-bottom:0">
+    <div class="fhead">
+      <div class="fnav r"><button class="ibtn" aria-label="ヘルプ"><svg class="ic"><use href="#i-help"/></svg></button></div>
+      <div class="fttl"><span class="co">株式会社サンプル</span><span class="jt">2027年度 新卒採用（総合職）</span></div>
+      <div class="prog"><div class="bar"><i style="width:100%"></i></div><div class="cnt">2/2ページ</div></div>
+    </div>
+  </div>
+  <div class="end">
+    <div class="ok"><svg class="ic"><use href="#i-check"/></svg></div>
+    <h2>日程の予約が完了しました</h2>
+    <dl class="summary" id="end-sum" style="text-align:left;width:100%;max-width:420px"></dl>
+    <p class="empty">確認のメールを <span id="end-mail"></span> にお送りしました。</p>
+  </div>
+</div>
+
+<div class="ov" id="confirm" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cf-t">
+    <h3 id="cf-t">この日程で予約しますか？</h3>
+    <div class="mb"><dl class="summary" id="cf-sum"></dl></div>
+    <div class="mf"><button class="btn-o" id="cf-no">キャンセル</button><button class="btn" id="cf-yes">予約する</button></div>
+  </div>
+</div>
+
+<p class="sample">画面イメージ（会社名・募集・日程はサンプル）</p>
+
+<script>
+{
+  // 管理画面のサンプル日程ファイルと同じ条件
+  const RULES=[
+    {kind:'Aコース',region:'関東',days:[1,2,3,4,5],times:['10:00','13:00','14:00','16:00'],place:'東京本社（対面）'},
+    {kind:'Aコース',region:'関西',days:[2,4],times:['10:00','13:00','15:00'],place:'大阪支社（対面）'},
+    {kind:'Aコース',region:'その他',days:[3,5],times:['11:00','14:00','17:00'],place:'Web会議'},
+    {kind:'Bコース',region:null,days:[1,3,5],times:['10:00','14:00','18:00'],place:'Web会議'},
+  ];
+  const REGION={'東京都':'関東','神奈川県':'関東','千葉県':'関東','埼玉県':'関東','茨城県':'関東','栃木県':'関東','群馬県':'関東','大阪府':'関西','京都府':'関西','兵庫県':'関西','奈良県':'関西','滋賀県':'関西','和歌山県':'関西'};
+  const PREFS='北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県'.split(' ');
+  const CLOSED=['2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03'];
+  const WD='日月火水木金土';
+  const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const addDays=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+  // 面接日の 2 日前まで受付。最終日は日程ファイルの最後の枠
+  const first=addDays(today,2),last=new Date(2027,0,19);
+  const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const label=d=>`${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}）`;
+  const addMin=(t,m)=>{const[h,mi]=t.split(':').map(Number);const v=h*60+mi+m;return `${String(Math.floor(v/60)).padStart(2,'0')}:${String(v%60).padStart(2,'0')}`};
+  const $=id=>document.getElementById(id);
+  const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const st={email:'',kind:null,pref:'',month:new Date(today.getFullYear(),today.getMonth(),1),date:null,time:null};
+
+  const show=v=>{for(const id of ['v-login','v-flow','v-end'])$(id).hidden=id!==v;window.scrollTo(0,0)};
+
+  // ---- ログイン ----
+  const emailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  const syncLogin=()=>{
+    const agreed=$('agree').checked;
+    $('agree-err').hidden=agreed;
+    $('login').disabled=!agreed||!$('email').value.trim();
+  };
+  $('email').addEventListener('input',()=>{$('email').classList.remove('err');$('email-err').hidden=true;syncLogin()});
+  $('email').addEventListener('blur',()=>{const v=$('email').value.trim();const bad=v!==''&&!emailOk(v);$('email').classList.toggle('err',bad);$('email-err').hidden=!bad});
+  $('agree').addEventListener('change',syncLogin);
+  $('login').addEventListener('click',()=>{
+    const v=$('email').value.trim();
+    if(!emailOk(v)){$('email').classList.add('err');$('email-err').hidden=false;return}
+    st.email=v;show('v-flow');
+  });
+  $('email').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('login').disabled)$('login').click()});
+
+  // ---- 日程調整 ----
+  $('pref').innerHTML+=PREFS.map(p=>`<option>${p}</option>`).join('');
+  const rule=()=>{
+    if(!st.kind||!st.pref)return null;
+    const region=REGION[st.pref]||'その他';
+    return RULES.find(r=>r.kind===st.kind&&(!r.region||r.region===region))||null;
+  };
+  const isAvail=(d,r)=>r&&d>=first&&d<=last&&r.days.includes(d.getDay())&&!CLOSED.includes(key(d));
+
+  function renderCal(){
+    const r=rule(),y=st.month.getFullYear(),m=st.month.getMonth();
+    const start=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
+    const canPrev=new Date(y,m,1)>new Date(today.getFullYear(),today.getMonth(),1);
+    const canNext=new Date(y,m+1,1)<=last;
+    let cells=[...WD].map((w,i)=>`<div class="wd${i===0?' sun':i===6?' sat':''}">${w}</div>`).join('')+'<div></div>'.repeat(start);
+    for(let i=1;i<=n;i++){
+      const d=new Date(y,m,i),av=isAvail(d,r),pick=st.date&&key(st.date)===key(d);
+      cells+=av?`<button class="d av${pick?' pick':''}" data-d="${key(d)}" aria-label="${label(d)}" aria-pressed="${pick}">${i}</button>`:`<span class="d">${i}</span>`;
+    }
+    const noDates=r&&!Array.from({length:n},(_,i)=>isAvail(new Date(y,m,i+1),r)).some(Boolean);
+    $('cal').innerHTML=`<div class="cal${r?'':' lock'}">
+      <div class="mon"><button class="ibtn nav" data-m="-1" ${canPrev?'':'disabled'} aria-label="前の月"><svg class="ic"><use href="#i-left"/></svg></button><b>${y}年${m+1}月</b><button class="ibtn nav" data-m="1" ${canNext?'':'disabled'} aria-label="次の月"><svg class="ic"><use href="#i-right"/></svg></button></div>
+      <div class="grid">${cells}</div>
+      ${r?'':'<div class="lockmsg">応募区分と都道府県を選ぶと、<br>選べる日付が表示されます</div>'}
+      ${noDates?'<p class="empty" style="text-align:center;margin-top:8px">この月に選べる日付はありません。次の月をご覧ください。</p>':''}</div>`;
+    $('slotfld').hidden=!(r&&st.date);
+    if(r&&st.date){
+      $('slotlbl').innerHTML=`${label(st.date)}の時間<span class="req">必須</span>`;
+      $('slots').innerHTML=r.times.map(t=>`<button class="slot" data-t="${t}" aria-pressed="${t===st.time}">${t}〜${addMin(t,30)}</button>`).join('');
+    }
+  }
+  const resetPick=()=>{st.date=null;st.time=null;$('flow-err').hidden=true};
+  $('kind').addEventListener('change',e=>{st.kind=e.target.value;resetPick();renderCal()});
+  $('pref').addEventListener('change',e=>{st.pref=e.target.value;resetPick();renderCal()});
+  $('cal').addEventListener('click',e=>{
+    const nav=e.target.closest('[data-m]');
+    if(nav&&!nav.disabled){st.month=new Date(st.month.getFullYear(),st.month.getMonth()+Number(nav.dataset.m),1);renderCal();return}
+    const d=e.target.closest('[data-d]');
+    if(d){const[y,m,dd]=d.dataset.d.split('-').map(Number);st.date=new Date(y,m-1,dd);st.time=null;$('flow-err').hidden=true;renderCal();$('slotfld').scrollIntoView({block:'nearest',behavior:'smooth'})}
+  });
+  $('slots').addEventListener('click',e=>{const s=e.target.closest('[data-t]');if(s){st.time=s.dataset.t;$('flow-err').hidden=true;renderCal()}});
+
+  const summary=()=>{
+    const r=rule();
+    return `<dt>日時</dt><dd>${label(st.date)} ${st.time}〜${addMin(st.time,30)}</dd><dt>実施方法</dt><dd>${esc(r.place)}</dd><dt>都道府県</dt><dd>${esc(st.pref)}</dd>`;
+  };
+  $('proceed').addEventListener('click',()=>{
+    const miss=[];
+    if(!st.kind)miss.push('応募区分');
+    if(!st.pref)miss.push('都道府県');
+    if(st.kind&&st.pref&&!st.date)miss.push('日付');
+    else if(st.date&&!st.time)miss.push('時間');
+    if(miss.length){$('flow-err').textContent=`未入力の項目があります：${miss.join('、')}`;$('flow-err').hidden=false;return}
+    $('cf-sum').innerHTML=summary();$('confirm').hidden=false;$('cf-yes').focus();
+  });
+  $('cf-no').addEventListener('click',()=>{$('confirm').hidden=true});
+  $('confirm').addEventListener('keydown',e=>{if(e.key==='Escape')$('confirm').hidden=true});
+  $('cf-yes').addEventListener('click',()=>{
+    $('confirm').hidden=true;
+    $('end-sum').innerHTML=summary();$('end-mail').textContent=st.email;
+    show('v-end');
+  });
+
+  renderCal();syncLogin();
+}
+</script>
+</body>
+</html>
