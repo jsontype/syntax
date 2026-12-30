@@ -1,0 +1,119 @@
+[검색앱 만들기]
+
+1. 이번 단계 요약
+  문서를 docs.txt에 적는다. → index.py로 DB에 색인한다. → app.py에 질문을 넣어 찾는다.
+  # 책을 서가에 꽂아 두는 일과, 손님이 물을 때 찾아 주는 일을 따로 나눠 맡기는 단계다.
+
+1. 검색앱 정의
+  검색앱이란, 색인과 검색 두 프로그램으로 된 벡터 검색 앱이다.
+    색인(index.py): 문서가 바뀔 때 한 번 돌린다. 문서 → 임베딩 → DB
+    검색(app.py): 질문마다 돈다. 질문 → 임베딩 → DB에서 가까운 것 k개
+  색인이란, 검색할 수 있게 미리 넣어 두는 작업이다.
+  이 둘로 나뉘는 것이 벡터 검색 앱의 기본 모양이다. RAG도 이 위에 "찾은 문서를 LLM에 넘긴다"가 붙을 뿐이다.
+    상세: 같은 rag 묶음의 2-rag 노트 참조
+  # 책 꽂기는 새 책이 올 때만 하고, 책 찾기는 손님이 올 때마다 한다.
+
+1. 준비: 다음 코드를 삭제
+  app1/insert.py
+  app1/search.py
+  # 연습장에 따로따로 풀던 것은 치우고, 새 공책 한 권에 깨끗하게 다시 적는다.
+
+1. app1/docs.txt 생성: 검색할 문서. 한 줄이 "카테고리|내용"
+  환불|환불은 구매 후 7일 이내에만 가능하다.
+  환불|개봉한 상품은 환불할 수 없다.
+  배송|배송은 결제 후 2~3일이 걸린다.
+  배송|제주와 도서 지역은 배송이 2일 더 걸린다.
+  회원|회원 등급은 실버, 골드, 플래티넘 세 가지다.
+  회원|골드 등급부터 배송비가 무료다.
+  결제|결제는 신용카드와 계좌이체를 지원한다.
+  결제|할부는 5만 원 이상 결제할 때만 가능하다.
+
+1. app1/index.py 생성: docs.txt를 읽어서 DB에 넣는다. (색인)
+  import psycopg
+  from fastembed import TextEmbedding
+
+  DB_URL = "postgresql://postgres:secret@localhost:5433/postgres"
+
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+
+  # 1. docs.txt를 읽는다. 한 줄이 "카테고리|내용"
+  with open("docs.txt", encoding="utf-8") as f:
+      rows = [line.strip().split("|", 1) for line in f if line.strip()]
+
+  # 2. 내용을 임베딩한다.
+  vectors = list(model.embed([content for category, content in rows]))
+
+  # 3. 테이블을 비우고 다시 채운다. (색인 = 검색할 수 있게 미리 넣어 두는 작업)
+  with psycopg.connect(DB_URL) as conn:
+      conn.execute("TRUNCATE docs RESTART IDENTITY")
+      for (category, content), vector in zip(rows, vectors):
+          conn.execute(
+              "INSERT INTO docs (category, content, embedding) VALUES (%s, %s, %s::vector)",
+              (category, content, str(vector.tolist())),
+          )
+
+  print(len(rows), "건 색인")
+
+1. app1/app.py 생성: 질문을 입력받아 검색 결과를 출력한다.
+  import psycopg
+  from fastembed import TextEmbedding
+
+  DB_URL = "postgresql://postgres:secret@localhost:5433/postgres"
+
+  model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+
+
+  def search(conn, question, k=3):
+      vector = str(next(iter(model.embed([question]))).tolist())
+      return conn.execute(
+          """
+          SELECT category, content, 1 - (embedding <=> %s::vector) AS similarity
+          FROM docs
+          ORDER BY embedding <=> %s::vector
+          LIMIT %s
+          """,
+          (vector, vector, k),
+      ).fetchall()
+
+
+  # 질문을 입력받아 검색 결과를 출력한다. 빈 줄을 입력하면 끝난다.
+  with psycopg.connect(DB_URL) as conn:
+      while True:
+          question = input("질문> ").strip()
+          if not question:
+              break
+          for category, content, similarity in search(conn, question):
+              print(f"  {similarity:.3f} [{category}] {content}")
+
+1. 테스트
+  $ cd app1
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f schema.sql
+  $ python index.py
+  $ python app.py
+  결과
+    8 건 색인
+
+    질문> 카드로 낼 수 있어요?
+      0.578 [결제] 결제는 신용카드와 계좌이체를 지원한다.
+      0.341 [회원] 골드 등급부터 배송비가 무료다.
+      0.241 [회원] 회원 등급은 실버, 골드, 플래티넘 세 가지다.
+    질문> 섬에 사는데 언제 와요?
+      0.284 [배송] 제주와 도서 지역은 배송이 2일 더 걸린다.
+      0.147 [배송] 배송은 결제 후 2~3일이 걸린다.
+      0.119 [환불] 환불은 구매 후 7일 이내에만 가능하다.
+    질문> 돈 돌려받을 수 있나요?
+      0.407 [결제] 결제는 신용카드와 계좌이체를 지원한다.
+      0.394 [환불] 환불은 구매 후 7일 이내에만 가능하다.
+      0.390 [환불] 개봉한 상품은 환불할 수 없다.
+  # 책 여덟 권을 꽂아 놓고, 창구에 앉아 손님 질문을 세 개 받아 보는 것이다.
+
+1. 읽는 법: 결과
+  "돈 돌려받을 수 있나요?"의 1위가 결제 문서다. 문서가 6건이던 앞 단계에서는 환불 문서가 1위였다.
+    문서가 늘어나면 더 헷갈리는 문서도 같이 늘어난다.
+  정답인 환불 문서는 2위와 3위에 들어와 있다.
+  # 반에 이름이 비슷한 친구가 전학 오면, 선생님도 가끔 다른 아이를 먼저 부른다.
+
+1. 주의
+  1위가 항상 정답은 아니다. 그래서 k를 1이 아니라 여유 있게 잡는다.
+  더 줄이는 방법(카테고리 필터, 유사도 기준)은 중급의 검색앱에서 한다.
+  # 첫 번째로 손 든 친구만 시키지 말고, 세 명쯤 시켜 보면 그 안에 정답이 있다.

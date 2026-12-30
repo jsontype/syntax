@@ -1,0 +1,4 @@
+langgraph
+anthropic
+fastembed
+numpy

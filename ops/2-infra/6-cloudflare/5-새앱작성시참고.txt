@@ -1,0 +1,49 @@
+[새로운 앱을 만들 때마다 진행 해야할 일 절차서]
+
+1. 한눈에
+  새 앱을 하나 낼 때마다 위에서 아래로 한 번씩 한다.
+  순서        : Pages 프로젝트 생성 → Search Console 등록 → stripe 등록과 env → SEO 대응 → 테스트용 라이센스 키 env
+  자세한 방법 : 같은 cloudflare 의 1번(프로젝트 · 캐시 · 배포 후 체크리스트) · 2번(Functions · KV · env) · 3번(리다이렉트 · 404) · 4번(메일 · DNS) 노트
+  # 새 가게를 열 때마다 보는 개업 준비표다. 한 줄씩 체크하고 넘어간다.
+
+
+
+1. Cloudflare Pages 생성
+  https://dash.cloudflare.com
+  → Compute → Workers&Pages 에서 깃 레포지토리 임포트로 프로젝트 생성
+    Project name: broodev-xxxx
+    Root directory (advanced): apps/xxxx → Continue to project
+  → Custom domains 탭에서 도메인 설정
+    Domain: xxxx.broodev.com → Activate Domain
+  → Settings 탭에서 빌드 워치 패스 설정
+    Build watch paths: apps/xxxx/* → Enter 키 → Save
+  상세: 같은 cloudflare 의 1번 노트 참조 (Build settings 값 · 배포 후 체크리스트)
+  # 가게 자리를 잡고 간판을 다는 일이다. 여기까지 하면 손님이 찾아올 주소가 생긴다.
+
+
+
+1. Google Search Console 등록
+  https://search.google.com/search-console/welcome
+  → 사이트맵 추가 → 사이트맵 주소 입력 → 제출
+  # 지도 앱에 새 가게를 올리는 일이다. 올려야 사람들이 찾아온다.
+
+
+
+1. stripe 프로덕트 등록 및 env 설정
+  프로덕트, 결제 페이지 링크 작성후 env에 등록하여 진행
+  웹훅 설정 후 env 추가
+  필요시 권한 시크릿 키 env 추가
+  상세: env 는 같은 cloudflare 의 2번 노트(변수·시크릿), stripe 는 ops → biz → 스트라이프결제연동 참조
+  # 계산대를 들이고 계산대 열쇠(env)를 금고에 넣는 일이다.
+
+
+
+1. SEO 대응
+  사이트맵 등등 콘솔처리
+  확인 항목(robots.txt · sitemap.xml · canonical): 같은 cloudflare 의 1번 노트의 배포 후 체크리스트 참조
+  # 가게 앞에 안내판을 세우는 일이다. 안내판이 있어야 길 가던 사람이 들어온다.
+
+
+
+1. 새로만든 앱들 테스트용 라이센스 키 발급받아서 env 추가
+  # 문을 열기 전에 시험용 열쇠로 한 번 열어 본다. 열쇠가 맞는지는 손님보다 먼저 확인한다.

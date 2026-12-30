@@ -1,0 +1,3 @@
+fastembed
+numpy
+psycopg[binary]

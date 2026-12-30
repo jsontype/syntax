@@ -1,0 +1,65 @@
+[Cursor 세팅]
+
+1. 한눈에
+  IDE 세팅 : .vscode/settings.json 을 그대로 쓴다. 저장이 느리면 formatter 와 code action 을 끈다.
+  AI 세팅  : .cursor/rules 에 mdc 파일(AI 에게 주는 규칙 문서)을 둔다.
+  리뷰     : Ask 모드에서 @review-code 에 @of-api-design, @of-web-design, @with-diff 를 조합해 부른다.
+  # 새 조수가 왔다. 책상부터 정리하고(IDE 세팅), 일하는 법을 적은 쪽지(mdc)를 건넨다.
+
+
+
+1. Cursor의 세팅
+  Cursor는 보통 VSCode 세팅을 그대로 export해서 사용한다.
+  .cursor : ai상의 mdc 파일들만 운용한다.
+  .vscode : IDE로서의 세팅. settings.json 파일을 그대로 사용한다.
+  # 연필과 책상(.vscode)은 쓰던 것을 그대로 쓰고, 조수에게 줄 업무 지침서(.cursor)만 새로 쓴다.
+
+
+
+1. .vscode/settings.json 수정: 저장이 느려지는 문제의 해결
+  .vscode/settings.json 을 그대로 쓰면, cmd + s 로 저장할 때마다 code action이 발생해서 저장 속도가 현저히 느려지는 경우가 있다.
+  이럴 때는 다음과 같이 수정해둔다.
+  {
+    "editor.tabSize": 2,
+    // "editor.defaultFormatter": "esbenp.prettier-vscode", // (수정) 이것을 아래 코드로 변경한다.
+    "editor.defaultFormatter": null,
+    "editor.formatOnSave": false,
+    "editor.codeActionsOnSave": {
+      // "source.fixAll.eslint": "explicit" // (수정) 이것을 코멘트아웃 한다.
+    },
+  }
+  # 문을 닫을 때마다 방 청소가 자동으로 돌면 문이 늦게 닫힌다. 자동 청소를 꺼 둔다.
+
+
+
+[Cursor의 mdc 세팅]
+
+1. mdc 파일이란?
+  mdc(Markdown Context) : Cursor가 AI에게 제공하는 컨텍스트(규칙·지침·역할·출력 포맷)를 Markdown 형태로 정의한 파일이다.
+  Cursor 공식 명칭은 "Cursor Rules (.mdc)"이며, 내부적으로는 AI 모델에 주입되는 컨텍스트 문서 역할을 한다.
+    .md  : 일반 Markdown 문서
+    .mdc : AI 행동을 제어하기 위한 Markdown 기반 Context 파일
+  주요 용도
+    프로젝트 전반 규칙 정의 (코딩 스타일, 금지 사항)
+    역할 지정 (예: “너는 시니어 프론트엔드 엔지니어다”)
+    출력 포맷 강제 (YAML, CSV, 표 형식 등)
+    리뷰·설계·문서 작성 규칙 고정, 코드 리뷰 자동화 등
+  즉, 사람이 읽는 문서가 아니라 AI의 사고 방향을 고정하는 컨텍스트 스크립트다.
+  이 노트는 review-code.mdc, with-diff.mdc 를 예시로 한다. update-docs, update-design 등 다양한 프로토콜 명령어도 만들어 쓸 수 있다.
+  # 사람에게 읽히는 안내문(.md)이 아니라, 조수의 책상에 붙여 두는 업무 지침서(.mdc)다.
+
+1. .cursor/rules/review-code.mdc 작성: 리뷰 코드 mdc 파일 만들기
+1. .cursor/rules/of-api-design.mdc 작성: API 설계 mdc 파일 만들기
+1. .cursor/rules/of-web-design.mdc 작성: Web 설계 mdc 파일 만들기
+1. .cursor/rules/with-diff.mdc 작성: 차분 파악 mdc 파일 만들기
+  네 파일의 내용은 이 노트와 같은 폴더의 .cursor/rules/ 에 있다.
+
+1. 테스트
+  Ask 모드에서, 다음과 같이 조합해서 mdc 파일들을 실행한다.
+    @review-code @of-api-design @with-diff 또는
+    @review-code @of-web-design @with-diff 또는
+    @review-code @with-diff
+  review-code   : 코드 리뷰를 수행
+  of-api-design : API 설계를 참고하여 코드 리뷰를 수행
+  of-web-design : Web 설계를 참고하여 코드 리뷰를 수행
+  with-diff     : 변경사항을 추적하여 review-code에 전달

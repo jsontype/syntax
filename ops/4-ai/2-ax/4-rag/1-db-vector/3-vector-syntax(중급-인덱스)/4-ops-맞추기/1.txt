@@ -1,0 +1,94 @@
+[연산자와 ops 맞추기 - 인덱스를 타는 조건]
+
+1. 이번 단계 요약
+  쓸 거리 연산자를 정한다. → 그 연산자용 ops로 인덱스를 만든다. → EXPLAIN으로 확인한다.
+  # 자물쇠와 열쇠의 짝을 맞추는 단계다. 짝이 안 맞으면 문이 안 열려서 먼 길로 돌아간다.
+
+1. ops 정의
+  ops란, 인덱스를 만들 때 적는 "어느 거리용 인덱스인가"의 표시다. 예: vector_l2_ops
+  벡터 인덱스는 "어느 거리로 가까운가"를 기준으로 만들어진다.
+  # 지름길 입구에 붙은 팻말이다. "줄자로 잰 거리용", "방향으로 잰 거리용"이 따로 있다.
+
+1. ★★ 연산자와 ops의 짝
+  <-> ↔ vector_l2_ops (L2 거리)
+  <=>  ↔  vector_cosine_ops  (코사인 거리)
+  <#> ↔ vector_ip_ops (내적)
+  만들 때 정한 거리와 다른 연산자로 찾으면 그 인덱스는 쓰이지 않는다. 에러도 나지 않고 조용히 느려진다.
+  # 1번 열쇠는 1번 사물함만 연다. 다른 열쇠를 꽂아도 혼나지는 않고, 그냥 안 열린다.
+
+1. ★★ 벡터 인덱스를 타는 조건
+  ORDER BY 에 거리 연산자가 그대로 있을 것 (식으로 감싸지 않는다)
+  오름차순일 것 (DESC 금지)
+  LIMIT 이 있을 것
+  연산자와 인덱스의 ops가 짝이 맞을 것
+  유사도를 보여주고 싶으면 SELECT 에서만 1 - 거리 를 계산하고, ORDER BY 는 거리 그대로 둔다.
+    초급 3단계의 주의가 이것이다.
+  # 지름길은 "가까운 순서로, 몇 개만" 찾을 때만 열린다. 조건이 하나라도 빠지면 먼 길로 간다.
+
+1. app1/index.sql 수정
+  -- 다시 실행해도 되도록 먼저 지운다. L2용 HNSW 인덱스 하나만 남긴다.
+  DROP INDEX IF EXISTS idx_big_ivf;
+  DROP INDEX IF EXISTS idx_big_hnsw;
+  DROP INDEX IF EXISTS idx_big_hnsw_cosine;
+
+  -- 1. L2 거리용 인덱스 (vector_l2_ops ↔ <->)
+  CREATE INDEX idx_big_hnsw ON big_items USING hnsw (embedding vector_l2_ops);
+
+1. app1/explain.sql 수정
+  -- 2. <-> 로 찾는다. 인덱스의 ops와 맞으므로 인덱스를 탄다.
+  EXPLAIN
+  SELECT id FROM big_items
+  ORDER BY embedding <-> (SELECT embedding FROM big_items WHERE id = 1)
+  LIMIT 5;
+
+  -- 3. <=> 로 찾는다. 인덱스는 L2용인데 연산자는 코사인이라 인덱스를 못 탄다.
+  EXPLAIN
+  SELECT id FROM big_items
+  ORDER BY embedding <=> (SELECT embedding FROM big_items WHERE id = 1)
+  LIMIT 5;
+
+  -- 4. 코사인용 인덱스를 따로 만든다. (vector_cosine_ops ↔ <=>)
+  CREATE INDEX idx_big_hnsw_cosine ON big_items USING hnsw (embedding vector_cosine_ops);
+
+  -- 5. 다시 <=> 로 찾는다. 이번에는 코사인용 인덱스를 탄다.
+  EXPLAIN
+  SELECT id FROM big_items
+  ORDER BY embedding <=> (SELECT embedding FROM big_items WHERE id = 1)
+  LIMIT 5;
+
+  -- 6. DESC(먼 순서)로 정렬하면 인덱스를 못 탄다.
+  EXPLAIN
+  SELECT id FROM big_items
+  ORDER BY embedding <-> (SELECT embedding FROM big_items WHERE id = 1) DESC
+  LIMIT 5;
+
+  -- 7. 거리를 식 안에 넣어서 정렬해도 인덱스를 못 탄다. (1 - 거리 = 유사도로 정렬)
+  EXPLAIN
+  SELECT id FROM big_items
+  ORDER BY 1 - (embedding <=> (SELECT embedding FROM big_items WHERE id = 1)) DESC
+  LIMIT 5;
+
+1. 테스트
+  앞 단계의 seed.sql을 먼저 실행해 둔다.
+  $ cd app1
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f index.sql
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f explain.sql
+  결과 (실행 계획은 핵심 줄만 옮겼다)
+    2번  <->            : Index Scan using idx_big_hnsw
+    3번  <=>            : Sort → Seq Scan on big_items        ← 인덱스를 못 탄다.
+    5번  <=>            : Index Scan using idx_big_hnsw_cosine
+    6번  <-> ... DESC   : Sort → Seq Scan on big_items        ← 인덱스를 못 탄다.
+    7번  1 - (<=>) DESC : Sort → Seq Scan on big_items        ← 인덱스를 못 탄다.
+  # 같은 문을 다섯 가지 방법으로 열어 보고, 언제 열리고 언제 안 열리는지 적어 보는 것이다.
+
+1. 읽는 법: 결과
+  Index Scan: 인덱스를 탔다. 2번(L2용 인덱스에 <->), 5번(코사인용 인덱스를 따로 만들고 <=>)
+  Sort → Seq Scan: 못 타서 전부 읽었다. 3번(L2용 인덱스에 <=>), 6번(DESC), 7번(거리를 식 안에 넣었다)
+  # 다섯 번 중 두 번만 지름길로 갔다. 나머지 세 번은 열쇠가 틀렸거나 거꾸로 걸어간 것이다.
+
+1. 주의
+  실무에서 가장 흔한 실수는 인덱스는 vector_l2_ops로 만들고 쿼리는 <=> 로 쓰는 것이다.
+    결과는 정상으로 나오므로 눈치채기 어렵다. 인덱스를 만들면 반드시 EXPLAIN으로 확인한다.
+  인덱스가 여러 개면 저장할 때마다 전부 갱신한다. 쓰는 거리 하나만 인덱스를 만든다.
+    텍스트 임베딩이면 vector_cosine_ops 하나면 된다.
+  # 먼 길로 돌아가도 도착은 하니까 아무도 모른다. 그래서 어느 길로 갔는지 꼭 물어본다.

@@ -1,0 +1,75 @@
+[pgvector 설치방법]
+
+1. 이번 단계 요약
+  docker로 PostgreSQL을 띄운다. → psql로 접속한다. → vector 확장을 켜고 확인한다.
+  # 새 학용품을 넣을 사물함을 하나 받아서, 문이 열리는지 한 번 열어 보는 단계다.
+
+1. pgvector 정의
+  pgvector란, PostgreSQL에 vector 타입과 벡터 인덱스를 추가해 주는 확장이다.
+  버전: PostgreSQL 16 + pgvector 1.0
+  설치: 확장이 미리 들어 있는 PostgreSQL 이미지를 docker로 띄워서 쓴다.
+  # 쓰던 필통에 "숫자 묶음 칸"을 하나 더 끼워 주는 부품이다. 필통은 그대로 쓴다.
+
+1. app1/docker-compose.yml 생성
+  services:
+    db:
+      image: pgvector/pgvector:pg16-trixie
+      container_name: pgvector
+      environment:
+        POSTGRES_PASSWORD: secret
+      ports:
+        - "5433:5432"
+
+1. app1/check.sql 생성: 확장을 켜고 확인한다.
+  -- 1. 확장을 켠다. (DB마다 한 번)
+  CREATE EXTENSION IF NOT EXISTS vector;
+
+  -- 2. 확장이 켜졌는지 확인한다.
+  SELECT extname, extversion FROM pg_extension WHERE extname = 'vector';
+
+  -- 3. vector 타입이 동작하는지 확인한다.
+  SELECT '[1,2,3]'::vector AS v;
+
+1. 테스트 1: 띄우고 접속한다
+  $ cd app1
+  $ docker compose up -d
+  $ docker compose ps
+  $ psql postgresql://postgres:secret@localhost:5433/postgres
+  나갈 때: \q
+  # 사물함을 교실 뒤에 세워 놓고, 열쇠로 한 번 열었다가 닫아 보는 것이다.
+
+1. 테스트 2: 확장을 켜고 확인한다
+  $ cd app1
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f check.sql
+  결과
+    extname | extversion
+    vector  | 1.0.0
+
+    v
+    [1,2,3]
+  # 새 칸에 연필 세 자루를 넣어 보고, 넣은 그대로 보이는지 확인하는 것이다.
+
+1. 읽는 법: 파일과 결과
+  image 태그의 16: PostgreSQL 버전이다.
+  ports 5433:5432: PC에 이미 설치한 PostgreSQL(5432)과 겹치지 않게 5433으로 연다.
+  vector | 1.0.0: 확장이 켜졌고, pgvector 버전이 1.0.0 이다.
+  # 옆 반이 이미 5432번 사물함을 쓰고 있어서, 우리는 5433번을 쓰는 것이다.
+
+1. ★ 더 알기: 끄기와 지우기
+  잠깐 끌 때: $ docker compose stop (다시 켤 때: $ docker compose start)
+  완전히 지울 때: $ docker compose down -v (데이터도 같이 지워진다)
+  # stop은 사물함 문만 잠그는 것이고, down -v는 안의 물건째 사물함을 버리는 것이다.
+
+1. ★ 더 알기: PC에 psql이 없을 때
+  컨테이너 안의 psql을 쓴다.
+  접속
+    $ docker exec -it pgvector psql -U postgres
+  파일 실행
+    $ docker exec -i pgvector psql -U postgres < check.sql
+    (PowerShell: $ Get-Content check.sql | docker exec -i pgvector psql -U postgres)
+  # 내 가위가 없으면, 미술실에 들어가서 미술실 가위를 쓰는 것과 같다.
+
+1. 주의
+  확장 이름은 pgvector가 아니라 vector 이다. DB마다 한 번 켠다.
+  앞으로 모든 단계의 *.sql 파일은 테스트 2의 명령에서 -f 뒤의 파일명만 바꿔서 실행한다.
+  # 가게 이름은 pgvector인데 물건에 붙은 이름표는 vector다. 부를 때는 이름표대로 부른다.

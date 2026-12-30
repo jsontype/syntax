@@ -1,0 +1,87 @@
+[구조화 로깅: printf 로그에서 JSON 로그로]
+참조: https://go.dev/blog/slog / https://getpino.io
+
+1. 한눈에
+  구조화 로그 : 문장 대신 키-값(JSON)으로 찍는 로그. 기계가 필터·집계할 수 있다.
+  레벨        : DEBUG · INFO · WARN · ERROR 의 기준을 팀이 합의한다. 알람 대상은 ERROR 다.
+  request id  : 요청마다 고유 ID 를 발급해 그 요청의 모든 로그에 붙인다.
+  골격        : Go 는 slog, Node 는 pino 로 쓴다.
+  # 일기를 줄글로 쓰지 않고 "날짜, 날씨, 한 일" 칸에 나눠 적는다. 칸이 있어야 나중에 찾는다.
+
+
+
+[printf 로그 vs JSON 구조화 로그]
+
+1. printf 로그의 한계
+  "user 42 login failed" 같은 문자열은 사람만 읽을 수 있다.
+  grep 은 되지만 집계·필터·조인이 안 된다(기계가 파싱하지 못한다).
+
+1. JSON 구조화 로그 ★★
+  {"level":"error","msg":"login failed","user_id":42,"request_id":"abc"}
+  키-값 구조라 로그 수집기(Loki, CloudWatch, Datadog)에서 쿼리할 수 있다.
+  핵심 : 메시지(msg)는 고정 문자열로 두고, 바뀌는 데이터는 필드로 나눈다.
+  # 택배 송장이다. 받는 사람, 주소, 전화번호 칸이 따로 있어서 기계가 읽는다.
+
+
+
+[로그 레벨 설계]
+
+1. 레벨별 기준을 팀에서 합의할 것
+  DEBUG : 개발 중 상세 추적. 본번(실제 서비스 환경)에서는 기본 off
+  INFO  : 정상 동작의 주요 이벤트 (요청 처리, 배치 시작/종료)
+  WARN  : 지금 대응할 필요는 없지만 지켜볼 상태 (재시도 성공, deprecated 사용)
+  ERROR : 대응이 필요한 실패. 알람 대상
+
+1. 안티패턴
+  전부 ERROR 로 찍기 → 알람 피로
+  예외를 삼키고 INFO 로 찍기 → 장애 원인을 추적할 수 없다
+  # 신호등이 전부 빨간불이면 아무도 멈추지 않는다. 진짜 위험할 때만 빨간불을 켠다.
+
+
+
+[요청 상관ID (request id)] ★
+
+1. 개념
+  요청이 들어올 때 고유 ID 를 발급한다 (X-Request-Id 헤더 등).
+  그 요청의 모든 로그에 같은 request_id 필드를 붙인다.
+  마이크로서비스 사이에서는 헤더로 전파한다 (분산 트레이싱의 출발점).
+
+1. 구현 포인트
+  미들웨어에서 생성 → context 에 저장 → 로거에 자동 주입
+  응답 헤더에도 돌려주면 사용자 문의가 왔을 때 역추적할 수 있다.
+  # 병원 접수 번호다. 진료실, 검사실, 약국이 같은 번호로 한 사람을 찾는다.
+
+
+
+[Go slog 골격]
+
+1. 기본 사용
+  logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+  logger.Info("login failed", "user_id", 42, "request_id", reqID)
+
+1. 공통 필드 부착
+  reqLogger := logger.With("request_id", reqID)
+  미들웨어에서 context.WithValue 로 전달하는 패턴이 정석이다.
+  # 이름표를 한 번 달아 두면 그 뒤에 쓰는 모든 줄에 이름이 따라붙는다.
+
+
+
+[Node pino 골격]
+
+1. 기본 사용
+  $ npm install pino pino-http
+  const logger = pino({ level: 'info' });
+  logger.error({ userId: 42 }, 'login failed');
+
+1. HTTP 로깅
+  pino-http 미들웨어가 req.id 자동 발급 + 요청/응답 로그
+  개발 시 가독성 : pino-pretty 로 파이프
+  # 가게 문에 달린 종이다. 손님이 드나들 때마다 알아서 한 줄씩 적힌다.
+
+
+
+[더 볼 것]
+
+1. 로그에 개인정보/토큰 넣지 않기 (마스킹 정책)
+1. 에러 추적(Sentry)과 로그의 역할 분담
+  상세: 같은 observing 의 sentry 노트 참조

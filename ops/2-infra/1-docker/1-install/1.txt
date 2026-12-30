@@ -1,0 +1,60 @@
+[Docker]
+
+1. 한눈에
+  Docker가 뭔지 안다. → 데스크톱앱과 VSCode Extension을 설치한다. → Docker에 담을 백엔드앱(express)을 만든다.
+  여기서는 앱이 http://localhost:8080 에 뜨는 것까지만 확인한다.
+  Image로 만들어 실행하는 것은 다음 dockerfile 노트에서 한다.
+  # 이삿짐을 상자 하나에 다 싸 두면, 어느 집에서 풀어도 살림이 똑같다.
+
+
+
+1. Docker란?
+  인프라 구축시에 "정해진 버전의 OS, DB주소, .env, node.js, npm, config, app.js, assets, dependencies 등 모든 것"을 묶어서 하나로 패키징해주는 툴.
+  기존 VM          : 앱마다 OS를 통째로 띄우는 방식이라 무겁고 구동이 느리다.
+  Docker           : Dockerfile로 "Image"를 만들어 저장소에 올려 두고, 서버에서 내려받아 "Container"로 띄운다. OS를 통째로 띄우지 않아 빠르다.
+  저장소(Registry) : Image를 올려 두는 곳. 개인은 보통 Dockerhub, GitHub Packages를 쓴다.
+  띄우는 곳(서버)  : 회사 현장에서는 AWS, GCP, Azure 등을 쓴다. 이 클라우드들은 자기 저장소도 따로 가지고 있다.
+  # VM은 갈 때마다 집을 새로 짓는 것이고, Docker는 다 꾸며 둔 캠핑카를 끌고 가는 것이다.
+
+
+
+1. Docker는 마치 Git과 비슷하다.
+  Local(PC)에서 Dockerfile Image(Git)를 만든다. → Dockerhub(Github)에 Push한다. → Server(Azure)에서 Pull받아서 사용한다.
+  상세: 같은 docker의 dockerfile 노트 참조
+
+
+
+[Docker 설치]
+
+1. Docker 데스크톱앱을 설치 후 실행
+
+1. VSCode에 Docker Extension 설치
+  Dockerfile, docker-compose.yml 파일을 만들 때, 자동완성 기능을 사용할 수 있다.
+  # 요리를 시작하기 전에 가스레인지와 도마부터 들여놓는 일이다.
+
+
+
+[백엔드앱 만들기]
+
+1. 백엔드앱 폴더 만들고, express 설치
+  $ mkdir app1
+  $ cd app1
+  $ npm i express
+
+1. index.js 작성 : 아주 간단한 백엔드앱 만들기
+  const express = require('express');
+
+  const app = express();
+
+  app.get('/', (_req, res) => {
+    res.send('Hello World!');
+  });
+
+  app.listen(8080, () => {
+    console.log('Server is running on port 8080');
+  });
+
+1. 테스트
+  $ node index.js (= node .)
+  http://localhost:8080 접속
+  # 상자에 담기 전에, 담을 물건이 잘 켜지는지 먼저 확인한다.

@@ -1,0 +1,56 @@
+[라이브러리의 취약점 실무적 대응 절차]
+
+1. 한눈에
+  yarn v1 에서 취약점을 없애는 절차다. 용어는 같은 취약점대응 의 1번 노트, 조언과 다른 방법은 3번 노트에 있다.
+  순서 : yarn audit 으로 확인 → package.json 의 resolutions 에 "patched in" 버전 추가 → yarn → 다시 yarn audit. 없어질 때까지 반복한다.
+  "patched in" 이 No Patch Available 이면 대응할 수 없다. 라이브러리를 바꿔야 하므로 먼저 상부에 보고한다.
+  # 자전거 바퀴의 구멍을 찾아 때우고, 바람이 새지 않을 때까지 다시 확인하는 일이다.
+
+
+
+1. 라이브러리의 Vulnerability(취약점) 실무적 대응
+  yarn v1의 대응법이다.
+  Trivy 등에서 Critical 취약점을 허용하지 않아 PR 빌드가 실패하는 경우 등에도 다음과 같이 대응한다.
+  취약점 확인
+    $ yarn audit
+  취약점이 많을 경우는 critical 이상의 취약점을 필터링해서 다시 확인한다.
+    $ yarn audit --level critical
+  critical 취약점 항목의 "라이브러리명"과 "patched in" 버전을 확인하고, package.json 의 resolutions 에 추가한다.
+    예) "pbkdf2" 라이브러리의 "patched in" 이 >=3.1.3 이면
+      "resolutions": {
+        // ..., <- 기존의 resolutions 항목들
+        "pbkdf2": ">=3.1.3" // <- 추가
+      }
+    ※ 단, "patched in" 이 No Patch Available 이면 EOL 로 인해 대응이 불가하다.
+      라이브러리 자체를 다른 것으로 바꿔야 해서 공수가 커질 수 있고 선정도 필요하므로, 일단 먼저 상부에 보고한다.
+  yarn install 을 다시 실행한다.
+    $ yarn
+  다시 취약점을 확인한다.
+    $ yarn audit
+  취약점이 남아 있으면 package.json 의 resolutions 에 계속 추가한다. (아래는 예시)
+    {
+      "resolutions": {
+        "ws": ">=7.5.10",
+        "moment": ">=2.29.4",
+        "node-fetch": ">=2.6.7",
+        "semver": ">=7.5.2",
+        "braces": ">=3.0.3"
+      }
+    }
+  다시 확인한다. 모든 취약점이 없어질 때까지 반복한다.
+    $ yarn audit
+  yarn 사용 도중에 에러가 나거나 뭔가가 꼬였다면 의존성 캐시를 초기화한다.
+    $ rm -rf node_modules
+    $ yarn cache clean
+    $ yarn
+  # 구멍 난 부품의 이름과 고쳐진 버전을 메모지(resolutions)에 적어 주면, 다음 조립 때 그 버전으로 끼운다.
+
+
+
+1. (사용금지) yarn v2/v3 의 경우 (일반적 현장에서 아직 v1을 쓰므로 스킵)
+  주의점 : PnP 를 지원하는 라이브러리만 사용해야 하므로, 처음부터 yarn v2/v3 로 구축된 프로젝트에서만 사용하자.
+  yarn v2/v3 에서는 이 명령어로 상호작용적으로 업그레이드할 수 있다.
+  $ yarn upgrade-interactive
+  v2/v3 는 플러그인을 먼저 넣어야 이 명령이 생긴다. v4 부터는 기본으로 들어 있다.
+  $ yarn plugin import interactive-tools
+  # 새 공구는 새 공구에 맞춰 지은 집에서만 쓴다. 옛 집에 들고 오면 맞지 않는다.

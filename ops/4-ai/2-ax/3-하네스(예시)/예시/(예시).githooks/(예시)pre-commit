@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# pre-commit — git 이 커밋을 만들기 직전에 실행하는 훅.
+#
+# AI 가 커밋하든 사람이 커밋하든 똑같이 실행된다. 0 이 아닌 값으로 끝나면 커밋이 만들어지지 않는다.
+#   1. 기본 브랜치(main, master)에서의 커밋을 막는다
+#   2. 품질 게이트를 돌린다 (AI 가 PR 전에 돌리는 것과 같은 스크립트)
+#
+# 켜는 법 (저장소를 받은 사람마다 한 번):
+#   git config core.hooksPath .githooks
+
+set -uo pipefail
+
+branch="$(git symbolic-ref --short -q HEAD || true)"
+if [[ "$branch" == "main" || "$branch" == "master" ]]; then
+  echo "[pre-commit] ${branch} 에는 직접 커밋하지 않는다. git switch -c <작업 브랜치> 로 옮긴 뒤 커밋한다." >&2
+  exit 1
+fi
+
+bash .claude/skills/pr/sh/quality-gate.sh

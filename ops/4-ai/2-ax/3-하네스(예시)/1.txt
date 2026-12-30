@@ -1,0 +1,219 @@
+# .claude 폴더 구성 — 만드는 순서 / 필수·옵션 / 폴더별 내용물 / .claude 밖(.githooks·.github)
+(기준: app1-frontend/.claude 실물 + git 이력)
+(예시/ 폴더: 현장 자료의 고유 이름을 별칭으로 바꾸고 한국어로 옮긴 것. 실명이 보이면 같은 방식으로 가림)
+
+## 0. 먼저 구분: 이름이 정해진 것 vs 팀이 정한 것
+
+Claude Code가 이름으로 인식하는 것 (이름을 바꾸면 동작하지 않음)
+- CLAUDE.md (리포 루트)
+- .claude/settings.json / settings.local.json
+- .claude/skills/<이름>/SKILL.md
+- .claude/commands/*.md
+- .claude/agents/*.md
+- .claude/rules/*.md   ← 이 리포에는 없음. HQ 리포에서 사용
+
+팀이 정한 것 (이름은 자유, 다른 파일이 경로로 참조할 뿐)
+- .claude/hooks/      ← settings.json 의 command 경로가 가리킬 뿐, 폴더명은 약속
+- .claude/scripts/
+- .claude/work/   ← 이 예시에서는 docs/work/ 로 옮김 (★AGENTS.MD 의 약속과 같은 자리)
+- .claude/security-checklists/
+- .claude/venv/ , .claude/logs/ , .claude/_local/   ← 로컬 전용
+
+.claude 밖에 두는 것 (Claude Code 가 아니라 git · GitHub 이 읽음 → 4장)
+- .githooks/pre-commit      ← 폴더명은 약속. git config core.hooksPath 가 가리킬 뿐
+- .github/workflows/*.yml   ← GitHub 이 이 경로로 인식 (바꾸면 동작하지 않음)
+
+## 1. 만드는 순서 (이 리포가 실제로 밟은 순서)
+
+1) 2025-06-23  CLAUDE.md + .claude/settings.json
+   - 지도(어디에 뭐가 있는지)와 권한(allow/deny)부터
+2) 2025-06-29  .claude/work/
+   - 조사·계획을 파일로 남기는 자리
+3) 2025-12-27  .claude/skills/ + .claude/commands/   (같은 날)
+   - 반복되는 절차를 스킬로, 그 입구를 슬래시 커맨드로
+4) 2026-01-07  .claude/security-checklists/
+   - 특정 스킬(security-checklist)의 입력 데이터 자리
+5) 2026-02-15  skills/levelup
+   - 지적받은 내용을 lessons-learned.md 에 쌓는 피드백 루프
+6) 2026-04-22  .claude/agents/
+   - 스킬이 충분히 쌓인 뒤에 분업(서브에이전트)
+7) 2026-04-29  .claude/hooks/
+   - 문서로 안 지켜지는 규칙을 실행 전 차단으로 승격
+8) 2026-05-04  .claude/scripts/
+   - 스킬에 속하지 않는 공용 셸
+
+순서의 원리: 안내(읽힐 뿐) → 절차(스크립트로 고정) → 분업 → 차단(강제)
+- 약한 것부터 만들고, 같은 실수가 반복되는 지점만 강한 층으로 올림
+- 처음부터 훅으로 막으면 어디를 막아야 할지 근거가 없음
+- 차단 뒤의 마지막 층이 .claude 밖의 git 훅 · CI (커밋·머지 자체가 안 됨 → 4장)
+
+새 리포에서 처음부터 만든다면 (위 순서를 정리한 권장안)
+1) CLAUDE.md
+2) settings.json 의 permissions (deny 먼저)
+3) skills/ : commit-push, pr 처럼 매일 쓰는 절차부터
+4) commands/ : 스킬을 부르는 포인터
+5) hooks/ + settings.json 의 hooks : 실제로 사고가 난 지점만
+6) work/ : 조사·계획이 길어지기 시작하면
+7) agents/ : 한 컨텍스트에 안 담기는 조사 파이프라인이 생기면
+8) .githooks/pre-commit + .github/workflows/ci.yml : quality-gate.sh 가 생긴 뒤. 같은 스크립트를 부르기만 함
+
+만들 때 주의
+- 예시를 통째로 복사하지 않음. deny 목록과 스킬은 그 현장에서 사고가 났던 일의 기록 → 내 현장의 사고부터 넣음
+- 같은 규칙을 두 곳에 적지 않음 (CLAUDE.md 와 rules, 스킬과 커맨드 → 한쪽만 남김)
+
+## 2. 필수 / 옵션
+
+필수 (없으면 기반 엔지니어링이 성립하지 않음)
+- CLAUDE.md            : 매 세션에 자동 로드되는 유일한 문서
+- settings.json        : 권한·훅의 유일한 등록 지점
+- skills/              : 절차의 본체
+
+사실상 필수 (팀으로 쓰면 필요)
+- hooks/               : 강제력이 있는 유일한 층. 없으면 규칙은 전부 "부탁"
+- commands/            : 스킬만으로도 자동 발동되지만, 수동 호출 입구가 필요
+- .githooks/ + CI      : .claude 밖의 층. Claude 훅이 못 보는 "사람의 직접 커밋"까지 걸림 (4장)
+
+옵션 (규모·용도에 따라)
+- agents/              : 다단계 조사·구현 파이프라인이 있을 때만
+- work/                : 조사·계획을 파일로 인계할 때만
+- scripts/             : 스킬 밖 공용 셸이 있을 때만
+- rules/               : 경로별 규칙을 나눠 로드하고 싶을 때만
+- security-checklists/ : 해당 스킬 전용 데이터
+
+커밋하지 않는 것 (개인·로컬)
+- settings.local.json  : 개인 권한 허용 목록
+- venv/                : 스킬의 Python 스크립트용 가상환경 (Python 3.12)
+- logs/ , worktrees/ , _local/ , scheduled_tasks.lock   ← .gitignore 에 등록됨
+
+주의: "필수/옵션"은 Claude Code의 요구사항이 아님 (도구 자체는 어느 것도 강제하지 않음).
+위 구분은 이 리포의 운용을 기준으로 한 판단.
+
+## 3. 폴더별 내용물
+
+### settings.json  (추적됨, 1개)
+- hooks        : SessionStart / PreToolUse(Bash) / Stop → hooks/*.sh 경로 등록
+- permissions  : allow 37개 / deny 20개
+- 역할: 훅과 권한의 등록부. 훅 스크립트는 여기 등록돼야 실행됨
+
+### settings.local.json  (미추적)
+- 개인이 "항상 허용"한 명령 목록
+- 팀 공유 대상이 아님
+
+### skills/  (24개 스킬, 파일 93개)
+- 구성: .md 69 / .sh 17 / .py 4 / .json 2 / .yaml 1
+- 스킬 하나의 구조
+  - SKILL.md            : 판단 기준·사용법·종료 코드 계약 (frontmatter: name, description)
+  - sh/*.sh             : 결정적 절차 (6개 스킬이 보유)
+  - 보조 .md            : conventions.md, testing.md 등 필요할 때만 읽는 문서
+  - lessons-learned.md  : 지적 사항 축적 (12개 스킬이 보유)
+- 분류
+  - 개발 절차 : commit-push, pr, backmerge, cleanup-branches, release-strategy, qa-review
+  - 코드 규약 : frontend, nextjs-api, prisma, dbt, code-comments, ui-terminology
+  - 운영·조사 : interview-bug-investigation, log-collection, prod-error-watch,
+                gcp-monthly-error-report, incident-report
+  - 데이터 조작: company-settings-ops, custom-company-setup, interview-count-reset
+  - 메타     : levelup, work-logging, discovering-unknowns, security-checklist
+
+### commands/  (13개 .md)
+- backmerge, cleanup-branches, cm, pr, review, resolve-conflicts, qa-share,
+  levelup, prisma-migrate, incident-report,
+  error-investigate, qa-investigate, query-investigate
+- 두 종류
+  - 포인터형 : 본문이 "스킬 X 를 사용한다" 한 줄 (cm → commit-push)
+  - 라이프사이클형 : allowed-tools: Task 만 주고 에이전트 호출 순서만 규정 (*-investigate)
+
+### agents/  (10개 .md)
+- 지휘 : bug-analyst (opus, Task 보유), task-manager
+- 입력 정리 : qa-bug-parser, incident-parser
+- 로그 : qa-log-collector, log-collector, log-planter
+- 코드 : code-researcher
+- 구현 : test-implementer (Red), fix-implementer (Green)
+- 파일 하나 = 에이전트 하나. frontmatter 에 name / description / tools / model
+
+### hooks/  (4개 .sh)
+- session-start-git-status.sh : 세션 시작 시 브랜치·git status 주입
+- pr-base-guard.sh            : gh pr create 에 --base 가 없으면 거부
+- git-hook-bypass-guard.sh    : git 훅을 우회하는 명령(--no-verify 등)을 거부 (→ 4장)
+- worktree-hygiene.sh         : 종료 시 남은 브랜치·worktree 알림
+- 파일만 두면 동작하지 않음. settings.json 의 hooks 에 등록해야 함
+
+### scripts/  (1개)
+- cleanup-merged-branches.sh : cleanup-branches 스킬이 참조하는 공용 셸
+- 스킬 전용이면 skills/<이름>/sh/ 에, 공용이면 여기에
+
+### work/  (파일 317개)   ※ 이 예시에서는 docs/work/ 에 있음
+- README.md   : 문서 유형과 명명 규칙
+- _template/  : research.md / discussion.md / plan.md / bug.md
+- research/ 43 · discussion/ 29 · plan/ 147 · bug/ 88   (각각 연도 폴더 2025, 2026)
+- 파일명: YYYYMMDD-slug.md
+- 역할: 에이전트 간 인계 문서이자 PR 본문 「사양」 칸의 참조처
+
+### security-checklists/  (추적 1개)
+- sample.csv.example 만 커밋
+- 실제 *.csv 는 .gitignore (기업 고유 정보 포함 가능)
+
+### venv/  (미추적)
+- 스킬의 Python 스크립트 실행용. 리포 안에서 경로로 참조하는 파일은 없음
+
+## 4. .claude 밖의 마지막 층: .githooks / .github
+
+왜 한 겹 더 두는가
+- Claude 훅(hooks/)은 Claude Code 안에서만 돌고, 명령의 글자만 봄
+  → 사람이 터미널에서 직접 한 커밋, 모양을 바꾼 명령은 못 잡음
+- git 훅 · CI 는 "어떻게 커밋하려 했는가"가 아니라 "커밋하려는 내용이 검사를 통과하는가"를 봄
+- 둘 다 skills/pr/sh/quality-gate.sh 를 그대로 부름. 검사 기준은 한 곳에만 둠 (CI 용 검사를 따로 만들지 않음)
+  - 게이트의 순서 : diff-inspect(차이의 규약 검사) → format → type-check → lint → test. 하나라도 실패하면 거기서 멈춤
+  - test 는 내 PC 에서는 바뀐 파일에 관련된 것만, CI 에서는 전부 (스크립트가 CI=true 를 보고 정함)
+
+### .githooks/pre-commit  (git 훅. 내 PC 에서 커밋 직전)
+- git 이 커밋을 만들기 직전에 실행. 0 이 아닌 값으로 끝나면 커밋이 만들어지지 않음
+- 하는 일 2개 (차례대로)
+  - main / master 면 거부 : 이유와 다음 행동을 stderr 에 쓰고 exit 1
+  - 품질 게이트 실행      : bash .claude/skills/pr/sh/quality-gate.sh
+- 켜는 법 : git config core.hooksPath .githooks
+  - clone 한 사람마다 1회. 자동으로 켜지지 않음
+  - git 의 기본 자리 .git/hooks 는 커밋되지 않음 → 커밋되는 폴더를 가리키게 해서 팀이 같은 훅을 씀
+- 같이 해 둘 것
+  - chmod +x .githooks/pre-commit                (macOS · Linux 는 실행 권한이 있어야 훅으로 씀)
+  - .gitattributes 에 .githooks/* text eol=lf    (확장자가 없어 *.sh 규칙에 안 걸림. CRLF 면 bash 가 실행 못 함)
+- 건너뛸 수 있음 : git commit --no-verify / core.hooksPath 를 설정하지 않은 PC
+  - AI 쪽   : hooks/git-hook-bypass-guard.sh 가 --no-verify · core.hooksPath 변경을 거부
+  - 모든 쪽 : CI 가 GitHub 에서 같은 게이트를 다시 돌림
+- 주의
+  - 빨라야 함. 커밋마다 1분씩 걸리면 다들 --no-verify 를 쓰기 시작함
+  - 훅이 실패했을 때 --amend 금지. 커밋이 만들어지지 않았으므로 고친 뒤 새로 커밋
+- 대안 : lefthook (lefthook.yml + npx lefthook install). .githooks 와 같이 쓰지 않고 하나만 고름
+
+### .github/workflows/ci.yml  (CI. GitHub 의 기계에서 PR · push 마다)
+- 내 PC 의 설정, --no-verify, 꺼 둔 훅과 관계없이 돎 = 최종 판정
+- 지킬 것 3개
+  - 같은 스크립트 : run: bash .claude/skills/pr/sh/quality-gate.sh
+  - 권한 줄이기   : permissions: contents: read  (검사하는 워크플로에 쓰기 권한을 주지 않음)
+  - 액션 고정     : @v7 같은 태그는 나중에 다른 코드를 가리킬 수 있음
+                    → 워크플로 잠금 파일(lockfile), 안 되면 커밋 SHA  (uses: actions/checkout@<40자 SHA> # v7.0.1. 갱신은 Renovate)
+- 구성
+  - on          : pull_request (opened, synchronize, reopened, ready_for_review) + push (main)
+  - concurrency : 같은 브랜치의 검사가 겹치면 앞의 것을 취소 (cancel-in-progress: true)
+  - jobs        : quality-gate (checkout → setup-node 24 → corepack enable · pnpm install → 게이트)
+                  secret-scan  (gitleaks 로 커밋 기록 전체에서 키·토큰 탐지. fetch-depth: 0)
+- Draft PR 은 건너뜀 : if: github.event_name == 'push' || github.event.pull_request.draft == false
+  - 건너뛴 job 은 "성공"으로 표시됨. Draft 를 풀 때 다시 돌리는 것이 ready_for_review → types 에서 빼면 구멍
+- ci.yml 만으로는 검사가 실패해도 머지 버튼이 눌림 → 저장소 설정에서 막아야 닫힘
+  - Settings → Branches(또는 Rules) → main 보호 : PR 없는 직접 push 금지
+  - quality-gate , secret-scan 을 필수 검사(required status checks)로 지정
+- 주의
+  - gitleaks-action 은 Organization 리포에서 라이선스 키(GITLEAKS_LICENSE) 필요. 개인 계정 리포는 불필요
+  - CI 로그에 비밀값이 찍히지 않게 함 (환경변수를 통째로 출력하지 않음)
+  - 전체 테스트가 느리면 PR 에서는 관련 테스트만, main 에서 전체 (이 예시는 CI 에서 항상 전체)
+
+예시 파일의 이름
+- (예시).githooks/(예시)pre-commit , (예시).github/(예시)workflows/ci.(예시)yml
+- 이 노트 저장소의 진짜 훅 · 워크플로로 읽히지 않게 (예시)를 붙여 둠
+- 내 저장소로 옮길 때 .githooks/pre-commit , .github/workflows/ci.yml 로 이름을 되돌림
+
+## 5. 한 줄 요약
+
+- 순서 : CLAUDE.md·settings.json → skills·commands → agents → hooks → .githooks·CI
+- 필수 : CLAUDE.md, settings.json, skills/
+- 강제력 : .claude 안에서는 hooks/ 와 settings.json 의 deny 뿐 (나머지는 읽히는 문서). 그 밖에서 pre-commit → CI → 브랜치 보호
+- 커밋 여부 : settings.local.json, venv/, logs/ 는 커밋하지 않음

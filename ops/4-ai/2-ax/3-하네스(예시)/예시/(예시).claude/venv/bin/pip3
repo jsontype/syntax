@@ -1,0 +1,7 @@
+#!/Users/dev/Desktop/workspace/company1/app1-frontend/.claude/venv/bin/python3.12
+import sys
+from pip._internal.cli.main import main
+if __name__ == '__main__':
+    if sys.argv[0].endswith('.exe'):
+        sys.argv[0] = sys.argv[0][:-4]
+    sys.exit(main())

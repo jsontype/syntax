@@ -1,0 +1,104 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start-git-status.sh\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/worktree-hygiene.sh\""
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pr-base-guard.sh\""
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/git-hook-bypass-guard.sh\""
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(pnpm test:*)",
+      "Bash(pnpm run test:*)",
+      "Bash(pnpm type-check)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm format:*)",
+      "Bash(pnpm build)",
+      "Bash(pnpm dev)",
+      "Bash(pnpm storybook)",
+      "Bash(pnpm exec prisma generate)",
+      "Bash(pnpm exec prisma studio)",
+      "Bash(pnpm exec prisma db seed)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr list:*)",
+      "Bash(gh issue view:*)",
+      "Bash(gh issue list:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git branch:*)",
+      "Bash(git show:*)",
+      "Bash(git fetch:*)",
+      "Bash(git checkout:*)",
+      "Bash(git pull:*)",
+      "Bash(git merge:*)",
+      "Bash(git push:*)",
+      "Bash(grep:*)",
+      "Bash(sed:*)",
+      "Bash(sort:*)",
+      "Bash(uuidgen)",
+      "Bash(bash .claude/scripts/*.sh)",
+      "Bash(bash .claude/scripts/*.sh *)",
+      "Bash(bash .claude/skills/**/*.sh)",
+      "Bash(bash .claude/skills/**/*.sh *)",
+      "Bash(gcloud logging read *)",
+      "Bash(gcloud run revisions list *)",
+      "Bash(gcloud run services describe *)",
+      "Bash(gcloud auth list *)"
+    ],
+    "deny": [
+      "Bash(git rebase:*)",
+      "Bash(rm -rf:*)",
+      "Bash(sudo:*)",
+      "Bash(pnpm exec prisma migrate reset)",
+      "Bash(pnpm exec prisma db push)",
+      "Bash(pnpm generate-api)",
+      "Read(.env*)",
+      "Read(prisma/.env*)",
+      "Edit(.env*)",
+      "Bash(docker:*)",
+      "Bash(kubectl:*)",
+      "Bash(aws:*)",
+      "Bash(gcloud * delete *)",
+      "Bash(gcloud * destroy *)",
+      "Bash(gcloud run deploy *)",
+      "Bash(gcloud run services replace *)",
+      "Bash(git add -A:*)",
+      "Bash(git add .:*)",
+      "Bash(git add --all:*)",
+      "Bash(git reset --hard:*)"
+    ]
+  }
+}

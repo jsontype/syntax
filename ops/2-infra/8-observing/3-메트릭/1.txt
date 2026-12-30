@@ -1,0 +1,79 @@
+[메트릭: counter/gauge/histogram와 RED/USE 메소드]
+참조: https://prometheus.io/docs/introduction/overview/
+
+1. 한눈에
+  메트릭 유형 : counter(늘기만 한다) · gauge(오르내린다) · histogram(분포를 본다)
+  RED         : 서비스를 보는 세 지표. Rate · Errors · Duration
+  USE         : 리소스를 보는 세 지표. Utilization · Saturation · Errors
+  도구        : Prometheus 가 모으고 Grafana 가 그린다.
+  # 자동차 계기판이다. 달린 거리, 지금 속도, 속도가 어떻게 퍼져 있었는지를 숫자로 본다.
+
+
+
+[메트릭 유형] ★★
+
+1. counter
+  단조 증가만 하는 값 (총 요청 수, 총 에러 수)
+  값 자체보다 rate(), 즉 증가율로 본다.
+
+1. gauge
+  오르내리는 현재 값 (메모리 사용량, 동시 접속 수, 큐 길이)
+
+1. histogram
+  값의 분포 (응답 시간, 페이로드 크기)
+  버킷으로 집계 → p50/p95/p99 percentile 을 계산할 수 있다.
+  평균(avg)만 보면 tail latency(가장 느린 쪽의 지연)를 놓친다 → p99 를 본다.
+  # 만보기는 counter, 체온계는 gauge, 반 전체의 키를 줄 세운 표는 histogram 이다.
+
+
+
+[RED 메소드 (서비스 관점)] ★
+
+1. Rate     : 초당 요청 수
+1. Errors   : 실패한 요청 수(비율)
+1. Duration : 요청 처리 시간 분포 (p99)
+  요청 기반 서비스(API 서버)의 대시보드는 이 3개부터 시작한다.
+  프론트 출신 관점 : Core Web Vitals 의 서버판이라고 생각하면 된다.
+  # 식당으로 치면 손님 수, 잘못 나간 주문 수, 음식이 나오는 데 걸린 시간이다.
+
+
+
+[USE 메소드 (리소스 관점)]
+
+1. Utilization : 사용률 (CPU 70%)
+1. Saturation  : 포화도 (대기 큐, load average)
+1. Errors      : 에러 수 (디스크 I/O 에러 등)
+  CPU/메모리/디스크/네트워크 같은 리소스마다 이 3개를 확인한다.
+  RED 는 서비스, USE 는 인프라 — 역할이 다르다.
+  # 주방으로 치면 화구를 몇 개 쓰는지, 밀린 주문이 몇 장인지, 고장 난 화구가 있는지다.
+
+
+
+[Prometheus + Grafana 개념 골격]
+
+1. Prometheus
+  pull 방식 : 각 서비스의 /metrics 엔드포인트를 주기적으로 scrape(긁어 온다)
+  시계열 DB + PromQL 쿼리 언어
+  예: rate(http_requests_total{status="500"}[5m])
+
+1. 앱 계측
+  Go: prometheus/client_golang, Node: prom-client
+  HTTP 미들웨어로 요청 수/지연 histogram 을 자동 수집하는 것이 첫걸음이다.
+
+1. Grafana
+  Prometheus 를 데이터소스로 대시보드를 구성한다.
+  RED 3종을 서비스별 패널로 만드는 것부터 시작한다.
+
+1. 로컬 실습
+  $ docker compose up  # prometheus + grafana 컨테이너
+  http://localhost:9090 (Prometheus) / http://localhost:3000 (Grafana)
+  # 검침원(Prometheus)이 집집마다 계량기를 읽어 오고, 게시판(Grafana)에 그래프로 붙인다.
+
+
+
+[더 볼 것]
+
+1. 메트릭 vs 로그 vs 트레이스 (observability 3본기둥)
+1. cardinality 폭발 주의 (user_id 같은 고유값을 label 로 쓰지 말 것)
+1. 에러 추적 상세: 같은 observing 의 sentry 노트 참조
+1. 알람 설계 상세: 같은 observing 의 slo 노트 참조

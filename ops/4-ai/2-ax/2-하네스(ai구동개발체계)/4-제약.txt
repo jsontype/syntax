@@ -1,0 +1,19 @@
+[하네스의 제약 측 - hooks, 권한, 기밀 차단]
+참조: https://code.claude.com/docs/en/memory (2026-12 기준. 같은 /docs/en/ 아래의 hooks, permissions, sub-agents, sandboxing)
+참조: https://git-scm.com/docs/githooks · https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection
+
+1. 한눈에 ★★
+  # 규칙문서가 부탁이라면, 제약문서는 잠금장치. 부탁과 달리, 잊지 않는다.
+  제약: 모델이 무엇을 하려 하든 도구·git·서버가 실행을 거부하게 만든 장치.
+  이유: 규칙 파일이 있지만, 강제성이 없다. 그리고 규칙파일이 길수록 덜 지켜진다. 그래서 Hooks으로 확실히 제약을 건다.
+
+1. 훅: 도구 실행 직전·직후에 등록해 둔 명령을 자동으로 돌린다. 실행 전 훅이 거부하면 실행되지 않고 이유가 모델에게 간다.
+
+1. 막는 것: 
+  --no-verify로 푸시해서 lint 실패나, 취약점, type-check 등을 무시하기,
+  비밀 파일 편집(.env, 인증서, secrets),
+  검사 우회 플래그, 기본 브랜치 직접 커밋·푸시,
+  운영 환경 배포·삭제 등
+
+1. 적용되는 흐름의 예시:
+  lint 가 실패하자 AI 가 --no-verify 로 커밋하려 한다 → 훅이 거부한다. → CI 와 브랜치 보호가 막는다.

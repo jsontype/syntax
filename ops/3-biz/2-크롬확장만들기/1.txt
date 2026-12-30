@@ -1,0 +1,40 @@
+[Chrome Web Store용 앱 만들기]
+
+1. 한눈에
+  무엇 : Chrome Web Store 에 올릴 확장 프로그램을 만드는 절차 메모다.
+  순서 : 개발자 계정 활성화(1회 등록비 5달러) → manifest.json 작성 → 패키징
+  상태 : manifest.json 까지 적었다. 패키징부터는 참조 링크와 할 일만 있다.
+  # 장터에 좌판을 펴는 일이다. 자릿세를 먼저 내고, 좌판에 이름표(manifest.json)를 붙인다.
+
+
+
+1. 사전준비 : 5달러를 내고 크롬 개발자 계정 활성화하기
+  Chrome Web Store Developer Dashboard 에 접속해 구글 계정으로 로그인한다.
+  1회 등록비 5달러를 결제해야 개발자 계정이 활성화된다.
+  # 장터에 들어가는 입장료다. 한 번 내야 내 이름으로 좌판을 펼 자리가 생긴다.
+
+
+
+1. manifest.json 파일 작성
+  프로젝트 폴더를 만들고 manifest.json 을 반드시 넣는다.
+  정의하는 것 : 확장의 이름, 버전, 권한, 아이콘, 실행 파일 등
+  {
+    "manifest_version": 3,
+    "name": "My Extension",
+    "version": "1.0",
+    "description": "간단한 확장 프로그램",
+    "permissions": ["storage", "tabs"],
+    "action": {
+      "default_popup": "popup.html",
+      "default_icon": "icon.png"
+    }
+  }
+  # 좌판 앞에 세우는 이름표다. 가게 이름과 버전, 무엇을 써도 되는지를 적는다.
+
+
+
+1. 패키징부터 이어서 (미정리)
+  참조  : https://chatgpt.com/c/68d8e5db-1b14-8325-aa5c-94605b6efc24
+  할 일 : 테쥰 정리되면 새 레포를 파서 한번 만들어 본다.
+  확인  : https://chrome.google.com/webstore/devconsole/ 에서 비판매자 계정 설정?
+  # 여기부터는 아직 안 가 본 길이다. 지도에 물음표로 남겨 두고 다음에 채운다.

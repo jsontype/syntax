@@ -1,0 +1,56 @@
+[기술선정]
+
+1. Cursor VS Claude Code VS Codex + LiteLLM
+  Cursor가 유리한 경우: 강점은 프론트 UI 미세조절
+    특정 "폴더"를 끌어다놓고 일 시킬 때 좋다.
+  Claude Code가 유리한 경우: 강점은 프론트 JS 로직짜기
+    피그마, 노션, 컨플 등 "링크"를 그대로 던져주면서 일 시킬 때 좋다.
+  Codex + LiteLLM가 유리한 경우: 강점은 백엔드 Cli 활용
+    긴 호흡의 코딩이나 "백엔드, 인프라"에서 능력을 발휘한다.
+    * 건네는 것으로 고른다: 폴더면 Cursor, 링크면 Claude, 백엔드·인프라의 긴 작업이면 Codex.
+
+1. Frontend 기술선정
+  - UI 라이브러리/프레임워크: React, Vue, Angular 등
+  - Build 도구: Vite, Webpack, Parcel 등
+  - CSS 프레임워크: TailwindCSS, Bootstrap, Bulma 등
+  - UI 컴포넌트 라이브러리: DaisyUI, HeadlessUI, Radix UI, Flowbite 등
+  - 상태 관리 라이브러리: Redux, MobX, Zustand 등
+  - 라우팅 라이브러리: React Router, Vue Router, Angular Router 등
+  - 테스트 프레임워크: Jest, Mocha, Playwright, Cypress, Selenium 등
+  - 번들링 및 최적화 도구: Rollup, esbuild, Terser 등
+  - 번역 및 국제화 라이브러리: i18next, react-intl, vue-i18n 등
+  - 접근성(A11y) 도구: axe-core, react-axe, vue-a11y 등
+  - 성능 모니터링 및 분석 도구: Lighthouse, Web Vitals, Sentry 등
+  - 웹 접근성(A11y) 및 SEO 최적화 도구: Google Lighthouse, Screaming Frog, Ahrefs 등
+
+1. Backend 기술선정
+  - 서버 프레임워크: Express.js, Koa.js, NestJS 등
+  - 데이터베이스: PostgreSQL, MySQL, MongoDB, Redis 등I
+  - ORM/ODM: Sequelize, TypeORM, Mongoose 등
+  - 인증 및 권한 관리: Passport.js, Auth0, Firebase Authentication 등
+  - API 문서화 도구: Swagger, Postman, Redoc 등
+  - 테스트 프레임워크: Mocha, Chai, Jest 등
+  - 로깅 및 모니터링 도구: Winston, Morgan, Sentry 등
+  - 캐싱 및 성능 최적화 도구: Redis, Memcached 등
+  - 배포 및 호스팅 서비스: AWS EC2, Heroku, DigitalOcean 등
+
+1. Infra 기술선정
+  - 클라우드 서비스: AWS, Azure, Google Cloud Platform 등
+  - 컨테이너화 및 오케스트레이션: Docker, Kubernetes, OpenShift 등
+  - CI/CD 도구: Jenkins, GitHub Actions, GitLab CI/CD 등
+  - 모니터링 및 로깅 도구: Prometheus, Grafana, ELK Stack 등
+  - 네트워크 및 보안 도구: Nginx, HAProxy, Let's Encrypt 등
+  - 스토리지 솔루션: Amazon S3, Google Cloud Storage, Azure Blob Storage 등
+  - 서버리스 아키텍처: AWS Lambda, Azure Functions, Google Cloud Functions 등
+  - 웹 보안 도구: OWASP ZAP, Snyk, npm audit 등
+  - 웹 애플리케이션 성능 최적화 도구: Webpack Bundle Analyzer, Source Map Explorer 등
+  - 웹 애플리케이션 배포 및 호스팅 서비스: Vercel, Netlify, AWS Amplify 등I
+  - 웹 애플리케이션 모니터링 및 로깅 도구: LogRocket, Sentry, Datadog 등
+
+1. Flow
+  - 기술 선정 후, 각 기술 스택에 맞는 프로젝트 구조 설계
+  - 프론트엔드와 백엔드 간의 API 설계 및 통신 방식 결정
+  - 데이터베이스 스키마 설계 및 초기 데이터 마이그레이션 계획 수립
+  - CI/CD 파이프라인 구축 및 자동화 테스트 설정
+  - 모니터링 및 로깅 설정을 통해 실시간 성능 및 오류 추적 가능하도록 구성
+  - 배포 전략 수립 및 클라우드 환경에 맞는 인프라 구성

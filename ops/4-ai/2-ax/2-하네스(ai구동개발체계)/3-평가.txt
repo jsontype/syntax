@@ -1,0 +1,42 @@
+[하네스의 평가 측 - 게이트]
+참조: https://code.claude.com/docs/en/hooks-guide (편집 직후 훅. 2026-12 기준) · https://git-scm.com/docs/githooks · https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
+참조: https://www.typescriptlang.org/docs/handbook/compiler-options.html · https://eslint.org/docs/latest/use/command-line-interface · https://vitest.dev/guide/cli · https://playwright.dev/docs/test-cli · https://docs.npmjs.com/cli/v11/commands/npm-audit · https://github.com/gitleaks/gitleaks
+
+1. 한눈에 ★★
+  게이트: 통과 못 하면 다음 단계로 못 가는 자동 검사.
+  이유: AI 는 실행해 보지 않고도 "됐다"고 답한다.
+  # 숙제를 냈으면 채점이 있어야 한다. "다 했어요"는 채점이 아니다.
+
+1. 평가 파일
+  skills/testing.md 같은 파일안에 게이트를 설정한다.
+  테스트 피라미드 (층, 테스트 범위, 실행 타이밍):    
+    E2E(End-to-End): 최상층, 릴리즈브랜치에 머지할 때(=CI를 돌릴 때), 취약점 대응 후(마이너 이상), 최적화 대응 후, 전체에 영향 가는 큰 기능 업데이트 후
+    > 단위 테스트(Unit Test): 머지할 때(=CI를 돌릴 때)
+    > 취약점 스캔(Vulnerability Scan): PR 만들 때
+    > 타입 검사(Type Check): 푸시마다
+    > lint와 format(eslint, prettier): 커밋마다
+
+1. 다섯 게이트에서 각각 테스트 하는 것
+  - E2E: 사용자가 하듯 처음부터 끝까지 눌러 본다(end-to-end). 화면에서 DB 까지 흐름이 끊긴 것을 잡는다. 느려서 드문 경계 조건은 못 잡는다. 예) playwright test
+  - jest: 함수·모듈 하나의 동작과 회귀(고친 곳 옆이 깨진 것)를 잡는다. 부품 사이의 연결은 못 잡는다. 예) vitest run
+  - 취약점 스캔: 알려진 취약점이 있는 의존성과 코드에 든 비밀값을 잡는다. 권한 설계의 실수는 못 잡는다. 예) npm audit --audit-level=high, gitleaks git
+  - type-check: 없는 속성, 틀린 인자, null 일 수 있는 값을 잡는다. 타입은 맞는데 계산이 틀린 것은 못 잡는다. 예) tsc --noEmit
+  - lint와 format: 규칙 위반과 흔한 실수(안 쓰는 변수, 빠뜨린 await, 금지한 import)를 잡는다. 요구사항과 다른 동작은 못 잡는다. 예) eslint , prettier
+
+1. ★ 검사는 스크립트 하나에 적는다(판단은 문서에, 정해진 절차는 스크립트에)
+  # 정답지를 한 장만 둔다. 반마다 다른 정답지로 채점하면 같은 답이 맞기도 하고 틀리기도 한다.
+  skills/pr/quality-gate.sh:
+    set -euo pipefail 다음에 "npm run typecheck, npm run lint, npm test" 등을 차례로 부른다 (이름은 package.json 의 scripts 에 팀이 정한다)
+    하나라도 실패하면 거기서 멈추고 0 이 아닌 코드로 끝난다.
+      bash scripts/gate.sh 로 돌리고 echo $? 로 종료 코드를 본다.
+  부르는 곳: 사람과 AI(완료 조건의 검증 명령) / git 훅(pre-commit, pre-push) / CI(run: bash scripts/gate.sh). 최종 판정은 CI 가 한다(git 훅은 --no-verify 로 건너뛸 수 있다)
+  husky랑 다른 점은, pre-commit 같은 정해진 단계가 아니라, ai가 이것을 "프롬프트로 개발하는 단계"에서 해준다는 점이다. 둘다 걸어주면 더 좋긴 하다.
+
+1. 게이트 결과를 AI 에게 되돌리는 루프
+  순서: AI 가 고친다 → 게이트 → 실패하면 출력(파일, 줄, 메시지)을 그대로 준다 → 다시 고친다 → 통과하면 작업 문서의 「증거」에 붙인다.
+  되돌리는 길: AI 가 직접 스크립트를 돌린다 / 편집 직후 훅(Claude Code 는 종료 코드 2 면 stderr 가 모델에게 간다) / CI 로그를 AI 가 읽는다.
+  제한: 같은 실패가 되풀이되면(예: 3번) 멈추고 보고한다. 금지는 테스트 삭제, skip 표시, 기대값을 실제 값에 맞추기, 검사 규칙 끄기. 출력은 실패한 부분만.
+  # 시험지에 빨간 줄을 그어 돌려준다. 어디가 틀렸는지 보여야 고친다.
+
+1. 작동 흐름 예시
+  단위 테스트 2건이 실패하자 AI 가 기대값을 바꾸려다 금지 규칙에 걸려 보고한다. -> 사람이 보니 구현이 틀렸다. -> PR 의 CI 가 같은 gate.sh 로 통과한다.

@@ -1,0 +1,83 @@
+[WHERE - 필터와 같이 쓰기]
+
+1. 이번 단계 요약
+  일반 컬럼을 같이 둔다. → WHERE로 범위를 좁힌다. → 그 안에서 거리로 정렬한다.
+  # 전교생이 아니라 "우리 반 안에서" 나와 가장 가까이 앉은 친구를 찾는 단계다.
+
+1. 필터 검색 정의
+  필터 검색이란, WHERE로 범위를 먼저 좁히고 그 안에서 가까운 벡터를 찾는 검색이다.
+  실무의 벡터 검색에는 거의 항상 조건이 붙는다.
+    이 유저의 문서 중에서만 / 이 카테고리 안에서만 / 공개된 글 중에서만
+  pgvector는 벡터가 보통 테이블의 컬럼이라서, 보통 SQL의 WHERE를 그대로 쓴다.
+    이것이 전용 벡터DB 대신 pgvector를 고르는 큰 이유다.
+  # 도서관 전체가 아니라 "동화책 코너 안에서" 이 책과 비슷한 책을 찾는 것이다.
+
+1. app1/schema.sql 수정: category 컬럼과 인덱스를 추가한다.
+  -- 다시 실행해도 되도록 먼저 지운다.
+  DROP TABLE IF EXISTS items;
+
+  -- 1. 일반 컬럼(category)을 추가한다. 벡터 컬럼과 한 테이블에 같이 둔다.
+  CREATE TABLE items (
+    id bigserial PRIMARY KEY,
+    name text NOT NULL,
+    category text NOT NULL,
+    embedding vector(3)
+  );
+
+  INSERT INTO items (name, category, embedding) VALUES
+    ('사과',   '과일', '[0.9, 0.1, 0.0]'),
+    ('바나나', '과일', '[0.8, 0.2, 0.1]'),
+    ('강아지', '동물', '[0.1, 0.9, 0.1]'),
+    ('고양이', '동물', '[0.2, 0.8, 0.0]'),
+    ('자동차', '탈것', '[0.0, 0.1, 0.9]'),
+    ('자전거', '탈것', '[0.1, 0.2, 0.8]'),
+    ('말',     '동물', '[0.0, 0.6, 0.5]');
+
+  -- 2. 필터에 쓰는 컬럼에는 보통의 B-tree 인덱스를 건다.
+  CREATE INDEX idx_items_category ON items (category);
+
+1. app1/query.sql 수정
+  -- 3. 필터 없이 찾는다. "탈것 같은 것" = [0,0,1]
+  SELECT name, category FROM items ORDER BY embedding <=> '[0,0,1]' LIMIT 2;
+
+  -- 4. WHERE로 범위를 좁힌 다음, 그 안에서 가까운 순서로 뽑는다. (동물 중에서만)
+  SELECT name, category FROM items
+  WHERE category = '동물'
+  ORDER BY embedding <=> '[0,0,1]'
+  LIMIT 2;
+
+  -- 5. GROUP BY도 그대로 된다. 카테고리마다 [0,0,1]에 가장 가까운 거리
+  SELECT category, round(min(embedding <=> '[0,0,1]')::numeric, 3) AS nearest
+  FROM items
+  GROUP BY category
+  ORDER BY nearest;
+
+1. 테스트
+  $ cd app1
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f schema.sql
+  $ psql postgresql://postgres:secret@localhost:5433/postgres -f query.sql
+  결과
+    name   | category
+    자동차 | 탈것
+    자전거 | 탈것
+
+    name   | category
+    말     | 동물
+    강아지 | 동물
+
+    category | nearest
+    탈것     | 0.006
+    동물     | 0.360
+    과일     | 0.880
+  # 같은 질문을 한 번은 전교생에게, 한 번은 "동물 반"에게만 물어보는 것이다.
+
+1. 읽는 법: 결과
+  같은 질문 벡터 [0,0,1] 인데, 필터를 붙이면 결과가 자동차·자전거에서 말·강아지로 바뀐다.
+  "동물 중에서 가장 탈것 같은 것"이 말이라는 결과가 나온 것이다.
+  nearest: 카테고리마다 [0,0,1]에 가장 가까운 거리다. GROUP BY도 그대로 된다.
+  # "제일 빠른 친구"를 물으면 육상부가 나오지만, "우리 반에서"를 붙이면 우리 반 친구가 나온다.
+
+1. 주의
+  필터에 쓰는 컬럼에는 보통의 B-tree 인덱스를 건다. (schema.sql의 2번)
+  벡터 인덱스까지 걸면 필터 때문에 결과가 모자랄 수 있다. (중급의 필터와-인덱스 단계에서 본다)
+  # 반 번호표가 붙어 있어야 "우리 반만 모여라"를 빨리 할 수 있다.

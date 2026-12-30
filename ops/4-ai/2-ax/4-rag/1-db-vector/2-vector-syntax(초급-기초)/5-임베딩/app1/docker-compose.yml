@@ -1,0 +1,8 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16-trixie
+    container_name: pgvector
+    environment:
+      POSTGRES_PASSWORD: secret
+    ports:
+      - "5433:5432"

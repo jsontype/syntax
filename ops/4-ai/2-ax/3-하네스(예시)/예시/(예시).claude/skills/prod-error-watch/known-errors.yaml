@@ -1,0 +1,559 @@
+# 운영 에러 기존 패턴 정의(prod-error-watch 스킬)
+#
+# - match: 정규식. aggregate_errors.sh 가 계층별로 정규화한 메시지 문자열에 대해 평가한다
+#   - server 계층: textPayload(앞 500자)
+#   - http 계층:   "<METHOD> <PATH> <STATUS>" 형식(예: "POST /api/ai-backend/api/interview_response 504")
+#   - client 계층: action_type + 에러 메시지의 연결
+# - blocking: 후보자가 면접을 시작/지속할 수 없게 될 수 있는지(Slack 게시에서 개별 session_id 를 표시하는 기준)
+# - 초기 데이터는 docs/work/bug/2026/20260607-web-prod-error-aggregation.md(2026-06-07 집계·675건)에서 이식
+#
+# 신규 패턴을 추가할 때는 id / match / layer / category / blocking / since 를 필수로 한다.
+# 커밋은 사용자가 의뢰할 때만.
+
+patterns:
+  # ===== ① server 계층(textPayload: NextAuth / SSR stderr)=====
+  - id: cognito-auth-fail
+    match: 'NotAuthorizedException: Incorrect username or password'
+    layer: server
+    category: login
+    cause: 로그인 실패(Cognito·사용자 입력 기인)
+    blocking: false
+    since: 2026-06-07
+    note: 6/7 집계에서 301건. 시스템 이상은 아니다
+
+  - id: cognito-password-reset
+    match: 'PasswordResetRequiredException'
+    layer: server
+    category: login
+    cause: 비밀번호 재설정 요구
+    blocking: false
+    since: 2026-06-07
+
+  - id: server-action-version-skew
+    match: 'Failed to find Server Action'
+    layer: server
+    category: deploy
+    cause: 배포 세대 불일치(오래된 탭 / 캐시)
+    blocking: false
+    since: 2026-06-07
+    note: 새로고침으로 해소. 릴리스 직후에 늘어나는 것은 정상
+
+  - id: ssr-window-undefined
+    match: 'ReferenceError: window is not defined'
+    layer: server
+    category: ssr-bug
+    cause: SSR 시의 window 참조
+    blocking: false
+    since: 2026-06-07
+    note: 코드 버그. 증가하면 발생 위치를 특정한다
+
+  # ===== ② http 계층(HTTP 5xx 요청 로그)=====
+  - id: synthesize-speech-5xx
+    match: '/api/ai-backend/api/synthesize_speech (500|503)'
+    layer: http
+    category: backend-5xx
+    cause: ai-backend 의 음성 합성 실패(TTS)
+    blocking: true
+    since: 2026-06-07
+    note: 6/7 집계에서 41건. 면접 중 음성이 나오지 않는다
+
+  - id: interview-response-5xx
+    match: '/api/ai-backend/api/interview_response (500|504)'
+    layer: http
+    category: backend-5xx
+    cause: ai-backend 의 응답 생성 지연·실패
+    blocking: true
+    since: 2026-06-07
+    note: 6/7 집계에서 26건. 면접 중에 VH가 응답하지 않는다
+
+  - id: quality-monitor-5xx
+    match: '/api/quality-monitor/quality 500'  # web 경유(/api/ai-backend/...)와 api 직접 URL 양쪽에 부분 일치
+    layer: http
+    category: backend-5xx
+    cause: 품질 모니터링 API 실패
+    blocking: false
+    since: 2026-06-07
+    note: 면접 진행 자체는 계속된다
+
+  - id: feedback-report-5xx
+    match: '/api/ai-backend/api/feedback_report/generate (500|504)'
+    layer: http
+    category: backend-5xx
+    cause: 피드백 리포트 생성 지연·실패. 지원자용 리포트를 생성하지 못해 랜딩 화면이 장시간 로딩되거나 표시되지 않음
+    blocking: true
+    since: 2026-06-07
+    note: '2026-06-21 blocking:false→true 재분류(랜딩 화면 멈춤 = 지원자 영향). 권장 CS 조작=지원자용 리포트 재분석. Gemini 혼잡이 원인이면 회복되기도 하므로 서브에이전트가 미회복을 확인했을 때만 @here/스레드. session_id가 body 쪽에 있어 스크립트로 못 가져오는 경우가 있으므로 서브에이전트가 원시 로그에서 확정'
+
+  - id: interview-summary-5xx
+    match: '/api/interview_summary (500|504)'
+    layer: http
+    category: backend-5xx
+    cause: 요약 생성 지연(504)·실패(500). 기업용 리포트를 생성하지 못해 최신 리포트를 제출/열람할 수 없음. 500은 커스텀 기업의 요약 설정 누락(interview-summary-config-not-found)에서 비롯되기도 함
+    blocking: true
+    since: 2026-06-07
+    note: '2026-06-21 blocking:false→true 재분류(기업용 리포트 생성 불가). 권장 CS 조작=기업용 리포트 재분석. 단, config 누락(interview-summary-config-not-found 동시 발생)이 직접 원인이면 CS 재분석으로는 고쳐지지 않으며 dev 대응(config 배치) 필요. 서브에이전트가 직접 원인과 미회복을 판정. 부분 일치로 web 경유·api 직접 양쪽의 500/504를 잡는다'
+
+  - id: report-status-500
+    match: '/api/feedback/.* 500'
+    layer: http
+    category: web-api
+    cause: 리포트 상태 조회 실패
+    blocking: false
+    since: 2026-06-07
+
+  - id: upload-video-chunk-500
+    match: '/api/upload-video-chunk 500'
+    layer: http
+    category: recording
+    cause: 녹화 청크 업로드 실패
+    blocking: false
+    since: 2026-06-07
+    note: 누적되면 동영상 리포트 누락(concat 실패)으로 이어진다. 건수 주시
+
+  # ===== ③ client 계층(action-log: action_type=error / dialogue-request-error)=====
+  - id: device-not-found
+    match: 'Requested device not found'
+    layer: client
+    category: camera-device
+    cause: 카메라/마이크를 단말에서 찾을 수 없음
+    blocking: true
+    since: 2026-06-07
+    note: 면접 시작 불가. 단말 기인이 중심이지만 건수 주시
+
+  - id: video-source-start-fail
+    match: 'Could not start video source'
+    layer: client
+    category: camera-device
+    cause: 카메라 기동 실패(다른 앱의 점유·드라이버 등)
+    blocking: true
+    since: 2026-06-07
+
+  - id: video-source-timeout
+    match: 'Timeout starting video source'
+    layer: client
+    category: camera-device
+    cause: 카메라 기동 타임아웃
+    blocking: true
+    since: 2026-06-07
+
+  - id: device-in-use
+    match: 'Device in use'
+    layer: client
+    category: camera-device
+    cause: 카메라를 다른 앱이 점유
+    blocking: true
+    since: 2026-06-07
+
+  - id: permission-denied
+    match: 'Permission denied|Permission dismissed|not allowed by the user agent'
+    layer: client
+    category: permission
+    cause: OS/브라우저의 카메라·마이크 권한 거부
+    blocking: true
+    since: 2026-06-07
+    note: 단말 기인이 중심. 면접은 시작할 수 없다
+
+  - id: react-419
+    match: 'Minified React error #419'
+    layer: client
+    category: react
+    cause: Suspense 중단(서버 렌더링 중의 에러)
+    blocking: false
+    since: 2026-06-07
+    note: 증가 추세가 되면 조사
+
+  - id: mediapipe-wasm-crash
+    match: 'memory access out of bounds|Aborted\(native code called abort\(\)\)|Aborted\(Module\.arguments has been replaced'
+    layer: client
+    category: mediapipe-wasm
+    cause: MediaPipe 가상 배경 WASM 크래시
+    blocking: false
+    since: 2026-06-07
+    note: PR #4262(2026-06-07 rev 00313)로 지혈 완료. 재발하면 즉시 보고
+
+  - id: create-image-bitmap
+    match: "Failed to execute 'createImageBitmap'"
+    layer: client
+    category: video-frame
+    cause: 영상 프레임 폭 0에서의 비트맵 생성 실패
+    blocking: false
+    since: 2026-06-07
+
+  - id: failed-to-fetch
+    match: 'Failed to fetch'
+    layer: client
+    category: network
+    cause: 통신 실패(회선·타이밍 기인)
+    blocking: false
+    since: 2026-06-07
+
+  - id: script-error
+    match: '^Script error'
+    layer: client
+    category: unknown
+    cause: 크로스 오리진이라 상세 불명
+    blocking: false
+    since: 2026-06-07
+
+  - id: chunk-load-fail
+    match: 'Loading chunk .* failed'
+    layer: client
+    category: deploy
+    cause: 청크 로딩 실패(배포 세대 불일치·회선)
+    blocking: false
+    since: 2026-06-07
+    note: 새로고침으로 해소되는 경우가 많다
+
+  - id: dialogue-request-error
+    match: 'dialogue-request-error'
+    layer: client
+    category: backend-5xx
+    cause: interview_response 대상 통신 실패(http 계층의 5xx와 대응)
+    blocking: true
+    since: 2026-06-07
+    note: '면접 중에 VH가 응답하지 않는 사상의 클라이언트 측 관측. 추기(2026-06-19): 운영(web-00326-t8p 시점)은 PR #4437「최종 실패 시에만 출력」이 미배포. 구 코드는 매 재시도의 catch 에서 본 로그를 내므로 attempt:1 은 첫 재시도이며 최종 실패가 아니다. dialogue-request-retry 가 0건이고 attempt<maxRetries 이면 회복 완료일 가능성이 크다. statusCode:400+같은 시각의 interview-response-valueerror-empty-content(System B) 병발은 일시적 회복의 확도가 높아 일반 게시로 낮추는 판단 가능. #4437 배포 후에는 최종 실패(attempt>=maxRetries)만 본 로그=1건으로 진행 불가 1건으로 취급할 수 있다'
+
+  # ===== api-server 계층(ai-backend 의 로그. 2026-06-12 사이클#1 에서 추가)=====
+  - id: tts-ssml-badrequest
+    match: 'errorCode=CancellationErrorCode\.BadRequest\s+details=Connection was closed by the remote host\. Error code: 1007'
+    layer: api-server
+    category: tts
+    cause: Azure TTS 가 SSML 을 잘못된 XML 로 거부('。' unexpected token =이스케이프 부족 의심)
+    blocking: true
+    since: 2026-06-12
+    note: 6/12 08:18 JST 에 단일 후보자에게서 8연속 발생. 텍스트 기인으로 결정적으로 실패하므로 버그 조사 대상
+
+  - id: tts-service-timeout
+    match: 'errorCode=CancellationErrorCode\.ServiceTimeout\s+details=USP error: timeout waiting for the first audio chunk'
+    layer: api-server
+    category: tts
+    cause: Azure TTS(v1)의 만성적 ServiceTimeout(intermittent, 80초에 500으로 전환)
+    blocking: true
+    since: 2026-06-12
+    note: 이미 알려진 만성 사상. v2(Google) 이전으로 해소 전망. web 측 synthesize-speech-5xx 와 쌍으로 나온다
+
+  - id: tts-synthesis-failed-generic
+    match: 'Speech synthesis failed\. Reason: ResultReason\.Canceled|Exception occurred during speech synthesis|音声合成に失敗しました: ResultReason\.Canceled'
+    layer: api-server
+    category: tts
+    cause: Azure TTS 실패의 수반 로그(1회 실패당 3줄 나오는 범용 줄)
+    blocking: true
+    since: 2026-06-12
+    note: 원인 판정은 tts-ssml-badrequest / tts-service-timeout 쪽에서 한다. 건수는 실패 수의 3배
+
+  - id: synthesize-speech-5xx-api
+    match: 'POST /api/synthesize_speech (500|503)'
+    layer: http
+    category: backend-5xx
+    cause: ai-backend 직접 URL 에서 관측되는 음성 합성 500(web 측 synthesize-speech-5xx 와 동일 요청)
+    blocking: true
+    since: 2026-06-12
+    note: web 측과 이중 카운트가 되므로 집계 시에는 같은 시각의 중복에 주의
+
+  - id: interview-response-valueerror-empty-max
+    match: 'Value error: [0-9a-f-]+ max\(\) iterable argument is empty'
+    layer: api-server
+    category: backend-bug
+    cause: interview_response 처리 중의 max() 빈 이터러블 ValueError(400으로 반환되므로 5xx 감시에 걸리지 않음)
+    blocking: true
+    since: 2026-06-12
+    note: 6/11 company35_v2 에서 후보자 1명이 turn 31-32 에서 진행 불가. 클라이언트 측은 dialogue-request-error (400) 로 관측
+
+  - id: stt-v2-streaming-error
+    match: 'v2 streaming recognition error'
+    layer: api-server
+    category: stt
+    cause: Google STT v2 스트림 절단(대부분은 409 idle timeout 의 정상계 노이즈)
+    blocking: false
+    since: 2026-06-12
+    note: '말미의 예외로 분류: 409 Aborted=무해 / 500 RST_STREAM=일시적 / 400 InvalidArgument(청크 25600B 초과)=코드 버그이므로 증가하면 즉시 조사'
+
+  - id: stt-recognition-invalid-argument
+    match: 'Recognition error: \d+ Request contains an invalid argument'
+    layer: api-server
+    category: stt
+    cause: Google STT 가 잘못된 인수로 요청을 거부(음성 청크의 형식/크기 등)
+    blocking: false
+    since: 2026-06-15
+    note: stt-v2-streaming-error 의 InvalidArgument 계열과 뿌리가 같다. 단발이면 보통 재시도로 회복. 계속 증가하면 청크 분할 로직을 조사
+
+  - id: ws-send-after-close
+    match: 'WebSocket error: Cannot call "send" once a close message has been sent'
+    layer: api-server
+    category: stt
+    cause: STT 스트림 에러 후 WebSocket 클로즈 처리의 2차 에러
+    blocking: false
+    since: 2026-06-12
+    note: stt-v2-streaming-error 와 같은 시각에 나오는 수반 로그
+
+  - id: gemini-resource-exhausted
+    match: 'RESOURCE_EXHAUSTED'
+    layer: api-server
+    category: llm-quota
+    cause: Vertex AI Gemini 의 쿼터 고갈 (429)
+    blocking: false
+    since: 2026-06-12
+    note: 품질 모니터링 계열에서 발생. 면접 응답 생성 쪽에서 증가한 경우는 긴급도를 올린다
+
+  - id: quality-monitor-analyzer-fail
+    match: "品質分析・保存でエラー|アナライザータスク '.+' が .*秒後にエラー|Unexpected error: [0-9a-f-]+ 'truncation'"
+    layer: api-server
+    category: quality-monitor
+    cause: 품질 모니터링의 애널라이저 태스크 실패(LLM 기인이 중심)
+    blocking: false
+    since: 2026-06-12
+    note: 실패한 태스크의 결과 키 참조에서 KeyError → quality-monitor 500 으로 파급. 면접 진행에 영향 없음
+
+  - id: concat-videos-500
+    match: 'POST /api/ai-backend-video/api/concatenate_videos/concatenate_videos 500'
+    layer: http
+    category: recording
+    cause: 녹화 청크 결합 실패(청크 누락이 주원인인 경우가 많음)
+    blocking: false
+    since: 2026-06-12
+    note: 동영상 리포트 누락에 직결. 발생 시에는 upload-video-chunk 500 의 누적 여부를 확인
+
+  - id: client-load-failed
+    match: 'error: Load failed'
+    layer: client
+    category: network
+    cause: Safari 계열의 범용 fetch 실패 표기(회선·타이밍 기인)
+    blocking: false
+    since: 2026-06-12
+    note: Failed to fetch 의 Safari 판. 증가 추세만 주시
+
+  # ===== 2026-06-13 사이클#2 에서 추가 =====
+  - id: interview-summary-json-parse-fail
+    match: 'Failed to parse JSON from response text: Expecting value'
+    layer: api-server
+    category: summary
+    cause: 면접 요약 생성(_text_to_json)에서 LLM 응답이 빈 문자열이라 JSON 파싱 실패
+    blocking: false
+    since: 2026-06-13
+    note: 면접 후의 요약 생성에만 영향을 주고 진행은 저해하지 않는다. 빈 응답이 계속 증가하면 긴급도를 올린다
+
+  - id: interview-response-valueerror-empty-content
+    match: "Value error: [0-9a-f-]+ The content '' is empty after processing\\. Expected at least one non-empty line"
+    layer: api-server
+    category: backend-bug
+    cause: interview_response 처리에서 처리 후 콘텐츠가 빈 문자열이 되어 ValueError(400으로 반환되므로 5xx 감시에 걸리지 않음)
+    blocking: true
+    since: 2026-06-14
+    note: 6/14 14:02 JST 에 company2 에서 후보자 1명이 turn 12 에서 진행 불가. 기존 interview-response-valueerror-empty-max 와 같은 400-ValueError 계열이지만 문구가 다른 별도 패턴. 클라이언트는 dialogue-request-error(400) 로 관측
+
+  - id: interview-summary-empty-response
+    match: '^Original response text:'
+    layer: api-server
+    category: summary
+    cause: interview-summary-json-parse-fail 의 수반 로그(빈 LLM 응답 본문)
+    blocking: false
+    since: 2026-06-13
+    note: Failed to parse JSON 직후에 쌍으로 나온다. 건수 판정은 parse-fail 쪽에서 한다
+
+  # ===== 2026-06-15 사이클#12 에서 추가 =====
+  - id: llm-chain-invoke-fail-competency
+    match: 'Unexpected error: [0-9a-f-]+ Failed to invoke LLM chain'
+    layer: api-server
+    category: llm-quota
+    cause: competency_manager 의 LLM 체인 호출 실패. 면접 응답 생성 경로에서 Gemini 429 RESOURCE_EXHAUSTED 등이 직접 원인이 되어 interview_response 500 → dialogue-request-error 로 파급
+    blocking: true
+    since: 2026-06-15
+    note: 기존 gemini-resource-exhausted 는 품질 모니터링 계열(blocking:false). 본 패턴은 면접 진행을 멈추므로 blocking:true. 여러 세션으로 확대되면 긴급도를 high 로
+
+  - id: interview-response-5xx-api
+    match: 'POST /api/interview_response (500|504)'
+    layer: http
+    category: backend-5xx
+    cause: ai-backend 직접 URL 에서 관측되는 interview_response 500/504(web 경유 interview-response-5xx 및 client dialogue-request-error 와 동일 요청)
+    blocking: true
+    since: 2026-06-15
+    note: web 경유(/api/ai-backend/...)와 이중 카운트가 되므로 집계 시에는 같은 시각의 중복에 주의
+
+  - id: example-answers-task-fail
+    match: 'Example answers task failed: session_id='
+    layer: api-server
+    category: feedback-report
+    cause: 피드백 리포트의 example_answers_analyzer 에서 improvement dict 의 기대 키 누락(KeyError). 면접 후의 산출물 생성에만 영향
+    blocking: false
+    since: 2026-06-15
+    note: LLM 응답의 스키마 흔들림 기인의 코드 버그 의심. 증가하면 .get() 화 등으로 방어
+
+  - id: client-script-error-dot
+    match: 'error.*Script error\.'
+    layer: client
+    category: unknown
+    cause: 크로스 오리진이라 상세 불명인 client error(action_type=error + 'Script error.')
+    blocking: false
+    since: 2026-06-15
+    note: 기존 script-error 는 '^Script error' 앵커라 client 계층의 연결 문자열에 매치되지 않으므로 별도 추가. 단말/확장 기능 기인이 중심이며 비blocking
+
+  # ===== 2026-06-15 사이클#13 에서 추가 =====
+  - id: vtt-recognition-error
+    match: 'vtt-(network-)?error'
+    layer: client
+    category: stt
+    cause: 브라우저 Web Speech API(SpeechRecognition)의 음성 인식 클라이언트 측 에러(network / audio-capture 등)
+    blocking: false
+    since: 2026-06-15
+    note: vtt-error 와 vtt-network-error 는 동일 세션에서 쌍으로 나오는 경우가 있다. network/audio-capture 는 일시적인 것이 중심이며 보통은 자동 재기동으로 회복. 여러 실제 세션에 집중·계속 증가하면 조사
+
+  - id: save-session-fk-violation-csuser
+    match: 'Error occurred during save_session for requestIndex=.*ForeignKeyViolation.*interview_sessions_user_id_fkey'
+    layer: api-server
+    category: backend-bug
+    cause: save_session 의 interview_sessions INSERT 에서 user_id 가 users 테이블에 존재하지 않아 외래 키 제약 위반(관측값 user_id=cs_user 의 내부/CS 확인용 의사 사용자)
+    blocking: false
+    since: 2026-06-15
+    note: <0.05초에 즉시 실패·DB 장애가 아니다. cs_user 경유만 세션 미저장. 실제 후보자 UUID 로 빈발하면 인증 플로우 부정합으로 보고 긴급도를 올린다. FK 상세가 나오지 않는 다른 원인의 save_session 실패는 미분류로 다시 떠오름=안전 측
+
+  # ===== 2026-06-16 사이클#16 에서 추가 =====
+  - id: interview-summary-update-500-api
+    match: 'PUT /api/interview_summary/update/? 500'
+    layer: http
+    category: backend-5xx
+    cause: 면접 요약 갱신 엔드포인트의 500. 기업용 리포트를 갱신/제출할 수 없음(api-server 계층의 interview-summary-config-not-found와 동일 요청인 경우가 있음)
+    blocking: true
+    since: 2026-06-16
+    note: '2026-06-21 blocking:false→true 재분류(기업용 리포트 갱신 불가). 권장 CS 조작=기업용 리포트 재분석. config 누락이 직접 원인이면 dev 대응(config 배치). 같은 시각의 api-server FileNotFoundError와 쌍으로 나온다. 서브에이전트가 직접 원인과 미회복을 판정'
+
+  - id: interview-summary-config-not-found
+    match: 'Unexpected error: [0-9a-f-]+ app/yaml/interview_summary/[^ ]+/config\.yaml not found'
+    layer: api-server
+    category: summary
+    cause: InterviewSummaryService 초기화 시 대상 기업의 interview_summary 설정 YAML(app/yaml/interview_summary/{company}/config.yaml)을 찾지 못해 FileNotFoundError. 커스텀 기업의 요약 설정 배포 누락
+    blocking: false
+    since: 2026-06-16
+    note: 6/16 company20 에서 관측. 설정 누락 때문에 해당 기업의 모든 요약 갱신에서 결정적으로 재발(재시도로 회복 불가). config.yaml 추가로 해소. 신규 커스텀 기업의 설정 누락 검지에 유효
+
+  # ===== 2026-06-16 사이클#18 에서 추가 =====
+  - id: improvements-task-fail
+    match: 'Improvements task failed: session_id='
+    layer: api-server
+    category: feedback-report
+    cause: 피드백 리포트의 improvements_analyzer 태스크 실패. 직접 원인은 하위 Gemini 호출의 429 RESOURCE_EXHAUSTED → 빈 결과 참조로 list index out of range. 면접 후의 산출물 생성에만 영향
+    blocking: false
+    since: 2026-06-16
+    note: 기존 example-answers-task-fail 과 같은 계열의 feedback-report 비blocking. Gemini 429 의 물결과 뿌리가 같다. .get()/빈 값 가드로 방어하는 것이 바람직하다
+
+  - id: cognito-password-attempts-exceeded
+    match: 'NotAuthorizedException: Password attempts exceeded'
+    layer: server
+    category: login
+    cause: Cognito 의 로그인 연속 실패에 의한 계정 일시 잠금(사용자 입력 기인)
+    blocking: false
+    since: 2026-06-16
+    note: cognito-auth-fail 의 연속 실패의 연장. 다수의 별도 계정에서 빈발하면 무차별 대입 공격 의심으로 긴급도를 올린다
+
+  # ===== 2026-06-17 사이클#21 에서 추가 =====
+  - id: feedback-report-config-not-found
+    match: 'Unexpected error: [0-9a-f-]+ app/yaml/feedback/[^ ]+/config\.yaml not found'
+    layer: api-server
+    category: feedback-report
+    cause: FeedbackReportAnalyzer 초기화 시 대상 기업의 feedback 설정 YAML(app/yaml/feedback/{company}/config.yaml)을 찾지 못해 FileNotFoundError. 커스텀 기업의 리포트 설정 배포 누락
+    blocking: false
+    since: 2026-06-17
+    note: '#16 interview-summary-config-not-found 의 feedback 판(경로가 feedback 이라 별도 패턴). 6/17 company10_v2 에서 interview_summary 설정도 동시 누락. 설정 누락으로 결정적으로 재발(재시도로 회복 불가)·config.yaml 추가로 해소. 신규 커스텀 기업의 리포트 설정 누락 검지에 유효'
+
+  - id: feedback-report-generate-500-api
+    match: 'POST /api/feedback_report/generate/? 500'
+    layer: http
+    category: backend-5xx
+    cause: ai-backend 직접 URL에서 관측되는 feedback_report/generate 500. 지원자용 리포트를 생성하지 못해 랜딩 화면이 멈춤(web 경유 feedback-report-5xx와 동일 요청)
+    blocking: true
+    since: 2026-06-17
+    note: '2026-06-21 blocking:false→true 재분류. 권장 CS 조작=지원자용 리포트 재분석. web 경유(feedback-report-5xx)와 이중 카운트되므로 같은 시각의 중복에 주의. config 누락(feedback-report-config-not-found 동시 발생)이 직접 원인이면 dev 대응. 서브에이전트가 직접 원인과 미회복을 판정'
+
+  # ===== 2026-06-17 사이클#23 에서 추가 =====
+  - id: stt-recognition-internal-error
+    match: 'Recognition error: \d+ Internal error encountered'
+    layer: api-server
+    category: stt
+    cause: Google STT(speech_recognition_streaming._recognition_worker)가 서버 측 500 Internal error 를 반환했다. STT 백엔드의 일시적 에러
+    blocking: false
+    since: 2026-06-17
+    note: 기존 stt-recognition-invalid-argument(400)·stt-v2-streaming-error(409/500 RST_STREAM)와는 문구가 다른 500 계열. 단발은 재시도로 회복. 여러 실제 세션에 집중·계속 증가하면 STT 기반 장애로 보고 긴급도를 올린다
+
+  - id: quality-monitor-keyerror-generic
+    match: "Unexpected error: [0-9a-f-]+ '(fluence|relevance|specificity|truncation|[a-z_]+)'"
+    layer: api-server
+    category: quality-monitor
+    cause: quality_monitor_service.analyzer.format_results 가 품질 지표 키(fluence 등)를 참조할 때의 KeyError. 직전에 애널라이저 태스크가 Gemini 429 로 실패해 결과 키가 누락된 데 따른 하류 결과로 quality-monitor 500 에 파급
+    blocking: false
+    since: 2026-06-17
+    note: 기존 quality-monitor-analyzer-fail 은 'truncation' 만 있어 fluence 등 다른 지표 키를 포착할 수 없어 추가. Gemini 429 의 물결과 뿌리가 같으며 면접 진행에 영향 없음
+
+  # ===== 2026-06-18 사이클#30 에서 추가 =====
+  - id: gemini-genai-cancelled-499
+    match: "応答生成に失敗: Error calling model '[^']+' \\(CANCELLED\\): 499 CANCELLED"
+    layer: api-server
+    category: llm-quota
+    cause: Gemini GenAI OIDC 모델 호출이 클라이언트 측 취소(499 CANCELLED)로 중단. 대부분은 품질 모니터링/리포트 생성에서 Gemini 429 폭주 시 상류가 타임아웃으로 끊은 데 따른 수반. 호출원은 로그 인접의 analyzer/feedback traceback 으로 판정한다
+    blocking: false
+    since: 2026-06-18
+    note: 기존 gemini-resource-exhausted(429)와 뿌리가 같은 폭주 변형. 면접 본 응답(interview_response) 경로에서 본 패턴이 나온 경우에만 긴급도를 올린다(그때는 interview_response 5xx / dialogue-request-error 가 쌍으로 나온다)
+
+  - id: response-relevance-task-fail
+    match: 'Task response_relevance analyze failed: session_id='
+    layer: api-server
+    category: feedback-report
+    cause: 피드백 리포트의 response_relevance 애널라이저(base_analyzer) 태스크 실패. 직접 원인은 하위 Gemini 호출의 429/499. 면접 후의 산출물 생성에만 영향
+    blocking: false
+    since: 2026-06-18
+    note: 기존 example-answers-task-fail / improvements-task-fail 과 같은 계열(같은 base_analyzer 의 다른 애널라이저). Gemini 429 의 물결과 뿌리가 같음
+
+  # ===== 2026-06-18 사이클#31 에서 추가 =====
+  - id: feedback-report-update-500-api
+    match: 'POST /api/feedback_report/update/? 500'
+    layer: http
+    category: ops-benign
+    cause: 운영자의 수동 재분석 처리(curl 경유·과거 세션 대상)에서 feedback_report/update 가 500. 실제 사용자의 면접 플로우와는 무관한 예상 범위 내 노이즈
+    blocking: false
+    since: 2026-06-18
+    note: 2026-06-18 사용자 확인 완료「update 는 내 재분석 처리 로그이므로 문제없음」. userAgent=curl·dt=과거 날짜가 재분석의 서명. 신규/대응 필요로 취급하지 않는다. @here 대상 외
+
+  - id: feedback-report-session-data-not-found
+    match: 'Error occurred while retrieving session data: 404 .*dialogue_text_log\.json'
+    layer: api-server
+    category: ops-benign
+    cause: 운영자의 재분석 처리(feedback_report/update)에서 _get_session_data 가 transcript(dialogue_text_log.json)를 GCS datalake 에서 가져오다 404 NotFound. 재분석 대상 세션에 transcript 가 없는 경우 발생하는 예상 범위 내 노이즈로 feedback_report/update 500 에 파급
+    blocking: false
+    since: 2026-06-18
+    note: '2026-06-18 사용자 확인 완료「update 는 내 재분석 처리 로그이므로 문제없음」. feedback-report-update-500-api 와 동일 요청의 수반. gcs_utils.py 의 bucket_name 정보 줄·retrieving content 404·main.py:200 의 Unexpected error 404 traceback 도 동일 404 의 다중 출력. 신규/대응 필요로 취급하지 않는다. @here 대상 외'
+
+  # 위 feedback_report 재분석 404 의 수반 로그 3종(동일 404 의 다중 출력. 모두 ops-benign)
+  - id: feedback-report-gcs-key-info
+    match: 'GCS bucket_name: .*dialogue_text_log\.json'
+    layer: api-server
+    category: ops-benign
+    cause: 재분석 처리의 transcript 조회 시 gcs_utils 가 대상 키를 출력하는 정보 줄. feedback-report-session-data-not-found 의 수반
+    blocking: false
+    since: 2026-06-18
+    note: 운영자의 재분석 기인. 에러가 아니라 사전 로그. @here 대상 외
+
+  - id: feedback-report-gcs-retrieve-404
+    match: 'Error retrieving content from GCS: 404 .*dialogue_text_log\.json'
+    layer: api-server
+    category: ops-benign
+    cause: 재분석 처리에서 transcript(dialogue_text_log.json)를 GCS 에서 가져오다 404. feedback-report-session-data-not-found 의 수반(동일 404)
+    blocking: false
+    since: 2026-06-18
+    note: 운영자의 재분석 기인. @here 대상 외
+
+  - id: feedback-report-gcs-unexpected-404
+    match: 'Unexpected error: [0-9a-f-]+ 404 GET .*transcriptions'
+    layer: api-server
+    category: ops-benign
+    cause: 재분석 처리의 transcript 404 를 main.py:200 미들웨어가 Unexpected error 로 포착한 수반 로그(동일 404)
+    blocking: false
+    since: 2026-06-18
+    note: 운영자의 재분석 기인. 기존 quality-monitor-keyerror-generic(따옴표가 붙은 키)과는 다른 형태(404 GET)라 충돌하지 않는다. @here 대상 외
+
+  # ===== 2026-06-21 사이클#40 에서 추가 =====
+  - id: feedback-report-json-parse-fail
+    match: 'Failed to parse JSON from response text: Expecting .+ delimiter'
+    layer: api-server
+    category: feedback-report
+    cause: feedback_report 의 base_analyzer._text_to_json 에서 LLM 응답의 JSON 구문이 깨져 있어 파싱 실패(빈 응답이 아니라 Expecting ',' delimiter 등의 구문 파손). 하류에서 expected 키 누락→example-answers-task-fail 등에 파급
+    blocking: false
+    since: 2026-06-21
+    note: 기존 interview-summary-json-parse-fail 은 interview_summary 의 빈 응답(Expecting value)이라 별개. 본건은 feedback_report/analyzers/base_analyzer.py 의 구문 파손(delimiter). LLM 스키마 흔들림 기인이며 면접 후 산출물에만 영향·진행 저해 없음. 단발은 재시도로 회복될 전망. 증가하면 _text_to_json 의 방어(.get화/재시도) 검토

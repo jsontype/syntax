@@ -1,0 +1,36 @@
+[AWS: Amazon Web Service]
+
+1. 한눈에
+  용어 3개(EC2, S3, IAM)를 안다. → AWS 계정을 만든다. → EC2를 만들어 ssh로 들어간다.
+  → 그 안에 Node.js, Backend 앱, DB를 올리고 S3 Bucket을 만든다. → Frontend는 localhost에서 띄워 백엔드 API를 써 본다.
+  만드는 앱 : Counter App + File Upload / Download App (front-app1, back-app1)
+  # 내 방 컴퓨터 대신, 멀리 있는 큰 건물의 컴퓨터(EC2)와 창고(S3)를 빌려 쓰는 일이다.
+
+
+
+1. Core Terms
+  EC2 (Elastic Compute Cloud)          : Server Computer
+  S3 (Simple Storage Service)          : Cloud Drive
+  IAM (Identity and Access Management) : Role(사용자 권한)을 관리하는 서비스.
+
+
+
+[Counter App + File Upload / Download App]
+
+1. front-app1, back-app1 作成
+
+1. AWS login
+  awsdemo****@gmail.com 作成
+  https://aws.amazon.com/ko/
+  Root user password 作成して、加入
+
+1. EC2 작성
+  EC2 검색
+  인스턴스 기동 클릭
+  Amazon Linux 2023 AMI (Amazon Machine Image) 선택
+  새로운 키 페어 작성: key_pair_name.pem으로(=이름은 임의)
+  $ ssh -i "key_pair_name.pem" ec2-user@3.22.222.123(=Public IPv4 Address)
+  [ec2-user@ip-172-31-6-227 ~]$ <- 이게 지금 그니까 서버 컴퓨터 안의 터미널을 켠 상태.
+  여기에서, Node.js 설치, Backend 앱 기동, DB도 설치해서 관리한다.
+  그 다음、S3 Bucket Create하고, Backend and DB install하고, 기동해보기 -> Frontend localhost에서 기동해서 백엔드 API 사용해보기
+  # ssh 접속은 멀리 있는 컴퓨터의 키보드를 내 책상으로 끌어오는 것이다.

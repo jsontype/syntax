@@ -1,0 +1,32 @@
+[
+  {
+    "우선도": "상",
+    "고객 영향 유무": "유",
+    "발생 횟수": 4,
+    "에러 제목": "Gemini 2.5 Flash 쿼터 고갈(429 RESOURCE_EXHAUSTED)로 인한 면접 요약 생성 실패",
+    "요약": "app1-ai-backend 의 /v1/app0-live-summary/generate 가 Vertex AI gemini-2.5-flash 호출에서 429 를 연발하고, transient 재시도 후에도 회복하지 못해 500 을 반환. 8/7 13~18시, 8/10 13~15시에 집중되었고, 1요청당 여러 블록을 병렬 호출하므로 ERROR 로그가 대량 발생.",
+    "고객 영향 상세": "해당 시간대에 종료된 라이브 면접의 AI 요약·평가 지원이 생성되지 않음. api-prod 측에서 「Summary generation max retries exceeded」(history_id 548, 553) 가 발생했고, CS 의 재생성 조작도 8/10·8/12 에 실패.",
+    "대상 리소스": "Cloud Run: app1-ai-backend-prod",
+    "원인": "Vertex AI gemini-2.5-flash(asia-northeast1)의 공유 용량/쿼터 고갈. 요약 생성이 asyncio.gather 로 여러 블록을 동시에 요청하므로, 피크 시에 429 가 연쇄해 재시도 상한에 도달.",
+    "대책": "①Provisioned Throughput 계약 또는 global 엔드포인트/다른 리전으로의 fallback 구현 ②429 시 지수 백오프 연장과 블록 병렬도 제한 ③api-prod 의 동기 재시도(최대 20회)를 잡 큐로 전환해 뒤이어 자동 재생성 ④5xx rate 와 ERROR logs 의 이중 알림 발생을 정리(한쪽으로 집약)",
+    "최초 발생일(JST)": "2026/08/04",
+    "구분": "A. 로그 건수 알림(발생)",
+    "알림명(Cloud Monitoring 정책)": "[prod] Cloud Run/svc/app1-ai-backend-prod | ERROR logs count high(동시에 5xx rate high 알림도 발생)",
+    "비고/근거": "로그 건수: stderr 1,757건 / 5xx 245건 / Vertex AI 감사 로그 1,271건 / 발생일: 8/4(소량), 8/7, 8/10 / BigQuery 내보내기(logging_app)와 Vertex AI data_access 감사 로그로 확인."
+  },
+  {
+    "우선도": "하",
+    "고객 영향 유무": "",
+    "발생 횟수": 0,
+    "에러 제목": "Sora Cloud 녹화 업로드 SA 의 storage.buckets.get 권한 부족",
+    "요약": "sora-cloud-use SA(MinIO 클라이언트, Sora Cloud 측 IP)에서 storage.buckets.get 이 403. 8월에 1,145 건·18 일. 객체 업로드 자체는 성공하는 것으로 보인다.",
+    "고객 영향 상세": "없음(녹화 누락이 없는지는 확인 필요).",
+    "대상 리소스": "GCS: app0-live-interview-prod-datalake",
+    "원인": "MinIO 클라이언트의 BucketExists 확인에 필요한 storage.buckets.get 이 SA 에 부여되어 있지 않음(objectAdmin 계열만).",
+    "대책": "SA 에 storage.buckets.get 을 부여(roles/storage.legacyBucketReader 또는 최소 권한 커스텀 역할)해 감사 로그의 노이즈를 해소.",
+    "최초 발생일(JST)": "2026/08/03",
+    "구분": "C. 알림 대상 외(감사 로그 ERROR·참고)",
+    "알림명(Cloud Monitoring 정책)": "―(감사 로그이므로 알림 대상 외)",
+    "비고/근거": "발생 횟수: 알림 대상 외이므로 0 으로 기재 / 로그 건수: 감사 ERROR 1,145건 / 발생일: 8/3~8/28(18일) / user-agent: MinIO (linux; amd64) minio-go."
+  }
+]

@@ -1,0 +1,86 @@
+[LangGraph 준비하기]
+
+1. 이번 단계 요약
+  python 버전을 확인한다. → langgraph를 설치한다. → check.py를 실행해서 확인한다.
+  # 요리를 시작하기 전에 냄비가 있는지, 불이 켜지는지부터 보는 단계다.
+
+1. LangGraph 정의
+  LangGraph란, LLM 앱의 흐름을 그래프(노드와 화살표)로 짜는 파이썬 라이브러리다.
+  초급: LLM을 쓰지 않는다. API 키도 요금도 필요 없다. 그래프의 모양만 본다.
+  중급: 노드 안에 진짜 검색(fastembed)과 진짜 LLM(Claude)을 넣는다. API 키는 그때 준비한다.
+  일직선 RAG를 먼저 만들어 본 뒤에 보면 좋다. 상세: 같은 rag 묶음의 2-rag 노트 참조
+  # 기찻길 놀이판이다. 역(노드)과 선로(화살표)를 놓으면 기차가 그 길로 다닌다.
+
+1. 준비: 버전 (python 3.11 이상 + langgraph 1.3)
+  langgraph 1.3은 python 3.11부터 설치된다.
+    $ python --version
+  # 새 게임은 새 게임기에서만 돌아간다. 깔기 전에 게임기 버전부터 본다.
+
+1. 준비: app1/requirements.txt 생성
+  langgraph
+
+1. 준비: 설치
+  $ cd app1
+  $ pip install -r requirements.txt
+  langgraph 하나만 적어도 langchain-core, langgraph-checkpoint 처럼 같이 필요한 것이 함께 설치된다.
+  가상환경을 쓸 때 (권장)
+    $ python -m venv .venv
+    $ source .venv/bin/activate      (Windows PowerShell: $ .venv\Scripts\Activate.ps1)
+    $ pip install -r requirements.txt
+  단계마다 app1 폴더가 따로 있다. 가상환경을 하나 켜 둔 채로 폴더만 옮겨 다니면 다시 설치하지 않아도 된다.
+  # 책가방을 한 번 싸 두면 교실을 옮겨 다녀도 다시 쌀 필요가 없다.
+
+1. app1/check.py 생성: 설치가 됐는지 확인한다.
+  from importlib.metadata import version
+  from typing import TypedDict
+
+  from langgraph.graph import StateGraph, START, END
+
+  # 1. 설치된 버전을 확인한다.
+  print("langgraph", version("langgraph"))
+
+
+  # 2. State : 그래프 전체가 공유하는 데이터의 모양
+  class State(TypedDict):
+      text: str
+
+
+  # 3. Node : State를 받아서 바뀐 부분만 돌려주는 함수
+  def hello(state: State):
+      return {"text": state["text"] + " langgraph"}
+
+
+  # 4. 그래프를 조립한다. START → hello → END
+  builder = StateGraph(State)
+  builder.add_node("hello", hello)
+  builder.add_edge(START, "hello")
+  builder.add_edge("hello", END)
+  graph = builder.compile()
+
+  # 5. 실행한다. 결과가 나오면 준비 끝이다.
+  print(graph.invoke({"text": "hello"}))
+
+1. 테스트
+  $ cd app1
+  $ python check.py
+  결과
+    langgraph 1.3.6
+    {'text': 'hello langgraph'}
+  # 새 리모컨에 건전지를 넣고 전원 버튼을 한 번 눌러 보는 것이다.
+
+1. 읽는 법: 결과
+  첫 줄: 설치된 버전이다. 1.3으로 시작하면 이 노트와 같은 버전이다.
+  둘째 줄: 그래프를 실행한 결과다. 넣은 "hello" 뒤에 노드가 " langgraph"를 붙였다.
+  # 첫 줄은 "어떤 기계가 왔나"를, 둘째 줄은 "전원이 켜지나"를 알려 준다.
+
+1. ★ 더 알기: 앞으로 모든 단계는 같은 방법으로 실행한다.
+  $ cd app1
+  $ pip install -r requirements.txt      (처음 한 번. requirements.txt가 바뀐 단계에서 다시 한 번)
+  $ python 파일명.py
+  실행할 파일명은 단계마다 「테스트」 절에 적혀 있다.
+  상세: 전체 개념 요약은 같은 rag 묶음의 3-langgraph 개요 노트(1.txt) 참조
+  # 어느 교실에 가든 "들어가서, 가방을 풀고, 책을 편다"는 순서는 같다.
+
+1. 주의
+  python 3.10 이하에서는 langgraph 1.3이 설치되지 않는다. (옛 버전이 설치되거나 설치에 실패한다)
+  # 옛 게임기에 새 게임을 넣으면 안 켜지거나, 예전 게임이 대신 켜진다.
